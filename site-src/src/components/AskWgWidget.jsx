@@ -14,6 +14,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { SITE_DOMAIN } from '../config/siteConfig';
 
 const QUICK_ACTIONS = [
   'Weekend events',
@@ -41,8 +42,9 @@ function safeInternalPath(url) {
 const STATIC_PORTAL_PATHS = /^\/(?:hamper|news|staff|business)(?:\/|$)/i;
 
 function renderInlineFormatted(line, onNavigate, keyPrefix) {
-  // Tokenize [label](url), bare internal paths (/dining, /events, etc.), and **bold**
-  const tokenRe = /(\[[^\]]+\]\((?:\/[^)\s]+|https?:\/\/[^)\s]+)\)|\*\*[^*]+\*\*|(?:^|(?<=\s))\/(?:events|dining|sales|offers|directory|businesses|hamper\/?|newsroom|press|advertise|subscribe|contact|this-weekend|spotlight|weather|knowledge-base)(?:\/[a-z0-9_-]+)*(?=[.,!?;:\s)]|$))/gi;
+  // Tokenize safe <a href="...">label</a>, legacy [label](url), bare internal paths (/dining, /events, etc.), and **bold**
+  const tokenRe = /(<a\s+[^>]*href=(?:"[^"]+"|'[^']+')[^>]*>[^<]+<\/a>|\[[^\]]+\]\((?:\/[^)\s]+|https?:\/\/[^)\s]+)\)|\*\*[^*]+\*\*|(?:^|(?<=\s))\/(?:events|dining|sales|offers|directory|businesses|hamper\/?|newsroom|press|advertise|subscribe|contact|this-weekend|spotlight|weather|knowledge-base)(?:\/[a-z0-9_-]+)*(?=[.,!?;:\s)]|$))/gi;
+  const domainRe = new RegExp(`^https?:\\/\\/(?:www\\.)?${SITE_DOMAIN.replace(/\./g, '\\.')}(?=\\/|$)`, 'i');
   const parts = [];
   let lastIdx = 0;
   let match;
@@ -55,12 +57,41 @@ function renderInlineFormatted(line, onNavigate, keyPrefix) {
     const k = `${keyPrefix}-${idx++}`;
     if (tok.startsWith('**') && tok.endsWith('**')) {
       parts.push(<strong key={k} className="font-bold text-gray-900">{tok.slice(2, -2)}</strong>);
+    } else if (/^<a\s/i.test(tok)) {
+      const m = tok.match(/^<a\s+[^>]*href=(?:"([^"]+)"|'([^']+)')[^>]*>([^<]+)<\/a>$/i);
+      if (m) {
+        const rawHref = (m[1] || m[2] || '').trim();
+        const label = m[3];
+        const href = rawHref.replace(domainRe, '') || '/';
+        const internal = safeInternalPath(href);
+        if (internal && !STATIC_PORTAL_PATHS.test(internal)) {
+          parts.push(
+            <Link key={k} to={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+              {label}
+            </Link>
+          );
+        } else if (internal) {
+          parts.push(
+            <a key={k} href={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+              {label}
+            </a>
+          );
+        } else if (/^https?:\/\//i.test(href)) {
+          parts.push(
+            <a key={k} href={href} target="_blank" rel="noopener noreferrer" className="font-bold text-[#00008b] underline hover:text-blue-900">
+              {label}
+            </a>
+          );
+        } else {
+          parts.push(label);
+        }
+      }
     } else if (tok.startsWith('[')) {
       const m = tok.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (m) {
         const label = m[1];
         const rawHref = m[2].trim();
-        const href = rawHref.replace(/^https?:\/\/(?:www\.)?welcomeeg\.ca(?=\/|$)/i, '') || '/';
+        const href = rawHref.replace(domainRe, '') || '/';
         const internal = safeInternalPath(href);
         if (internal && !STATIC_PORTAL_PATHS.test(internal)) {
           parts.push(
@@ -142,7 +173,7 @@ function TypewriterText({ text, animate, onDone, onNavigate }) {
     typeof window !== 'undefined' &&
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const shouldAnimate = animate && !reducedMotion;
+  const shouldAnimate = animate && !reducedMotion && !/<a\s/i.test(text);
   const [shownLen, setShownLen] = useState(shouldAnimate ? 0 : text.length);
 
   useEffect(() => {

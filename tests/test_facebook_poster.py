@@ -1,7 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 
 from src.facebook_poster import (
-    _recent_post_exists,
     resolve_slot,
     select_afternoon_candidate,
     select_event_candidate,
@@ -140,19 +139,35 @@ def test_afternoon_press_and_site_env_override(monkeypatch):
 
 def test_resolve_slot_and_utm():
     assert resolve_slot("auto", datetime(2026, 11, 23, 8, 30)) == "morning"
-    assert resolve_slot("auto", datetime(2026, 11, 23, 11, 0)) == "midday"
-    assert resolve_slot("auto", datetime(2026, 11, 23, 13, 30)) == "morning"
-    assert resolve_slot("auto", datetime(2026, 11, 23, 16, 0)) == "afternoon"
-    assert resolve_slot("auto", datetime(2026, 11, 23, 18, 30)) == "midday"
-    assert resolve_slot("auto", datetime(2026, 11, 23, 21, 0)) == "afternoon"
+    assert resolve_slot("auto", datetime(2026, 11, 23, 12, 30)) == "midday"
+    assert resolve_slot("auto", datetime(2026, 11, 23, 16, 30)) == "afternoon"
     url = with_utm("https://welcomeeg.ca/offers", "midday")
     assert url == "https://welcomeeg.ca/offers?utm_source=facebook&utm_medium=social&utm_campaign=auto_midday"
 
 
-def test_recent_post_exists_60m_guard():
-    now_utc = datetime(2026, 11, 24, 16, 0, tzinfo=timezone.utc)
-    recent_logs = [{"posted_at": (now_utc - timedelta(minutes=30)).isoformat()}]
-    older_logs = [{"posted_at": (now_utc - timedelta(minutes=61)).isoformat()}]
-    assert _recent_post_exists(recent_logs, now_utc, minutes=60) is True
-    assert _recent_post_exists(older_logs, now_utc, minutes=60) is False
-    assert _recent_post_exists([], now_utc, minutes=60) is False
+def test_facebook_post_url_formats_page_posts_and_excludes_news():
+    from src.facebook_poster import facebook_post_url
+    assert facebook_post_url("773026062562633_122144157477012026") == "https://www.facebook.com/773026062562633/posts/122144157477012026"
+    assert facebook_post_url("773026062562633_123", permalink_url="https://www.facebook.com/permalink.php?story_fbid=123&id=773026062562633") == "https://www.facebook.com/permalink.php?story_fbid=123&id=773026062562633"
+
+    today = date(2026, 11, 23)
+    now_utc = datetime(2026, 11, 23, 21, 30, tzinfo=timezone.utc)
+    news_only = [{"id": "n-1", "title": "Road Work", "category": "local_news", "status": "approved"}]
+    cand = select_afternoon_candidate([], news_only, {}, today, now_utc)
+    assert cand is not None
+    assert cand.source_table == "evergreen_cta"
+
+
+def test_recent_post_guard_uses_25_minute_window_and_6x_slots():
+    from src.facebook_poster import _recent_post_exists
+
+    now_utc = datetime(2026, 11, 25, 16, 0, tzinfo=timezone.utc)
+    recent_log = [{"posted_at": (now_utc - timedelta(minutes=15)).isoformat()}]
+    older_log = [{"posted_at": (now_utc - timedelta(minutes=30)).isoformat()}]
+    assert _recent_post_exists(recent_log, now_utc) is True
+    assert _recent_post_exists(older_log, now_utc) is False
+
+    # All 6 scheduled Toronto hours map cleanly to morning/midday/afternoon
+    assert [resolve_slot("auto", datetime(2026, 11, 25, h, 17)) for h in (8, 10, 13, 15, 18, 20)] == [
+        "morning", "midday", "morning", "afternoon", "midday", "afternoon"
+    ]

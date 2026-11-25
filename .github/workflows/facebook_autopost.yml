@@ -19,16 +19,17 @@ on:
       dry_run:
         description: 'Dry run (preview selected post in logs without posting to Facebook)'
         required: false
-        default: true
+        default: false
         type: boolean
   schedule:
-    # 6x daily in Toronto time (~8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 9:00 PM EST)
-    - cron: '30 13 * * *'
-    - cron: '0 16 * * *'
-    - cron: '30 18 * * *'
-    - cron: '0 21 * * *'
-    - cron: '30 23 * * *'
-    - cron: '0 2 * * *'
+    # 6x daily in Toronto time (~8:17 AM, 10:47 AM, 1:17 PM, 3:47 PM, 6:17 PM, 8:47 PM EST)
+    # Staggered off :00/:30 to avoid GitHub Actions top/half-hour queue delays
+    - cron: '17 13 * * *'
+    - cron: '47 15 * * *'
+    - cron: '17 18 * * *'
+    - cron: '47 20 * * *'
+    - cron: '17 23 * * *'
+    - cron: '47 1 * * *'
 
 concurrency:
   group: facebook-autopost

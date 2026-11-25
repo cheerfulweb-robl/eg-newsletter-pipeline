@@ -242,10 +242,25 @@
             renderChats();
         };
 
+        function renderSafeChatHtml(raw) {
+            const links = [];
+            let txt = String(raw ?? "");
+            txt = txt.replace(/<a\s+[^>]*href=(["'])((?:\/|https?:\/\/)[^"']+)\1[^>]*>([\s\S]*?)<\/a>/gi, (_, _q, href, label) => {
+                const idx = links.length;
+                links.push(`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#00008b;font-weight:700;text-decoration:underline;">${escapeHtml(label.replace(/<[^>]+>/g, ""))}</a>`);
+                return `@@LINK_${idx}@@`;
+            });
+            txt = txt.replace(/\[([^\]]+)\]\(((?:\/|https?:\/\/)[^)\s]+)\)/g, (_, label, href) => {
+                const idx = links.length;
+                links.push(`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#00008b;font-weight:700;text-decoration:underline;">${escapeHtml(label)}</a>`);
+                return `@@LINK_${idx}@@`;
+            });
+            return escapeHtml(txt).replace(/@@LINK_(\d+)@@/g, (_, n) => links[Number(n)] || "");
+        }
         function renderMessagesHtml(msgs) {
             if (!Array.isArray(msgs) || !msgs.length) return "<p style='color:#64748b;font-size:12px;'>No messages recorded.</p>";
             return `<div class="awg-chat-box">${msgs.map(m =>
-                `<div class="${m.role === "user" ? "awg-turn-user" : "awg-turn-bot"}"><strong>${m.role === "user" ? "Visitor" : "Ask WG"}:</strong> ${escapeHtml(m.text)}</div>`
+                `<div class="${m.role === "user" ? "awg-turn-user" : "awg-turn-bot"}"><strong>${m.role === "user" ? "Visitor" : "Ask WG"}:</strong> ${m.role === "user" ? escapeHtml(m.text) : renderSafeChatHtml(m.text)}</div>`
             ).join("")}</div>`;
         }
 

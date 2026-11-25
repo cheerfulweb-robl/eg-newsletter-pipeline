@@ -59,6 +59,7 @@
                     <button type="button" class="btn btn-secondary" onclick="regenerateSitemap()" id="btn-regen-sitemap">&#128506; Regenerate sitemap.xml</button>
                     <button type="button" class="btn btn-secondary" onclick="syncAllDirectoryToScraper()" id="btn-sync-scraper">&#128260; Sync Websites to Scraper</button>
                     <a href="/staff/lead-hunter.html" class="btn btn-secondary">&#127919; Lead Hunter</a>
+                    <button type="button" class="btn btn-secondary" onclick="openUrlImportModal()">&#10024; Import by URL</button>
                     <button type="button" class="btn btn-secondary" onclick="openCsvImportModal()">&#128229; Import CSV</button>
                     <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
@@ -94,6 +95,19 @@
                             </ul>
                         </li>
                         <li><strong>Approve &amp; Refresh Sitemap:</strong> Click <strong>Approve</strong> (or <strong>Save Changes</strong> with <em>Approved</em> in Edit) for each verified business, then click <strong>Regenerate sitemap.xml</strong> when your batch review is complete.</li>
+                    </ol>
+                </div>
+            </details>
+
+            <details class="wg-admin-guide">
+                <summary>&#10024; Beginner's Guide: Importing a Business &amp; Page Listings by URL (AI)</summary>
+                <div class="wg-admin-guide-body">
+                    <ol>
+                        <li><strong>Read Any Business or News Page:</strong> Click <strong>&#10024; Import by URL</strong>, paste a business website, multi-location page, restaurant specials/events page, or local news page, and click <strong>Read Page</strong>.</li>
+                        <li><strong>Multi-Location, Dining, Events &amp; News Support:</strong> AI automatically drafts each physical business location for <code>directory_listings</code> plus any upcoming dining specials, events, sales, or news stories for <code>vendor_events</code>.</li>
+                        <li><strong>Photo Approval Required:</strong> Scraped photos are <strong>unchecked by default</strong>. Check <strong>Approve &amp; publish this photo</strong> to keep it, click <strong>Replace / Upload</strong> to upload your own image, or leave it unchecked / click <strong>Use Default</strong> to use the default placeholder photo.</li>
+                        <li><strong>Include Services in Description:</strong> Verify the <strong>Public Description / Services</strong> box lists what the business offers so <strong>Ask WEG</strong> and site search can answer visitor questions about its services.</li>
+                        <li><strong>Check the Live Page Right Away:</strong> After clicking <strong>Save Business</strong> or <strong>Save Listing</strong>, use the clickable <strong>View Page &#8599;</strong> link in the green <em>Saved &amp; Ready to Check</em> box to inspect the published page immediately.</li>
                     </ol>
                 </div>
             </details>
@@ -266,6 +280,39 @@
                     <button type="submit" class="btn btn-primary" id="btn-save-biz">Save Changes</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Import by URL Modal -->
+    <div id="modal-import-url" class="modal-overlay">
+        <div class="modal-dialog" style="max-width:920px;width:95vw;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+                <h3 style="margin:0;color:#5b21b6;">&#10024; Import Business &amp; Page Listings by URL (AI)</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeUrlImportModal()">&times;</button>
+            </div>
+            <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+                Paste a business website, multi-location page, restaurant specials/events page, or local news page. AI drafts any business location(s) for <code>directory_listings</code> plus any dining specials, events, sales, or news stories for <code>vendor_events</code>.
+            </p>
+            <form id="biz-url-import-form" onsubmit="runBizUrlImport(event)" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
+                <label style="flex:1 1 300px;min-width:0;font-size:12px;font-weight:700;">
+                    Web Page Address (URL) *
+                    <input type="url" id="biz-url-import-input" class="form-control" placeholder="https://example.ca" required>
+                </label>
+                <label style="flex:0 0 180px;font-size:12px;font-weight:700;">
+                    Default Save As
+                    <select id="biz-url-save-as" class="form-control">
+                        <option value="pending" selected>Pending Approval</option>
+                        <option value="approved">Approved (Live Now)</option>
+                    </select>
+                </label>
+                <button type="submit" id="btn-biz-url-import" class="btn btn-primary" style="background:#6d28d9;border-color:#5b21b6;">Read Page</button>
+            </form>
+            <div id="biz-url-import-status" style="font-size:13px;font-weight:700;margin-bottom:8px;"></div>
+            <div id="biz-url-saved-links" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px;"></div>
+            <div id="biz-url-import-results" style="max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:14px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+                <button type="button" class="btn btn-secondary" onclick="closeUrlImportModal()">Close</button>
+            </div>
         </div>
     </div>
 
@@ -930,6 +977,8 @@
             if (status === "approved" && b && b.link) await ensureScrapeSourceForBiz(b).catch(() => {});
             selectedBizIds.delete(String(id));
             showAlert(`${status === "approved" ? "Approved" : "Rejected"} <strong>${escapeHtml((b && b.name) || "business")}</strong>.`, "success");
+            const urlFilter = new URLSearchParams(window.location.search).get("filter");
+            if (urlFilter === "pending") setReviewFilter("pending");
             await loadBusinesses();
         };
 
@@ -1488,6 +1537,482 @@
             } finally {
                 updateCsvImportButton();
             }
+        };
+
+        // ---- Import Business & Page Listings by URL (AI) ----
+        let urlBizDrafts = [];
+        let urlListingDrafts = [];
+        let urlIsNewsSite = false;
+        let urlSourcePage = "";
+        let urlPageNotes = "";
+
+        const URL_LISTING_CATS = [
+            ["upcoming_events", "Upcoming Events"],
+            ["community_events", "Community Events"],
+            ["concerts_shows", "Concerts & Shows"],
+            ["theatre_events", "Theatre Events"],
+            ["library_events", "Library Events"],
+            ["chamber_events", "Chamber Events"],
+            ["private_business_events", "Business Events"],
+            ["dining", "Dining & Restaurant Special"],
+            ["special_sale", "Retail Sale / Deal"],
+            ["news", "Local News"],
+            ["municipal_news", "Municipal News"]
+        ];
+
+        function setBizUrlStatus(msg, tone) {
+            const el = document.getElementById("biz-url-import-status");
+            if (!el) return;
+            el.textContent = msg || "";
+            el.style.color = tone === "bad" ? "#b91c1c" : tone === "ok" ? "#047857" : "#475569";
+        }
+
+        let urlSavedItems = [];
+
+        function renderUrlSavedLinks() {
+            const box = document.getElementById("biz-url-saved-links");
+            if (!box) return;
+            if (!urlSavedItems.length) {
+                box.style.display = "none";
+                box.innerHTML = "";
+                return;
+            }
+            box.style.display = "block";
+            box.innerHTML = `<div style="font-weight:800;color:#065f46;margin-bottom:6px;">Saved &amp; Ready to Check:</div>` +
+                urlSavedItems.map(item => {
+                    const fullUrl = window.location.origin + item.path;
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-top:1px solid #d1fae5;">
+                        <span><strong>${escapeHtml(item.label)}</strong> <span style="font-size:11px;color:#047857;">(${escapeHtml(item.status)})</span></span>
+                        <a href="${escapeHtml(item.path)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#047857;border-color:#065f46;text-decoration:none;">View Page &#8599; (${escapeHtml(fullUrl)})</a>
+                    </div>`;
+                }).join("");
+        }
+
+        window.openUrlImportModal = function () {
+            document.getElementById("biz-url-import-input").value = "";
+            urlBizDrafts = [];
+            urlListingDrafts = [];
+            urlSavedItems = [];
+            urlIsNewsSite = false;
+            urlSourcePage = "";
+            urlPageNotes = "";
+            setBizUrlStatus("", "");
+            renderUrlSavedLinks();
+            document.getElementById("biz-url-import-results").innerHTML = "";
+            document.getElementById("modal-import-url").style.display = "flex";
+        };
+
+        window.closeUrlImportModal = function () {
+            document.getElementById("modal-import-url").style.display = "none";
+        };
+
+        function urlField(prefix, i, key, label, value, opts = {}) {
+            const id = `${prefix}-${i}-${key}`;
+            const common = `id="${id}" data-key="${key}" class="form-control"`;
+            const input = opts.textarea
+                ? `<textarea ${common} rows="2" maxlength="1000">${escapeHtml(value || "")}</textarea>`
+                : opts.select
+                ? `<select ${common}>${opts.select.map(([v, t]) => `<option value="${escapeHtml(v)}"${v === value ? " selected" : ""}>${escapeHtml(t)}</option>`).join("")}</select>`
+                : opts.clearable
+                ? `<span style="display:flex;gap:6px;align-items:center;"><input ${common} type="${opts.type || "text"}" value="${escapeHtml(value || "")}" style="flex:1;min-width:0;"><button type="button" onclick="const inp=document.getElementById('${id}');if(inp)inp.value='';" class="btn btn-secondary btn-sm">Clear</button></span>`
+                : `<input ${common} type="${opts.type || "text"}" value="${escapeHtml(value || "")}"${opts.required ? " required" : ""}>`;
+            return `<label for="${id}" style="font-size:12px;font-weight:700;${opts.wide ? "grid-column:1 / -1;" : ""}">${label}${input}</label>`;
+        }
+
+        function renderUrlPhotoBlock(prefix, i, rawImageUrl) {
+            const imgId = `${prefix}-${i}-image_url`;
+            const chkId = `${prefix}-${i}-photo_approved`;
+            const prevId = `${prefix}-${i}-photo_preview`;
+            const fileId = `${prefix}-${i}-photo_file`;
+            const badgeId = `${prefix}-${i}-photo_badge`;
+            const hasScraped = Boolean(rawImageUrl);
+            const previewSrc = hasScraped ? escapeHtml(rawImageUrl) : "/placeholder-eg-500x500.png";
+            const badgeText = hasScraped ? "Scraped Photo (Approval Required)" : "Default Photo";
+            const badgeStyle = hasScraped ? "background:#fef3c7;color:#92400e;" : "background:#f1f5f9;color:#475569;";
+            return `<div style="grid-column:1 / -1;padding:10px 12px;border-radius:10px;background:#ffffff;border:1px solid #cbd5e1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                    <strong style="font-size:12px;color:#0f172a;">&#128248; Photo (Requires Approval, Replace, or Use Default)</strong>
+                    <span id="${badgeId}" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;${badgeStyle}">${badgeText}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <img id="${prevId}" src="${previewSrc}" alt="Photo preview" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src)window.open(this.src,'_blank','noopener')" onerror="this.src='/placeholder-eg-500x500.png'">
+                    <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px;">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;">
+                            <input type="checkbox" id="${chkId}" data-photo-approved="1" onchange="syncUrlDraftPhotoUi('${prefix}', ${i})">
+                            <span>Approve &amp; publish this photo (unchecked = uses default photo)</span>
+                        </label>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <input type="file" id="${fileId}" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleUrlDraftPhotoUpload(event, '${prefix}', ${i})">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('${fileId}').click()">&#128228; Replace / Upload</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="useDefaultUrlDraftPhoto('${prefix}', ${i})">Use Default</button>
+                            <input type="text" id="${imgId}" data-key="image_url" class="form-control" style="flex:1;min-width:160px;font-size:12px;padding:5px 8px;" value="${escapeHtml(rawImageUrl || "")}" placeholder="https://... or upload replacement" oninput="syncUrlDraftPhotoUi('${prefix}', ${i})">
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        window.syncUrlDraftPhotoUi = function (prefix, i) {
+            const inp = document.getElementById(`${prefix}-${i}-image_url`);
+            const chk = document.getElementById(`${prefix}-${i}-photo_approved`);
+            const prev = document.getElementById(`${prefix}-${i}-photo_preview`);
+            const badge = document.getElementById(`${prefix}-${i}-photo_badge`);
+            if (!inp || !chk || !prev || !badge) return;
+            const val = inp.value.trim();
+            if (!val) {
+                chk.checked = false;
+                prev.src = "/placeholder-eg-500x500.png";
+                badge.textContent = "Default Photo";
+                badge.style.background = "#f1f5f9";
+                badge.style.color = "#475569";
+            } else if (chk.checked) {
+                prev.src = val;
+                badge.textContent = "Approved Photo";
+                badge.style.background = "#dcfce7";
+                badge.style.color = "#166534";
+            } else {
+                prev.src = val;
+                badge.textContent = "Unapproved (Will Save Default)";
+                badge.style.background = "#fef3c7";
+                badge.style.color = "#92400e";
+            }
+        };
+
+        window.useDefaultUrlDraftPhoto = function (prefix, i) {
+            const inp = document.getElementById(`${prefix}-${i}-image_url`);
+            const chk = document.getElementById(`${prefix}-${i}-photo_approved`);
+            if (inp) inp.value = "";
+            if (chk) chk.checked = false;
+            syncUrlDraftPhotoUi(prefix, i);
+        };
+
+        window.handleUrlDraftPhotoUpload = function (e, prefix, i) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const maxDim = 900;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const r = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * r); h = Math.round(h * r);
+                    }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+                    const inp = document.getElementById(`${prefix}-${i}-image_url`);
+                    const chk = document.getElementById(`${prefix}-${i}-photo_approved`);
+                    if (inp) inp.value = dataUrl;
+                    if (chk) chk.checked = true;
+                    syncUrlDraftPhotoUi(prefix, i);
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = "";
+        };
+
+        function renderBizUrlDrafts() {
+            const box = document.getElementById("biz-url-import-results");
+            if (!box) return;
+            const saveAs = document.getElementById("biz-url-save-as")?.value || "pending";
+            const parts = [];
+
+            if (urlIsNewsSite) {
+                parts.push(`<div style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:13px;font-weight:700;">&#128240; News / Publication Site Detected &mdash; news stories are drafted below for <code>vendor_events</code> (and publisher details for <code>directory_listings</code> if found).</div>`);
+            }
+
+            if (urlBizDrafts.length) {
+                const saveAllBizBtn = urlBizDrafts.length > 1
+                    ? `<button type="button" class="btn btn-primary btn-sm" style="background:#047857;border-color:#065f46;" onclick="saveAllUrlBizDrafts(this)">Save all ${urlBizDrafts.length} business locations</button>`
+                    : "";
+                parts.push(`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;">
+                    <strong style="font-size:14px;color:#0f172a;">&#127970; Business / Location Drafts (${urlBizDrafts.length})</strong>
+                    ${saveAllBizBtn}
+                </div>`);
+                const catOpts = Array.from(document.querySelectorAll("#edit-biz-category option"))
+                    .map(o => o.value).filter(Boolean);
+                const commOpts = [["East Gwillimbury", "East Gwillimbury"], ...COMMUNITIES.map(c => [c, c]), ["Out of Area", "Out of Area"]];
+                parts.push(urlBizDrafts.map((b, i) => {
+                    const catList = Array.from(new Set([b.category || "Local Business", ...catOpts])).sort().map(c => [c, c]);
+                    return `<form class="url-biz-draft" data-index="${i}" onsubmit="saveUrlBizDraft(event, this)" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <strong style="color:#0f172a;">Location ${i + 1} of ${urlBizDrafts.length}: ${escapeHtml(b.name || "Business")}</strong>
+                        </div>
+                        ${(b.warnings || []).length ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px;"><strong>Check:</strong> ${b.warnings.map(escapeHtml).join(" &middot; ")}</div>` : ""}
+                        <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
+                            ${urlField("ubiz", i, "name", "Business Name *", b.name || "", { required: true })}
+                            ${urlField("ubiz", i, "location", "Street Address / Location *", b.location || "", { required: true })}
+                            ${urlField("ubiz", i, "community", "Community Area", b.community || detectCommunityFromAddress(b.location || "") || "East Gwillimbury", { select: commOpts })}
+                            ${urlField("ubiz", i, "phone", "Phone", formatBizPhoneValue(b.phone || ""))}
+                            ${urlField("ubiz", i, "link", "Website URL", b.link || urlSourcePage)}
+                            ${urlField("ubiz", i, "category", "Category", b.category || "Local Business", { select: catList })}
+                            ${urlField("ubiz", i, "listing_type", "Listing Type", b.listing_type || "business", { select: [["business", "Business"], ["venue", "Venue / Hall / Park"]] })}
+                            ${urlField("ubiz", i, "status", "Save as", saveAs, { select: [["pending", "Pending Approval"], ["approved", "Approved (Live Now)"]] })}
+                            ${renderUrlPhotoBlock("ubiz", i, b.image_url || "")}
+                            ${urlField("ubiz", i, "notes", "Public Description / Services", b.notes || "", { textarea: true, wide: true })}
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-primary btn-sm" style="background:#047857;border-color:#065f46;">Save Business</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="discardUrlBizDraft(${i})">Discard</button>
+                        </div>
+                    </form>`;
+                }).join(""));
+            }
+
+            if (urlListingDrafts.length) {
+                const saveAllListBtn = urlListingDrafts.length > 1
+                    ? `<button type="button" class="btn btn-primary btn-sm" style="background:#047857;border-color:#065f46;" onclick="saveAllUrlListingDrafts(this)">Save all ${urlListingDrafts.length} listings</button>`
+                    : "";
+                parts.push(`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                    <strong style="font-size:14px;color:#5b21b6;">&#128197; Events, Dining Specials, Sales &amp; News (${urlListingDrafts.length})</strong>
+                    ${saveAllListBtn}
+                </div>`);
+                const commOpts = [["East Gwillimbury", "East Gwillimbury"], ...COMMUNITIES.map(c => [c, c]), ["Out of Area", "Out of Area"]];
+                parts.push(urlListingDrafts.map((d, i) => {
+                    const kindLabel = d.kind === "dining" ? "Dining special" : d.kind === "sale" ? "Sale" : d.kind === "news" ? "News story" : "Event";
+                    return `<form class="url-list-draft" data-index="${i}" onsubmit="saveUrlListingDraft(event, this)" style="border:1px solid #ddd6fe;background:#faf5ff;border-radius:12px;padding:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <strong style="color:#5b21b6;">${kindLabel} ${i + 1} of ${urlListingDrafts.length}: ${escapeHtml(d.title || "")}</strong>
+                        </div>
+                        ${(d.warnings || []).length ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px;"><strong>Check:</strong> ${d.warnings.map(escapeHtml).join(" &middot; ")}</div>` : ""}
+                        <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
+                            ${urlField("ulst", i, "title", "Title *", d.title || "", { required: true })}
+                            ${urlField("ulst", i, "business_name", "Business / Host *", d.business_name || "", { required: true })}
+                            ${urlField("ulst", i, "category", "Category", d.category || "community_events", { select: URL_LISTING_CATS })}
+                            ${urlField("ulst", i, "event_date_label", "Date Line *", d.date_label || "", { required: true })}
+                            ${urlField("ulst", i, "event_start_date", "Start Date", d.start_date || "", { type: "date", clearable: true })}
+                            ${urlField("ulst", i, "expires_after", "Last Day / Ends", d.end_date || "", { type: "date", clearable: true })}
+                            ${urlField("ulst", i, "location", "Location *", d.location || "", { required: true })}
+                            ${urlField("ulst", i, "community", "Community Area", detectCommunityFromAddress(d.location || "") || "East Gwillimbury", { select: commOpts })}
+                            ${urlField("ulst", i, "link", "Link", d.link || urlSourcePage)}
+                            ${urlField("ulst", i, "price_text", "Price / Deal", d.price_text || "")}
+                            ${urlField("ulst", i, "status", "Save as", saveAs, { select: [["pending", "Pending Approval"], ["approved", "Approved (Live Now)"]] })}
+                            ${renderUrlPhotoBlock("ulst", i, d.image_url || "")}
+                            ${urlField("ulst", i, "summary", "Summary *", d.summary || "", { textarea: true, wide: true })}
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-primary btn-sm" style="background:#047857;border-color:#065f46;">Save Listing</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="discardUrlListingDraft(${i})">Discard</button>
+                        </div>
+                    </form>`;
+                }).join(""));
+            }
+
+            if (urlPageNotes) {
+                parts.push(`<p style="font-size:12px;color:var(--muted);margin:4px 0 0;">AI note: ${escapeHtml(urlPageNotes)}</p>`);
+            }
+            box.innerHTML = parts.join("");
+        }
+
+        window.runBizUrlImport = async function (e) {
+            e.preventDefault();
+            if (!sbClient) return;
+            let url = (document.getElementById("biz-url-import-input").value || "").trim();
+            if (/^www\./i.test(url)) url = "https://" + url;
+            try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; } catch (_) {
+                setBizUrlStatus("Enter a full web address starting with https://", "bad");
+                return;
+            }
+            const btn = document.getElementById("btn-biz-url-import");
+            btn.disabled = true;
+            urlBizDrafts = [];
+            urlListingDrafts = [];
+            urlIsNewsSite = false;
+            urlPageNotes = "";
+            renderBizUrlDrafts();
+            setBizUrlStatus("Reading page for business locations, dining specials, events, and news (10-40s)...", "");
+            try {
+                const { data, error } = await sbClient.functions.invoke("admin-extract-listing", {
+                    body: { url, hint: "business", mode: "business" }
+                });
+                if (error) {
+                    let msg = error.message || "Import failed.";
+                    try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
+                    setBizUrlStatus(msg, "bad");
+                    return;
+                }
+                urlBizDrafts = Array.isArray(data?.businesses) ? data.businesses : [];
+                urlListingDrafts = Array.isArray(data?.listings) ? data.listings : [];
+                urlIsNewsSite = Boolean(data?.is_news_site);
+                urlSourcePage = data?.source_url || url;
+                urlPageNotes = data?.page_notes || "";
+                if (!urlBizDrafts.length && !urlListingDrafts.length) {
+                    setBizUrlStatus(`No business or listing details found. ${urlPageNotes}`, "bad");
+                    return;
+                }
+                setBizUrlStatus(
+                    `Found ${urlBizDrafts.length} business location(s) and ${urlListingDrafts.length} event/dining/sale/news listing(s). Review and save what you need.`,
+                    "ok"
+                );
+                renderBizUrlDrafts();
+            } catch (err) {
+                setBizUrlStatus("Import failed: " + (err && err.message ? err.message : err), "bad");
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.discardUrlBizDraft = function (idx) {
+            urlBizDrafts.splice(idx, 1);
+            renderBizUrlDrafts();
+        };
+
+        window.discardUrlListingDraft = function (idx) {
+            urlListingDrafts.splice(idx, 1);
+            renderBizUrlDrafts();
+        };
+
+        function uniqueBizSlug(name, location) {
+            const base = slugify(name) || "business";
+            const existing = new Set((allBusinesses || []).map(b => b.slug).filter(Boolean));
+            if (!existing.has(base)) return base;
+            const withLoc = slugify(`${name}-${(location || "").split(",")[0]}`) || `${base}-loc`;
+            if (!existing.has(withLoc)) return withLoc;
+            return `${base}-${Date.now().toString(36).slice(-4)}`;
+        }
+
+        async function persistUrlBizForm(form, doReload = true) {
+            const rec = {};
+            form.querySelectorAll("[data-key]").forEach(el => { rec[el.dataset.key] = el.value.trim(); });
+            const photoApproved = Boolean(form.querySelector("[data-photo-approved]")?.checked);
+            if (!rec.name || !rec.location) {
+                setBizUrlStatus("Business Name and Street Address / Location are required.", "bad");
+                return false;
+            }
+            if (rec.link && isInternalWgLink(rec.link)) {
+                setBizUrlStatus("Cannot save an internal welcomeeg.ca URL as a business website.", "bad");
+                return false;
+            }
+            const payload = {
+                name: rec.name,
+                slug: uniqueBizSlug(rec.name, rec.location),
+                location: rec.location,
+                community: rec.community || "East Gwillimbury",
+                phone: rec.phone || null,
+                link: rec.link || null,
+                category: rec.category || "Local Business",
+                listing_type: rec.listing_type || "business",
+                source: "scraped",
+                status: rec.status === "approved" ? "approved" : "pending",
+                image_url: (photoApproved && rec.image_url) ? rec.image_url : null,
+                notes: rec.notes || null
+            };
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            const { error } = await sbClient.from("directory_listings").insert([payload]);
+            if (btn) btn.disabled = false;
+            if (error) {
+                setBizUrlStatus("Could not save business: " + error.message, "bad");
+                return false;
+            }
+            urlSavedItems.push({ label: payload.name, status: payload.status, path: `/businesses/${payload.slug}` });
+            renderUrlSavedLinks();
+            if (payload.status === "approved" && payload.link) {
+                await ensureScrapeSourceForBiz(payload).catch(() => {});
+            }
+            const idx = Number(form.dataset.index);
+            if (!isNaN(idx) && idx >= 0 && idx < urlBizDrafts.length) urlBizDrafts.splice(idx, 1);
+            if (doReload) {
+                renderBizUrlDrafts();
+                setBizUrlStatus(`Saved business "${payload.name}" (${payload.status}).`, "ok");
+                await loadBusinesses();
+            }
+            return true;
+        }
+
+        window.saveUrlBizDraft = async function (e, form) {
+            e.preventDefault();
+            await persistUrlBizForm(form, true);
+        };
+
+        window.saveAllUrlBizDrafts = async function (btn) {
+            if (btn) btn.disabled = true;
+            let saved = 0;
+            try {
+                const forms = Array.from(document.querySelectorAll("#biz-url-import-results .url-biz-draft")).reverse();
+                for (const form of forms) {
+                    const ok = await persistUrlBizForm(form, false);
+                    if (!ok) break;
+                    saved++;
+                }
+            } finally { if (btn) btn.disabled = false; }
+            renderBizUrlDrafts();
+            if (saved) {
+                setBizUrlStatus(`Saved ${saved} business location(s).`, "ok");
+                await loadBusinesses();
+            }
+        };
+
+        async function persistUrlListingForm(form, doRender = true) {
+            const rec = {};
+            form.querySelectorAll("[data-key]").forEach(el => { rec[el.dataset.key] = el.value.trim(); });
+            const photoApproved = Boolean(form.querySelector("[data-photo-approved]")?.checked);
+            for (const k of ["title", "business_name", "event_date_label", "location", "summary"]) {
+                if (!rec[k]) {
+                    setBizUrlStatus("Please fill in all required (*) listing fields.", "bad");
+                    return false;
+                }
+            }
+            const isSaleCat = ["retail_sale", "special_sale", "sale"].includes(rec.category);
+            const record = {
+                business_name: rec.business_name,
+                submitter_email: "crawler@welcomeeg.ca",
+                title: rec.title.slice(0, 200),
+                community: rec.community || "East Gwillimbury",
+                price_text: rec.price_text || null,
+                event_date_label: rec.event_date_label,
+                event_start_date: rec.event_start_date || null,
+                expires_after: rec.expires_after || null,
+                location: rec.location,
+                category: isSaleCat ? "special_sale" : rec.category,
+                link: rec.link || urlSourcePage || "https://welcomeeg.ca",
+                summary: rec.summary,
+                image_url: (photoApproved && rec.image_url) ? rec.image_url : null,
+                status: rec.status === "approved" ? "approved" : "pending"
+            };
+            if (isSaleCat) record.sale_category = "Retail";
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            const { error } = await sbClient.from("vendor_events").insert([record]);
+            if (btn) btn.disabled = false;
+            if (error) {
+                setBizUrlStatus("Could not save listing: " + error.message, "bad");
+                return false;
+            }
+            const listingPath = isSaleCat ? "/sales" : record.category === "dining" ? "/dining" : (record.category === "news" || record.category === "municipal_news") ? "/newsroom" : "/events";
+            urlSavedItems.push({ label: record.title, status: record.status, path: listingPath });
+            renderUrlSavedLinks();
+            const idx = Number(form.dataset.index);
+            if (!isNaN(idx) && idx >= 0 && idx < urlListingDrafts.length) urlListingDrafts.splice(idx, 1);
+            if (doRender) {
+                renderBizUrlDrafts();
+                setBizUrlStatus(`Saved listing "${record.title}" (${record.status}).`, "ok");
+            }
+            return true;
+        }
+
+        window.saveUrlListingDraft = async function (e, form) {
+            e.preventDefault();
+            await persistUrlListingForm(form, true);
+        };
+
+        window.saveAllUrlListingDrafts = async function (btn) {
+            if (btn) btn.disabled = true;
+            let saved = 0;
+            try {
+                const forms = Array.from(document.querySelectorAll("#biz-url-import-results .url-list-draft")).reverse();
+                for (const form of forms) {
+                    const ok = await persistUrlListingForm(form, false);
+                    if (!ok) break;
+                    saved++;
+                }
+            } finally { if (btn) btn.disabled = false; }
+            renderBizUrlDrafts();
+            if (saved) setBizUrlStatus(`Saved ${saved} event/dining/sale/news listing(s).`, "ok");
         };
     </script>
 </body>

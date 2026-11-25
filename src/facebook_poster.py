@@ -35,8 +35,8 @@ DEFAULT_SITE_NAME = "Welcome EG"
 DEFAULT_SITE_DOMAIN = "https://welcomeeg.ca"
 DEFAULT_GRAPH_VERSION = "v22.0"
 DEFAULT_EVENT_LOOKAHEAD_DAYS = 14
-DEFAULT_EVERGREEN_COOLDOWN_DAYS = 14
-DEFAULT_CTA_COOLDOWN_DAYS = 3
+DEFAULT_EVERGREEN_COOLDOWN_DAYS = 7
+DEFAULT_CTA_COOLDOWN_DAYS = 2
 
 
 @dataclass
@@ -138,7 +138,7 @@ def fetch_recent_post_log(days: int = 60) -> List[Dict[str, Any]]:
             "select": "source_table,source_id,slot,posted_at",
             "posted_at": f"gte.{cutoff}",
             "order": "posted_at.desc",
-            "limit": "500",
+            "limit": "1000",
         },
     )
 
@@ -313,7 +313,8 @@ def select_midday_candidate(
         biz = " ".join((row.get("business_name") or "").split())
         loc = " ".join((row.get("location") or "").split())
         summary = _truncate(row.get("summary") or "", 170)
-        url = with_utm(f"{domain}/{kind}/{row.get('slug') or rid}", "midday")
+        slug_or_id = quote(str(row.get("slug") or rid), safe="")
+        url = with_utm(f"{domain}/{kind}/{slug_or_id}", "midday")
 
         header = f"{emoji} {title}" + (f" — {biz}" if biz and biz.lower() not in title.lower() else "")
         lines = [header]
@@ -364,7 +365,8 @@ def select_midday_candidate(
         cat = " ".join((row.get("category") or "Local Business").split())
         loc = " ".join((row.get("community") or row.get("location") or "").split())
         desc = _truncate(row.get("summary") or "", 170)
-        url = with_utm(f"{domain}/businesses/{row.get('slug') or rid}", "midday")
+        slug_or_id = quote(str(row.get("slug") or rid), safe="")
+        url = with_utm(f"{domain}/businesses/{slug_or_id}", "midday")
 
         lines = [f"🏪 Local Spotlight: {name} ({cat})"]
         if loc:
@@ -430,7 +432,7 @@ def select_afternoon_candidate(
 
 # --------------------------------------------------------------------------- orchestration & Graph API
 
-def _recent_post_exists(logs: List[Dict[str, Any]], now_utc: datetime, minutes: int = 60) -> bool:
+def _recent_post_exists(logs: List[Dict[str, Any]], now_utc: datetime, minutes: int = 25) -> bool:
     """Prevent back-to-back duplicate posts/emails if a cron and manual run overlap."""
     cutoff = now_utc - timedelta(minutes=minutes)
     for row in logs:
@@ -453,8 +455,8 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
     resolved_slot = resolve_slot(slot, now_tor)
 
     logs = fetch_recent_post_log(days=60)
-    if not skip_recent_guard and _recent_post_exists(logs, now_utc, minutes=60):
-        print("A Facebook post was already published within the last 60 minutes; skipping to avoid duplicate posts/emails.")
+    if not skip_recent_guard and _recent_post_exists(logs, now_utc, minutes=25):
+        print("A Facebook post was already published within the last 25 minutes; skipping to avoid duplicate posts/emails.")
         return None
     last_map = _last_posted_map(logs)
 

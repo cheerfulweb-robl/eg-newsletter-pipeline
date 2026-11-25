@@ -78,7 +78,7 @@ const ASK_WG_FEATURES = [
   },
   {
     title: 'Grounded in Approved Site Data',
-    desc: 'Answers are built strictly from live approved listings, offers, directory records, and published news — never invented dates, hours, or prices.',
+    desc: 'Answers are built strictly from live approved events, dining, offers, business directory descriptions & services, and published news — never invented dates, hours, or prices.',
   },
   {
     title: 'Smart Local Date & Community Filters',
@@ -90,7 +90,7 @@ const ASK_WG_FEATURES = [
   },
   {
     title: 'Quick Actions & Direct Links',
-    desc: 'Start with one-tap prompts (Weekend events, Local deals, Where to eat, New to East Gwillimbury, Promote my business) and jump straight to listing pages via View details.',
+    desc: 'Start with one-tap prompts (Weekend events, Local deals, Where to eat, New to East Gwillimbury, Promote my business) and click direct links right inside every answer to open matching business, event, or directory pages.',
   },
   {
     title: 'Optional Consented Inquiries',
