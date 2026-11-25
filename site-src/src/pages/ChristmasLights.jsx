@@ -523,10 +523,10 @@ export default function ChristmasLights() {
       )}
 
       {/* Map + List Grid */}
-      <div className={`grid gap-6 ${viewMode === 'split' ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+      <div className={`relative z-0 grid gap-6 ${viewMode === 'split' ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
         {viewMode !== 'list' && (
           <div className={`${viewMode === 'split' ? 'lg:col-span-7' : ''} min-w-0`}>
-            <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm h-[420px] sm:h-[540px] bg-slate-100">
+            <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm h-[420px] sm:h-[540px] bg-slate-100" style={{ isolation: 'isolate' }}>
               <MapContainer center={center} zoom={11} className="w-full h-full">
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -731,7 +731,7 @@ export default function ChristmasLights() {
 
       {/* Submit Modal */}
       {showSubmit && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-black text-slate-900">Submit a Christmas Light Display</h2>
@@ -796,7 +796,7 @@ export default function ChristmasLights() {
 
               <div>
                 <span className="block text-xs font-bold text-slate-700 mb-1">Optional: Click Map to Adjust Pin</span>
-                <div className="h-44 rounded-xl overflow-hidden border border-slate-300">
+                <div className="relative z-0 h-44 rounded-xl overflow-hidden border border-slate-300" style={{ isolation: 'isolate' }}>
                   <MapContainer center={center} zoom={11} className="w-full h-full">
                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <PinSelector
@@ -904,7 +904,7 @@ export default function ChristmasLights() {
 
       {/* Report / Removal Modal */}
       {reportTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
