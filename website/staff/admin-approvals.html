@@ -7487,6 +7487,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     ? `<textarea ${common} rows="3" maxlength="1200">${escapeHtml(value || "")}</textarea>`
                     : opts.select
                     ? `<select ${common}>${opts.select.map(([v, t]) => `<option value="${escapeHtml(v)}"${v === value ? " selected" : ""}>${escapeHtml(t)}</option>`).join("")}</select>`
+                    : opts.clearable
+                    ? `<span style="display:flex; gap:6px; align-items:center;"><input ${common} type="${opts.type || "text"}" value="${escapeHtml(value || "")}"${opts.required ? " required" : ""} style="flex:1; min-width:0;"><button type="button" onclick="const inp=document.getElementById('${id}'); if(inp) inp.value='';" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#475569; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">Clear</button></span>`
                     : `<input ${common} type="${opts.type || "text"}" value="${escapeHtml(value || "")}"${opts.required ? " required" : ""}>`;
                 return `<label for="${id}" style="font-size:12px; font-weight:700; ${opts.wide ? "grid-column: 1 / -1;" : ""}">${label}${input}</label>`;
             };
@@ -7507,8 +7509,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             ${field(i, "business_name", "Business / host *", d.business_name, { required: true })}
                             ${field(i, "category", "Category", d.category, { select: CATS })}
                             ${field(i, "event_date_label", "Date line shown on the site *", d.date_label, { required: true })}
-                            ${field(i, "event_start_date", "Start date", d.start_date || "", { type: "date" })}
-                            ${field(i, "expires_after", "Last day / ends (hides it after)", d.end_date || d.start_date || "", { type: "date" })}
+                            ${field(i, "event_start_date", "Start date", d.start_date || "", { type: "date", clearable: true })}
+                            ${field(i, "expires_after", "Last day / ends (hides it after)", d.end_date || "", { type: "date", clearable: true })}
                             ${field(i, "location", "Location *", d.location, { required: true })}
                             ${field(i, "link", "Link (official page)", d.link || sourceUrl)}
                             ${field(i, "image_url", "Image address (optional)", d.image_url || "")}

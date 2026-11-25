@@ -584,6 +584,9 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                     if (!link_url) { showAlert("Pick a listing from the suggestions, or paste a full web address starting with https://", "warning"); return; }
                 }
             }
+            const sponsoredChk = get("is_sponsored");
+            const compChk = get("is_complimentary");
+            const isSponsored = sponsoredChk.checked;
             const payload = {
                 hover_text: get("hover_text").value.trim() || DEFAULT_TEXT,
                 sponsor_name: get("sponsor_name").value.trim() || null,
@@ -591,8 +594,8 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 link_label: link_url ? (get("link_label").value.trim() || null) : null,
                 starts_at: torontoLocalToIso(get("starts_at").value),
                 ends_at: torontoLocalToIso(get("ends_at").value),
-                is_sponsored: get("is_sponsored").checked || get("is_complimentary").checked,
-                is_complimentary: get("is_complimentary").checked,
+                is_sponsored: isSponsored,
+                is_complimentary: isSponsored ? compChk.checked : false,
                 highlight: get("highlight").checked,
                 active: get("active").checked
             };
@@ -707,6 +710,17 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         ["dragleave", "drop"].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
         drop.addEventListener("drop", (e) => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) uploadFiles(f); });
 
+        document.getElementById("gal-list").addEventListener("change", (e) => {
+            const item = e.target.closest(".gal-item");
+            if (!item) return;
+            if (e.target.matches('[data-f="is_sponsored"]') && !e.target.checked) {
+                const comp = item.querySelector('[data-f="is_complimentary"]');
+                if (comp) comp.checked = false;
+            } else if (e.target.matches('[data-f="is_complimentary"]') && e.target.checked) {
+                const spon = item.querySelector('[data-f="is_sponsored"]');
+                if (spon) spon.checked = true;
+            }
+        });
         document.getElementById("gal-list").addEventListener("click", (e) => {
             const item = e.target.closest(".gal-item");
             if (!item) return;

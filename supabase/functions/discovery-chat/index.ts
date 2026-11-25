@@ -3,14 +3,18 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
+const SITE_DOMAIN = Deno.env.get("SITE_DOMAIN") || "welcomeeg.ca";
+const SITE_NAME = Deno.env.get("SITE_NAME") || "Welcome EG";
+const MUNICIPALITY = Deno.env.get("SITE_MUNICIPALITY") || "East Gwillimbury";
+
 const ALLOWED_ORIGINS = new Set([
-  "https://welcomeeg.ca",
-  "https://www.welcomeeg.ca",
+  `https://${SITE_DOMAIN}`,
+  `https://www.${SITE_DOMAIN}`,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ]);
 
-const GEORGINA_COMMUNITIES = [
+const DEFAULT_COMMUNITIES = [
   "Holland Landing",
   "Mount Albert",
   "Queensville",
@@ -21,6 +25,11 @@ const GEORGINA_COMMUNITIES = [
   "Brown Hill",
   "Ravenshoe",
 ];
+const ENV_COMMUNITIES = (Deno.env.get("SITE_COMMUNITIES") || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+const GEORGINA_COMMUNITIES = ENV_COMMUNITIES.length ? ENV_COMMUNITIES : DEFAULT_COMMUNITIES;
 
 const STOP_WORDS = new Set([
   "what", "whats", "what's", "when", "where", "which", "who", "how", "any", "are", "is",
@@ -37,7 +46,7 @@ const HOURLY_IP_CAP = Number(Deno.env.get("ASK_WG_HOURLY_IP_CAP") || 40);
 function corsHeaders(req?: Request): Record<string, string> {
   const origin = req?.headers.get("origin") || "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://welcomeeg.ca",
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : `https://${SITE_DOMAIN}`,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",

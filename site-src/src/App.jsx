@@ -27,61 +27,48 @@ function HamperRedirect({ to = '/hamper/' }) {
   return null;
 }
 import Footer from './components/Footer.jsx';
-
-import Home from './pages/Home.jsx';
-
-import Privacy from './pages/Privacy.jsx';
-import Contact from './pages/Contact.jsx';
-import Advertise from './pages/Advertise.jsx';
-
-import Terms from './pages/Terms.jsx';
-
-import NewsletterArchive from './pages/NewsletterArchive.jsx';
-
-import NewsletterSubscribe from './pages/NewsletterSubscribe.jsx';
-
-import Pressroom from './pages/Pressroom.jsx';
-
-import PressArticle from './pages/PressArticle.jsx';
-
-import KnowledgeBase from './pages/KnowledgeBase.jsx';
-
-import PortalLogin from './pages/PortalLogin.jsx';
-
-import CreateAccount from './pages/CreateAccount.jsx';
-
-import Sales from './pages/Sales.jsx';
-
-import AllOffers from './pages/AllOffers.jsx';
-import Directory from './pages/Directory.jsx';
-
-import EventsCalendar from './pages/EventsCalendar.jsx';
-
-import EventPartnerLogin from './pages/EventPartnerLogin.jsx';
-
-import WeekendPlanner from './pages/WeekendPlanner.jsx';
-import FeaturedEvents from './pages/FeaturedEvents.jsx';
-
-import EventDetails from './pages/EventDetails.jsx';
-
-import MultiSubmission from './pages/MultiSubmission.jsx';
-import MerchantPortalRedirect from './pages/MerchantPortalRedirect.jsx';
-import MySubmissions from './pages/MySubmissions.jsx';
-import BusinessPage from './pages/BusinessPage.jsx';
-
-import ResidentDiscovery from './pages/ResidentDiscovery.jsx';
-
-import Newsroom from './pages/Newsroom.jsx';
-
-import Corrections from './pages/Corrections.jsx';
-
-import Dining from './pages/Dining.jsx';
-import DiningDetails from './pages/DiningDetails.jsx';
-import CommunityWeather from './pages/CommunityWeather.jsx';
-
 import BugReportModal from './components/BugReportModal.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import AskWgWidget from './components/AskWgWidget.jsx';
+
+const Home = React.lazy(() => import('./pages/Home.jsx'));
+const Privacy = React.lazy(() => import('./pages/Privacy.jsx'));
+const Contact = React.lazy(() => import('./pages/Contact.jsx'));
+const Advertise = React.lazy(() => import('./pages/Advertise.jsx'));
+const Terms = React.lazy(() => import('./pages/Terms.jsx'));
+const NewsletterArchive = React.lazy(() => import('./pages/NewsletterArchive.jsx'));
+const NewsletterSubscribe = React.lazy(() => import('./pages/NewsletterSubscribe.jsx'));
+const Pressroom = React.lazy(() => import('./pages/Pressroom.jsx'));
+const PressArticle = React.lazy(() => import('./pages/PressArticle.jsx'));
+const KnowledgeBase = React.lazy(() => import('./pages/KnowledgeBase.jsx'));
+const PortalLogin = React.lazy(() => import('./pages/PortalLogin.jsx'));
+const CreateAccount = React.lazy(() => import('./pages/CreateAccount.jsx'));
+const Sales = React.lazy(() => import('./pages/Sales.jsx'));
+const AllOffers = React.lazy(() => import('./pages/AllOffers.jsx'));
+const Directory = React.lazy(() => import('./pages/Directory.jsx'));
+const EventsCalendar = React.lazy(() => import('./pages/EventsCalendar.jsx'));
+const EventPartnerLogin = React.lazy(() => import('./pages/EventPartnerLogin.jsx'));
+const WeekendPlanner = React.lazy(() => import('./pages/WeekendPlanner.jsx'));
+const FeaturedEvents = React.lazy(() => import('./pages/FeaturedEvents.jsx'));
+const EventDetails = React.lazy(() => import('./pages/EventDetails.jsx'));
+const MultiSubmission = React.lazy(() => import('./pages/MultiSubmission.jsx'));
+const MerchantPortalRedirect = React.lazy(() => import('./pages/MerchantPortalRedirect.jsx'));
+const MySubmissions = React.lazy(() => import('./pages/MySubmissions.jsx'));
+const BusinessPage = React.lazy(() => import('./pages/BusinessPage.jsx'));
+const ResidentDiscovery = React.lazy(() => import('./pages/ResidentDiscovery.jsx'));
+const Newsroom = React.lazy(() => import('./pages/Newsroom.jsx'));
+const Corrections = React.lazy(() => import('./pages/Corrections.jsx'));
+const Dining = React.lazy(() => import('./pages/Dining.jsx'));
+const DiningDetails = React.lazy(() => import('./pages/DiningDetails.jsx'));
+const CommunityWeather = React.lazy(() => import('./pages/CommunityWeather.jsx'));
+
+function RouteFallback() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#00008b]"></div>
+    </div>
+  );
+}
 
 
 
@@ -169,6 +156,7 @@ function App() {
 
         <main id="main-content" className="flex-1 w-full min-w-0 flex flex-col overflow-x-clip max-w-full">
 
+          <React.Suspense fallback={<RouteFallback />}>
           <Routes>
 
             <Route path="/" element={<Home />} />
@@ -279,6 +267,7 @@ function App() {
             <Route path="/admin" element={<StaffPortalRedirect />} />
 
           </Routes>
+          </React.Suspense>
 
         </main>
 

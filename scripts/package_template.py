@@ -28,8 +28,10 @@ OUT_ZIP = OUT_DIR / f"community_platform_template_{date.today().isoformat()}_{VE
 
 EXCLUDE_DIRS = {
     ".git",
+    ".venv",
     "_work",
     "community_package",
+    "deploys",
     "node_modules",
     "dist",
     "__pycache__",
@@ -50,12 +52,16 @@ TEXT_EXTS = {
 
 FORBIDDEN_TOKENS = [
     "dtyyptbqbwvwxvtexenr",
+    "cyxomkhydsmttefanalx",
+    "sb_publishable_o21_dFCXCHW2fvVJNS45Tw_sFVcprqw",
     "cheerfulweb@gmail.com",
     "stillcheerful@gmail.com",
     "robert@cheerfulmedia.ca",
     "GTM-MVZ6JCXP",
+    "G-G4G4E47KGD",
     "z9iiqajy1i",
     "welcomegeorgina.ca",
+    "welcomeeg.ca",
 ]
 
 SUPABASE_JWT_RE = re.compile(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}")
@@ -81,8 +87,10 @@ def is_text_file(path: Path) -> bool:
 
 
 def sanitize_text(rel: str, text: str) -> str:
-    # 1. Replace Supabase project ref & JWT anon keys
+    # 1. Replace Supabase project ref & JWT/publishable anon keys
     text = text.replace("dtyyptbqbwvwxvtexenr", "YOUR_SUPABASE_PROJECT_REF")
+    text = text.replace("cyxomkhydsmttefanalx", "YOUR_SUPABASE_PROJECT_REF")
+    text = text.replace("sb_publishable_o21_dFCXCHW2fvVJNS45Tw_sFVcprqw", "YOUR_SUPABASE_ANON_KEY")
     text = SUPABASE_JWT_RE.sub("YOUR_SUPABASE_ANON_KEY", text)
 
     # 2. Replace personal emails & GitHub org
@@ -93,6 +101,7 @@ def sanitize_text(rel: str, text: str) -> str:
 
     # 3. Replace analytics IDs
     text = text.replace("GTM-MVZ6JCXP", "GTM-XXXXXXX")
+    text = text.replace("G-G4G4E47KGD", "G-XXXXXXX")
     text = text.replace("z9iiqajy1i", "YOUR_CLARITY_ID")
 
     # 4. Replace Stripe Payment Links & Customer Portal
@@ -101,8 +110,12 @@ def sanitize_text(rel: str, text: str) -> str:
 
     # 5. Replace site domain & brand names
     text = text.replace("welcomegeorgina.ca", "yourdomain.ca")
+    text = text.replace("welcomeeg.ca", "yourdomain.ca")
+    text = text.replace("Welcome East Gwillimbury", "Your Community")
     text = text.replace("Welcome Georgina", "Your Community")
     text = text.replace("WelcomeGeorgina", "YourCommunity")
+    text = text.replace("Welcome EG", "Your Community")
+    text = text.replace("WelcomeEG", "YourCommunity")
 
     # 6. Add clear TODO(TEMPLATE) header comments on key config files
     if rel in ("website/shared/config.js", "website/staff/assets/config.js", "website/news/assets/config.js"):

@@ -1,0 +1,56 @@
+{
+  "siteName": "Welcome EG",
+  "domain": "welcomeeg.ca",
+  "municipality": "East Gwillimbury",
+  "region": "Ontario, Canada",
+  "contactEmail": "contact@welcomeeg.ca",
+  "ga4Id": "G-G4G4E47KGD",
+  "geo": {
+    "lat": 44.1422,
+    "lng": -79.4497,
+    "radiusMeters": 16000
+  },
+  "communities": [
+    "Holland Landing",
+    "Mount Albert",
+    "Queensville",
+    "Sharon",
+    "River Drive Park",
+    "Holt",
+    "Franklin",
+    "Brown Hill",
+    "Ravenshoe"
+  ],
+  "outOfAreaTowns": [
+    "newmarket",
+    "aurora",
+    "bradford",
+    "georgina",
+    "keswick",
+    "sutton",
+    "beaverton",
+    "uxbridge",
+    "stouffville",
+    "markham",
+    "richmond hill",
+    "barrie"
+  ],
+  "sweepPlazas": [
+    "Yonge St & Green Lane, East Gwillimbury",
+    "19450 Yonge St, Holland Landing",
+    "19685 Yonge St, Holland Landing",
+    "Yonge St & Mount Albert Rd, Holland Landing",
+    "Leslie St & Green Lane E, Sharon",
+    "19040 Leslie St, Sharon",
+    "Leslie St & Queensville Sideroad, Queensville",
+    "Centre St & Main St, Mount Albert",
+    "19263 Hwy 48, Mount Albert",
+    "Woodbine Ave & Ravenshoe Rd, East Gwillimbury"
+  ],
+  "brand": {
+    "logoSvg": "/welcome-eg-logo.svg",
+    "watermarkPng": "/watermark-500x500.png",
+    "placeholderPng": "/placeholder-eg-500x500.png",
+    "ogImageJpg": "/default-welcome-eg-og.jpg"
+  }
+}

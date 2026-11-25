@@ -653,4 +653,14 @@ def aggregate_content() -> Tuple[List[Dict[str, str]], List[Dict[str, Any]]]:
     if dupes_removed > 0:
         print(f"RapidFuzz Deduplication: Eliminated {dupes_removed} cross-source duplicate item(s).")
 
+    # Optional Enrichment (Text & Image Processing, gated by ENABLE_ENRICHMENT=true)
+    if os.environ.get("ENABLE_ENRICHMENT", "").strip().lower() in ("1", "true", "yes"):
+        from src.enrichment import deduplicate_items, enrich_text_item, load_site_config, process_item_image
+        site_cfg = load_site_config()
+        deduped_content = [
+            process_item_image(enrich_text_item(item, site_config=site_cfg), site_config=site_cfg)
+            for item in deduplicate_items(deduped_content)
+        ]
+        print(f"Enrichment Module: Processed {len(deduped_content)} item(s).")
+
     return deduped_content, crawl_audit

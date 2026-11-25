@@ -8,12 +8,13 @@ A full-stack community hub featuring an Event/Dining/Sales Calendar, Business Di
 
 | Folder | Purpose |
 |---|---|
-| `site-src/` | React 19 + Vite + Tailwind CSS SPA (public site, discovery, `/advertise`, `/press`, `/newsroom`, `/events`, `/dining`, `/sales`) |
+| `site-src/` | React 19 + Vite + Tailwind CSS SPA (lazy-loaded routes, Vite `manualChunks`, `siteConfig.js`) |
+| `site.config.json` & `website/site.config.json` | Single town configuration (`siteName`, `domain`, `municipality`, `geo`, `communities`, `outOfAreaTowns`, `sweepPlazas`, `brand`) |
 | `website/` | Static HTML/JS admin & staff portals (`/staff/*`, `/hamper/*`, `/business/*`, `/news/*`, `/shared/config.js`) |
-| `src/` & `main.py` | Python web crawler, RapidFuzz deduplication, confidence scorer, and Monday/Thursday HTML newsletter compiler |
-| `supabase/migrations/` | PostgreSQL schema, RLS policies, RPCs, and storage buckets |
-| `supabase/functions/` | Deno Edge Functions (`admin-extract-listing`, `admin-press-release`, `send-email`, `stripe-webhook`) |
-| `.github/workflows/` | Automated Monday/Thursday newsletter pipeline (`run_pipeline.yml`) & weekly/on-demand backups (`backup_database.yml`) |
+| `src/` & `main.py` | Python web crawler, RapidFuzz deduplication, `src/enrichment/` (`ENABLE_ENRICHMENT=true`), confidence scorer, HTML newsletter compiler, and `post_facebook.py` |
+| `supabase/migrations/` | Unified idempotent bootstrap `000_init_town.sql` + incremental migrations, RLS policies, RPCs, and storage buckets |
+| `supabase/functions/` | Deno Edge Functions (`admin-extract-listing`, `admin-press-release`, `send-email`, `stripe-webhook`, `discovery-chat`, `discovery-lead`, `discovery-reply`) |
+| `.github/workflows/` | Automated Monday/Thursday newsletter pipeline (`run_pipeline.yml`), 6x/day Facebook Autoposter (`facebook_autopost.yml`), and weekly/on-demand backups (`backup_database.yml`) |
 
 ---
 
@@ -21,7 +22,7 @@ A full-stack community hub featuring an Event/Dining/Sales Calendar, Business Di
 
 ### Step 1 — Create Supabase Project & Run Migrations
 1. Create a new project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run the migration files in `supabase/migrations/` in chronological filename order.
+2. In **SQL Editor**, run `supabase/migrations/000_init_town.sql` first (idempotent unified bootstrap for all tables, RLS, storage buckets, and `service_role`/`authenticated`/`anon` `GRANT`s), then any newer numbered migrations if applicable.
 3. In **Authentication → URL Configuration**, add your site URL and `https://YOUR_DOMAIN/business/` to **Redirect URLs**.
 
 ### Step 2 — Configure Secrets & Deploy Edge Functions
@@ -56,9 +57,10 @@ A full-stack community hub featuring an Event/Dining/Sales Calendar, Business Di
    - `customer.subscription.deleted`
 5. Copy the webhook **Signing secret** (`whsec_...`) into Supabase `STRIPE_WEBHOOK_SECRET`.
 
-### Step 4 — Configure Frontend & Static Config
-1. Copy `site-src/.env.example` to `site-src/.env` and fill in `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEFAULT_MUNICIPALITY`, and `VITE_OPENWEATHER_API_KEY`.
-2. Update `website/shared/config.js` (and sync to `website/staff/assets/config.js` and `website/news/assets/config.js`) with your Supabase URL & anon key.
+### Step 4 — Configure Town, Frontend & Static Config
+1. Update root `site.config.json` and `website/site.config.json` with your town's `siteName`, `domain`, `municipality`, `region`, `contactEmail`, `ga4Id`, `geo`, `communities`, `outOfAreaTowns`, `sweepPlazas`, and `brand` assets.
+2. Copy `site-src/.env.example` to `site-src/.env` and fill in `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEFAULT_MUNICIPALITY`, and `VITE_OPENWEATHER_API_KEY`.
+3. Update `website/shared/config.js` (and sync to `website/staff/assets/config.js` and `website/news/assets/config.js`) with your Supabase URL & anon key.
 
 ### Step 5 — Build & Deploy Frontend
 ```bash

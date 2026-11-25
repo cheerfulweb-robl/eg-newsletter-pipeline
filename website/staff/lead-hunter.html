@@ -325,11 +325,12 @@
         let foundRows = [];
         let nextPageToken = "";
 
-        const COMMUNITIES = [
+        let SITE_MUNICIPALITY = "East Gwillimbury";
+        let COMMUNITIES = [
             "All East Gwillimbury", "Holland Landing", "Mount Albert", "Queensville",
             "Sharon", "River Drive Park", "Holt", "Franklin", "Brown Hill", "Ravenshoe"
         ];
-        const DEFAULT_SWEEP_PLAZAS = [
+        let DEFAULT_SWEEP_PLAZAS = [
             "Yonge St & Green Lane, East Gwillimbury",
             "19450 Yonge St, Holland Landing",
             "19685 Yonge St, Holland Landing",
@@ -347,7 +348,7 @@
         ];
         let duplicateRows = [];
         let sweepAbortFlag = false;
-        const OUT_OF_AREA_TOWNS = ["newmarket", "aurora", "bradford", "georgina", "keswick", "sutton", "beaverton", "uxbridge", "stouffville", "markham", "richmond hill", "barrie"];
+        let OUT_OF_AREA_TOWNS = ["newmarket", "aurora", "bradford", "georgina", "keswick", "sutton", "beaverton", "uxbridge", "stouffville", "markham", "richmond hill", "barrie"];
         const KNOWN_CHAINS = ["walmart", "mcdonald", "tim hortons", "shoppers drug mart", "staples", "zehrs", "freshco", "boston pizza", "dollarama", "canadian tire", "sobeys", "no frills", "subway", "starbucks", "pizza pizza", "domino", "popeyes", "harvey", "wendy", "burger king", "a&w", "kfc", "dairy queen", "lcbo", "the beer store", "rexall", "pet valu", "esso", "shell", "petro-canada", "ultramar", "circle k", "rbc", "td canada", "bmo", "scotiabank", "cibc"];
 
         function escapeHtml(s) {
@@ -1103,6 +1104,22 @@
         };
 
         document.addEventListener("DOMContentLoaded", async function () {
+            try {
+                const cfgRes = await fetch("/site.config.json", { cache: "no-store" });
+                if (cfgRes.ok) {
+                    const cfg = await cfgRes.json();
+                    if (cfg.municipality) SITE_MUNICIPALITY = cfg.municipality;
+                    if (Array.isArray(cfg.communities) && cfg.communities.length) {
+                        COMMUNITIES = [`All ${SITE_MUNICIPALITY}`, ...cfg.communities];
+                    }
+                    if (Array.isArray(cfg.sweepPlazas) && cfg.sweepPlazas.length) {
+                        DEFAULT_SWEEP_PLAZAS = cfg.sweepPlazas;
+                    }
+                    if (Array.isArray(cfg.outOfAreaTowns) && cfg.outOfAreaTowns.length) {
+                        OUT_OF_AREA_TOWNS = cfg.outOfAreaTowns;
+                    }
+                }
+            } catch (_) {}
             const sel = document.getElementById("lh-cat-community");
             const sweepSel = document.getElementById("sweep-community");
             COMMUNITIES.forEach(c => {

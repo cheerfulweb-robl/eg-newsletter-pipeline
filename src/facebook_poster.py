@@ -22,7 +22,6 @@ from zoneinfo import ZoneInfo
 import requests
 
 from src.editions import (
-    NEWS_CATEGORIES,
     _clean_title,
     _iso,
     category_group,
@@ -390,7 +389,7 @@ def select_afternoon_candidate(
     today: date,
     now_utc: datetime,
 ) -> Optional[PostCandidate]:
-    """Pick an unposted press article, non-expired local news item, or evergreen site CTA."""
+    """Pick an unposted press article or evergreen site CTA (news category excluded)."""
     site_name = _site_name()
     domain = _site_domain()
 
@@ -413,31 +412,7 @@ def select_afternoon_candidate(
         lines.extend(["", f"👉 Read more on {site_name}: {url}"])
         return PostCandidate("press_articles", str(rid), "afternoon", "\n".join(lines), url, title)
 
-    # 2. Local news in vendor_events (non-expired, excluding past_events, never posted twice)
-    for row in vendor_rows:
-        if (row.get("status") or "").lower() != "approved":
-            continue
-        if is_expired(row, today):
-            continue
-        cat = (row.get("category") or "").strip().lower()
-        if cat not in NEWS_CATEGORIES or cat == "past_events":
-            continue
-        rid = row.get("id")
-        title = _clean_title(row.get("title") or "")
-        if rid is None or not title:
-            continue
-        if _in_cooldown(last_map, "vendor_events", rid, None, now_utc):
-            continue
-
-        summary = _truncate(row.get("summary") or "", 180)
-        url = with_utm(f"{domain}/newsroom", "afternoon")
-        lines = [f"📢 Community Update: {title}"]
-        if summary:
-            lines.extend(["", summary])
-        lines.extend(["", f"👉 Read local news on {site_name}: {url}"])
-        return PostCandidate("vendor_events", str(rid), "afternoon", "\n".join(lines), url, title)
-
-    # 3. Rotating evergreen site CTAs (3-day cooldown)
+    # 2. Rotating evergreen site CTAs (3-day cooldown)
     ctas = [
         ("weekend", f"🗓️ Planning ahead? Check out what's happening on {site_name} this week and weekend!", f"{domain}/this-weekend"),
         ("offers", f"🏷️ Looking for local deals and perks? Browse verified offers from local businesses on {site_name}.", f"{domain}/offers"),
@@ -548,6 +523,26 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
     return None
 
 
+_NOTIFIED_POST_IDS: set[str] = set()
+
+
+def _fetch_permalink_url(post_id: str, token: str, version: str) -> str:
+    """Best-effort fetch of canonical permalink_url from Graph API."""
+    if not post_id or not token:
+        return ""
+    try:
+        resp = requests.get(
+            f"https://graph.facebook.com/{version}/{post_id}",
+            params={"fields": "permalink_url", "access_token": token},
+            timeout=8,
+        )
+        if resp.status_code == 200:
+            return str((resp.json() or {}).get("permalink_url") or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
 def publish_to_facebook(candidate: PostCandidate, dry_run: bool = False) -> Optional[str]:
     if dry_run:
         print("=== DRY RUN (not posted to Facebook) ===")
@@ -584,28 +579,38 @@ def publish_to_facebook(candidate: PostCandidate, dry_run: bool = False) -> Opti
         raise RuntimeError(f"Facebook Graph API error (HTTP {resp.status_code}): {safe_err}")
 
     post_id = str((resp.json() or {}).get("id") or "")
+    permalink = _fetch_permalink_url(post_id, token, version)
     print(f"Published Facebook post {post_id} ({candidate.source_table}:{candidate.source_id}) -> {candidate.target_url}")
     log_posted_item(candidate, post_id)
-    notify_new_facebook_post(candidate, post_id)
+    if post_id not in _NOTIFIED_POST_IDS:
+        _NOTIFIED_POST_IDS.add(post_id)
+        notify_new_facebook_post(candidate, post_id, permalink_url=permalink)
     return post_id
 
 
-def facebook_post_url(post_id: str, page_id: str = "") -> str:
+def facebook_post_url(post_id: str, page_id: str = "", permalink_url: str = "") -> str:
+    perm = (permalink_url or "").strip()
+    if perm.startswith("https://"):
+        return perm
     pid = (post_id or "").strip()
+    if "_" in pid:
+        pg_part, story_part = pid.split("_", 1)
+        if pg_part.isdigit() and story_part.isdigit():
+            return f"https://www.facebook.com/{pg_part}/posts/{story_part}"
     if pid:
         return f"https://www.facebook.com/{pid}"
     pg = (page_id or os.environ.get("FB_PAGE_ID") or "").strip()
     return f"https://www.facebook.com/{pg}" if pg else "https://www.facebook.com/"
 
 
-def notify_new_facebook_post(candidate: PostCandidate, post_id: str) -> bool:
+def notify_new_facebook_post(candidate: PostCandidate, post_id: str, permalink_url: str = "") -> bool:
     """Email the direct Facebook post link so it can be shared to selected groups in one click."""
     recipient = (os.environ.get("FB_NOTIFY_EMAIL") or "contact@welcomeeg.ca").strip()
     if not recipient:
         return False
 
     site_name = _site_name()
-    fb_url = facebook_post_url(post_id)
+    fb_url = facebook_post_url(post_id, permalink_url=permalink_url)
     subject = f"[{site_name}] New Facebook Post ({candidate.slot}) — Share to Groups"
 
     safe_label = html_lib.escape(candidate.label or candidate.source_id)

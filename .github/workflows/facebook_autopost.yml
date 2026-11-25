@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: 'Post slot: auto (by Toronto time), morning (events >= tomorrow), midday (dining/deals/biz), afternoon (news/press/CTA)'
+        description: 'Post slot: auto (by Toronto time), morning (events >= tomorrow), midday (dining/deals/biz), afternoon (press/CTA)'
         required: false
         default: 'auto'
         type: choice

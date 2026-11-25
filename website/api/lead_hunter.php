@@ -8,8 +8,22 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 @ini_set('display_errors', '0');
 
+$siteCfg = [];
+foreach ([__DIR__ . '/../site.config.json', __DIR__ . '/../../site.config.json'] as $cfgPath) {
+    if (is_file($cfgPath)) {
+        $decoded = json_decode((string) file_get_contents($cfgPath), true);
+        if (is_array($decoded)) { $siteCfg = $decoded; break; }
+    }
+}
+$siteDomain = trim((string) ($siteCfg['domain'] ?? 'welcomeeg.ca'));
+$siteMunicipality = trim((string) ($siteCfg['municipality'] ?? 'East Gwillimbury'));
+$siteRegion = trim((string) ($siteCfg['region'] ?? 'Ontario, Canada'));
+$geoLat = (float) ($siteCfg['geo']['lat'] ?? 44.1422);
+$geoLng = (float) ($siteCfg['geo']['lng'] ?? -79.4497);
+$geoRadius = (float) ($siteCfg['geo']['radiusMeters'] ?? 16000.0);
+
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-$allowed_origins = ['https://welcomeeg.ca', 'https://www.welcomeeg.ca'];
+$allowed_origins = ['https://' . $siteDomain, 'https://www.' . $siteDomain];
 if ($origin !== '') {
     if (!in_array($origin, $allowed_origins, true)) {
         http_response_code(403);
@@ -172,16 +186,16 @@ function lh_map_place(array $p): array {
 
 if ($action === 'category') {
     $query = trim((string) ($input['query'] ?? ''));
-    $community = trim((string) ($input['community'] ?? 'East Gwillimbury'));
+    $community = trim((string) ($input['community'] ?? $siteMunicipality));
     $pageToken = trim((string) ($input['pageToken'] ?? ''));
     if ($query === '') lh_respond(400, ['success' => false, 'error' => 'Sub-category or keyword is required']);
 
-    $area = ($community === '' || strcasecmp($community, 'All East Gwillimbury') === 0) ? 'East Gwillimbury, Ontario, Canada' : ($community . ', East Gwillimbury, Ontario, Canada');
+    $area = ($community === '' || strcasecmp($community, 'All ' . $siteMunicipality) === 0) ? ($siteMunicipality . ', ' . $siteRegion) : ($community . ', ' . $siteMunicipality . ', ' . $siteRegion);
     $body = [
         'textQuery' => $query . ' in ' . $area,
         'languageCode' => 'en',
         'regionCode' => 'CA',
-        'locationBias' => ['circle' => ['center' => ['latitude' => 44.1422, 'longitude' => -79.4497], 'radius' => 16000.0]],
+        'locationBias' => ['circle' => ['center' => ['latitude' => $geoLat, 'longitude' => $geoLng], 'radius' => $geoRadius]],
     ];
     if ($pageToken !== '') $body['pageToken'] = $pageToken;
 
@@ -198,29 +212,29 @@ if ($action === 'neighbourhood') {
     $subCategory = substr(trim((string) ($input['subCategory'] ?? '')), 0, 100);
     if ($location === '') lh_respond(400, ['success' => false, 'error' => 'Address, plaza, crossroads, or neighbourhood is required']);
 
-    // 1. Geocode center point in East Gwillimbury, Ontario
+    // 1. Geocode center point in municipality
     $geo = lh_places_post('places:searchText', 'places.id,places.displayName,places.formattedAddress,places.location', [
-        'textQuery' => $location . ', East Gwillimbury, Ontario, Canada',
+        'textQuery' => $location . ', ' . $siteMunicipality . ', ' . $siteRegion,
         'languageCode' => 'en',
         'regionCode' => 'CA',
-        'locationBias' => ['circle' => ['center' => ['latitude' => 44.1422, 'longitude' => -79.4497], 'radius' => 18000.0]],
+        'locationBias' => ['circle' => ['center' => ['latitude' => $geoLat, 'longitude' => $geoLng], 'radius' => $geoRadius + 2000.0]],
     ], $placesKey);
     if (!empty($geo['error'])) {
         lh_respond(502, ['success' => false, 'error' => 'Places geocode failed. Please try again.']);
     }
     if (empty($geo['places'][0]['location'])) {
         $geo = lh_places_post('places:searchText', 'places.id,places.displayName,places.formattedAddress,places.location', [
-            'textQuery' => $location . ', Ontario, Canada',
+            'textQuery' => $location . ', ' . $siteRegion,
             'languageCode' => 'en',
             'regionCode' => 'CA',
-            'locationBias' => ['circle' => ['center' => ['latitude' => 44.1422, 'longitude' => -79.4497], 'radius' => 18000.0]],
+            'locationBias' => ['circle' => ['center' => ['latitude' => $geoLat, 'longitude' => $geoLng], 'radius' => $geoRadius + 2000.0]],
         ], $placesKey);
         if (!empty($geo['error'])) {
             lh_respond(502, ['success' => false, 'error' => 'Places geocode failed. Please try again.']);
         }
     }
     if (empty($geo['places'][0]['location'])) {
-        lh_respond(422, ['success' => false, 'error' => 'Could not locate "' . $location . '" in East Gwillimbury. Try adding a street number or community name.']);
+        lh_respond(422, ['success' => false, 'error' => 'Could not locate "' . $location . '" in ' . $siteMunicipality . '. Try adding a street number or community name.']);
     }
     $center = $geo['places'][0]['location'];
     $centerLabel = (string) ($geo['places'][0]['formattedAddress'] ?? $location);
@@ -253,7 +267,7 @@ if ($action === 'neighbourhood') {
     ], $placesKey);
     $addBatch($nearPop['places'] ?? []);
 
-    $txtQuery = ($subCategory !== '' ? $subCategory . ' near ' : 'businesses near ') . $location . ', East Gwillimbury, Ontario';
+    $txtQuery = ($subCategory !== '' ? $subCategory . ' near ' : 'businesses near ') . $location . ', ' . $siteMunicipality . ', ' . $siteRegion;
     $txtRes = lh_places_post('places:searchText', PRO_MASK, [
         'textQuery' => $txtQuery,
         'locationBias' => ['circle' => $circle],
