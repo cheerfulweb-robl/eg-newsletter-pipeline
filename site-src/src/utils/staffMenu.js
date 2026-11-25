@@ -11,6 +11,7 @@ export const STAFF_MENU = [
     { href: '/staff/unverified.html', label: 'Unverified Submissions', tier: 'editorial' },
     { href: '/staff/corrections.html', label: 'Statements of Correction', tier: 'editorial' },
     { href: '/staff/ask-wg.html', label: 'Ask WEG Chats &amp; Leads', tier: 'admin' },
+    { href: '/staff/maps.html', label: 'York Region Lights', tier: 'admin' },
     { href: '/submit-event', label: 'Submit / Add Event', tier: 'editorial' },
   ] },
   { title: 'Advertising Management', items: [

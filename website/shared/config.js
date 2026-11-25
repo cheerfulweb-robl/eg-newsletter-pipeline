@@ -520,6 +520,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/staff/unverified.html", "Unverified Submissions", "&#9993;&#65039;", "editorial"],
             ["/staff/corrections.html", "Statements of Correction", "&#9878;&#65039;", "editorial"],
             ["/staff/ask-wg.html", "Ask WG Chats & Leads", "&#128172;", "admin"],
+            ["/staff/maps.html", "York Region Lights", "&#127876;", "admin"],
             ["/submit-event", "Submit / Add Event", "&#128197;", "editorial"]
         ] },
         { title: "Advertising Management", items: [

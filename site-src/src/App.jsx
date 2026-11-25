@@ -61,6 +61,7 @@ const Corrections = React.lazy(() => import('./pages/Corrections.jsx'));
 const Dining = React.lazy(() => import('./pages/Dining.jsx'));
 const DiningDetails = React.lazy(() => import('./pages/DiningDetails.jsx'));
 const CommunityWeather = React.lazy(() => import('./pages/CommunityWeather.jsx'));
+const ChristmasLights = React.lazy(() => import('./pages/ChristmasLights.jsx'));
 
 function RouteFallback() {
   return (
@@ -167,6 +168,8 @@ function App() {
 
             <Route path="/this-weekend" element={<WeekendPlanner />} />
             <Route path="/weekend" element={<WeekendPlanner />} />
+            <Route path="/christmas-lights" element={<ChristmasLights />} />
+            <Route path="/christmas-lights/:community" element={<ChristmasLights />} />
             <Route path="/spotlight" element={<FeaturedEvents />} />
             <Route path="/featured" element={<FeaturedEvents />} />
             <Route path="/featured-events" element={<FeaturedEvents />} />

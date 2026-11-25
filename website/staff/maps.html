@@ -1,0 +1,357 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>York Region Lights Moderation â€” Welcome East Gwillimbury</title>
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=70.4">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/shared/config.js?v=70.4"></script>
+    <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+        @supports (overflow: clip) { html, body { overflow-x: clip; } }
+        p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
+        .cm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .cm-tab { padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-weight: 800; font-size: 13px; cursor: pointer; color: #334155; }
+        .cm-tab.active { background: #00008b; border-color: #00008b; color: #fff; }
+        .cm-pill { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 11px; font-weight: 800; }
+        .cm-pill-pending { background: #fef3c7; color: #92400e; }
+        .cm-pill-approved { background: #dcfce7; color: #166534; }
+        .cm-pill-hidden { background: #fee2e2; color: #991b1b; }
+        .cm-pill-consent { background: #dbeafe; color: #1e40af; }
+        .cm-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+        .cm-thumbs img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Welcome East Gwillimbury Staff Portal â€” York Region Lights Moderation Queue.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/">
+                    <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcome-eg-logo.svg';">
+                </a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/">
+                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;">
+                    </a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none; padding: 6px 14px; border-radius: 9999px; background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 800; border: 1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-size: 12px; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                <div>
+                    <h1 style="margin:0; font-size:24px; color:#00008b;">York Region Lights â€” Moderation</h1>
+                    <p style="margin:4px 0 0 0; font-size:13px; color:#475569;">Review submitted holiday displays, verify homeowner consent for exact addresses, and manage reports. <a href="/christmas-lights" target="_blank" style="color:#0284c7; font-weight:700;">View Public Map &rarr;</a></p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="reloadAll()">Refresh</button>
+            </div>
+
+            <div id="cm-alert" class="alert" style="display:none; margin-bottom:14px;"></div>
+
+            <div class="cm-tabs">
+                <button type="button" class="cm-tab active" id="tab-subs" onclick="switchTab('subs')">Submissions (<span id="count-subs">0</span>)</button>
+                <button type="button" class="cm-tab" id="tab-disps" onclick="switchTab('disps')">Published / Hidden (<span id="count-disps">0</span>)</button>
+                <button type="button" class="cm-tab" id="tab-reps" onclick="switchTab('reps')">Open Reports (<span id="count-reps">0</span>)</button>
+            </div>
+
+            <div id="panel-subs" class="card">
+                <div style="margin-bottom:12px;">
+                    <select id="filter-sub-status" class="form-control" style="width:auto; margin:0;" onchange="renderSubs()">
+                        <option value="pending_review">Pending Review</option>
+                        <option value="pending_consent">Pending Homeowner Consent</option>
+                        <option value="pending_email">Pending Email Verification</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="">All Submissions</option>
+                    </select>
+                </div>
+                <div id="subs-list"><p style="color:#64748b;">Loading submissions...</p></div>
+            </div>
+
+            <div id="panel-disps" class="card" style="display:none;">
+                <div id="disps-list"><p style="color:#64748b;">Loading displays...</p></div>
+            </div>
+
+            <div id="panel-reps" class="card" style="display:none;">
+                <div id="reps-list"><p style="color:#64748b;">Loading reports...</p></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="footer-grid">
+                <!-- Column 1: Welcome East Gwillimbury -->
+                <div class="footer-col">
+                    <a href="/">
+                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                    </a>
+                    <p class="footer-desc">
+                        Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
+                    </p>
+                    <div class="footer-briefing-box">
+                        <span class="footer-briefing-title">Weekly Community Briefing</span>
+                        <p class="footer-briefing-desc">Both Monday (Monâ€“Fri) &amp; Thursday (this coming &amp; next weekend, Friâ€“Sun) editions.</p>
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <a href="/weather" class="footer-weather-btn">
+                            <span>â˜€ï¸ East Gwillimbury Waterfront</span>
+                            <span>â€¢</span>
+                            <span style="color: #fbbf24;">7-Day Forecast &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Column 2: Community & Calendars -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>ðŸ“… Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">â–¼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/events">ðŸ“… 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">ðŸ“° 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">â˜€ï¸ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">ðŸ“¬ Weekly Briefing &rarr;</a></li>
+                            <li><a href="/newsletter">ðŸ“° Past Newsletter Archive</a></li>
+                        </ul>
+                    </details>
+                </div>
+
+                <!-- Column 3: Submissions -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>ðŸª Submissions</span>
+                            <span class="footer-accordion-icon">â–¼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">ðŸª My Submissions &rarr;</a></li>
+                            <li><a href="/submit-event">ðŸ“… Submit an Event</a></li>
+                            <li><a href="/submission?tab=dining">ðŸ½ï¸ Submit a Dining Special</a></li>
+                            <li><a href="/submission?tab=sales">ðŸ·ï¸ Submit a Sale</a></li>
+                            <li><a href="/hamper/">ðŸŽ Welcome Hamper for New Residents</a></li>
+                            <li><a href="/directory">ðŸ¢ Business Directory</a></li>
+                        </ul>
+                    </details>
+                </div>
+
+                <!-- Column 4: Portals & Administration -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>ðŸ” Accounts &amp; Legal</span>
+                            <span class="footer-accordion-icon">â–¼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/login" style="color: #60a5fa; font-weight: 800;">ðŸ” All Accounts Sign In &rarr;</a></li>
+                            <li><a href="/staff/admin-approvals.html">ðŸ›¡ï¸ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/knowledge-base">â“ Help Center &amp; FAQ</a></li>
+                            <li><a href="/terms">ðŸ“œ Terms of Service</a></li>
+                            <li><a href="/privacy">ðŸ”’ Privacy Policy</a></li>
+                            <li><a href="/corrections">âš–ï¸ Statement of Corrections</a></li>
+                            <li><a href="/press">ðŸ“¢ Pressroom &amp; Citations</a></li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright Row -->
+            <div class="footer-bottom-row">
+                <div>&copy; 2026 Welcome East Gwillimbury. Verified community events, independent dining, store deals, and resident digital perks. We are not responsible for errors or omissions.</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <a href="/terms">Terms of Service</a>
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/corrections">Corrections</a>
+                    <a href="/directory">Aâ€”Z Directory</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        var MAPS_ADMIN_URL = "https://dtyyptbqbwvwxvtexenr.supabase.co/functions/v1/maps-admin";
+        var sbClient = null;
+        var cachedSubs = [];
+        var cachedDisps = [];
+        var cachedReps = [];
+
+        function esc(v) {
+            return String(v == null ? "" : v)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function jsArg(v) { return JSON.stringify(String(v == null ? "" : v)); }
+
+        function showAlert(msg, type) {
+            var el = document.getElementById("cm-alert");
+            el.className = "alert " + (type === "error" ? "alert-danger" : "alert-success");
+            el.textContent = msg;
+            el.style.display = "block";
+        }
+
+        async function callAdmin(payload) {
+            var res = await sbClient.auth.getSession();
+            var token = res && res.data && res.data.session ? res.data.session.access_token : "";
+            if (!token) throw new Error("Not signed in.");
+            var r = await fetch(MAPS_ADMIN_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+                body: JSON.stringify(payload)
+            });
+            var data = await r.json().catch(function () { return {}; });
+            if (!r.ok || !data.ok) throw new Error(data.error || "Request failed.");
+            return data;
+        }
+
+        window.switchTab = function (tab) {
+            ["subs", "disps", "reps"].forEach(function (t) {
+                document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+                document.getElementById("panel-" + t).style.display = t === tab ? "block" : "none";
+            });
+        };
+
+        window.reloadAll = async function () {
+            try {
+                var data = await callAdmin({ action: "list" });
+                cachedSubs = data.submissions || [];
+                cachedDisps = data.displays || [];
+                cachedReps = data.reports || [];
+                document.getElementById("count-subs").textContent = String(cachedSubs.filter(function (s) { return s.status === "pending_review" || s.status === "pending_consent"; }).length);
+                document.getElementById("count-disps").textContent = String(cachedDisps.length);
+                document.getElementById("count-reps").textContent = String(cachedReps.length);
+                renderSubs();
+                renderDisps();
+                renderReps();
+            } catch (e) {
+                showAlert(e.message || "Failed to load moderation queue.", "error");
+            }
+        };
+
+        window.renderSubs = function () {
+            var f = document.getElementById("filter-sub-status").value;
+            var list = cachedSubs.filter(function (s) { return !f || s.status === f; });
+            var el = document.getElementById("subs-list");
+            if (!list.length) { el.innerHTML = "<p style='color:#64748b;'>No submissions in this view.</p>"; return; }
+            el.innerHTML = list.map(function (s) {
+                var photos = (s.photos || []).map(function (p) {
+                    var src = p.public_url || p.signed_url;
+                    return src ? '<img src="' + esc(src) + '" alt="' + esc(p.alt_text || s.title) + '">' : "";
+                }).join("");
+                var pill = s.status === "approved" ? "cm-pill-approved" : (s.status === "rejected" ? "cm-pill-hidden" : "cm-pill-pending");
+                return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; background:#fff;">' +
+                    '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+                    '<div><strong>' + esc(s.title) + '</strong> &bull; ' + esc(s.community_name) + ' (' + esc(s.municipality) + ')</div>' +
+                    '<div><span class="cm-pill ' + pill + '">' + esc(s.status) + '</span> <span class="cm-pill cm-pill-consent">Consent: ' + esc(s.consent_scope) + '</span></div>' +
+                    '</div>' +
+                    '<p style="margin:6px 0; font-size:12px; color:#334155;"><strong>Private Address:</strong> ' + esc(s.private_address) + ' (' + esc(Number(s.lat).toFixed(5)) + ', ' + esc(Number(s.lon).toFixed(5)) + ') &bull; <strong>Kind:</strong> ' + esc(s.nomination_kind) + ' &bull; <strong>Site:</strong> ' + esc(s.source_site_id) + '</p>' +
+                    (s.description ? '<p style="margin:4px 0; font-size:13px; color:#1e293b;">' + esc(s.description) + '</p>' : '') +
+                    (photos ? '<div class="cm-thumbs">' + photos + '</div>' : '') +
+                    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="moderateSub(' + jsArg(s.id) + ', \'approve\')">Approve &amp; Publish</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateSub(' + jsArg(s.id) + ', \'reject\')">Reject</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" style="background:#dc2626; color:#fff;" onclick="moderateSub(' + jsArg(s.id) + ', \'block_address\')">Reject &amp; Block Address</button>' +
+                    '</div></div>';
+            }).join("");
+        };
+
+        window.renderDisps = function () {
+            var el = document.getElementById("disps-list");
+            if (!cachedDisps.length) { el.innerHTML = "<p style='color:#64748b;'>No displays yet.</p>"; return; }
+            el.innerHTML = cachedDisps.map(function (d) {
+                var pill = d.status === "approved" ? "cm-pill-approved" : "cm-pill-hidden";
+                return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+                    '<div><strong>' + esc(d.title) + '</strong> &bull; ' + esc(d.public_address_label) + ' <span class="cm-pill ' + pill + '">' + esc(d.status) + '</span> <span class="cm-pill cm-pill-consent">' + esc(d.public_precision) + '</span></div>' +
+                    '<div>' + (d.status === "approved"
+                        ? '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateDisp(' + jsArg(d.id) + ', \'hide\')">Hide</button>'
+                        : '<button type="button" class="btn btn-primary btn-sm" onclick="moderateDisp(' + jsArg(d.id) + ', \'unhide\')">Unhide</button>') +
+                    '</div></div>';
+            }).join("");
+        };
+
+        window.renderReps = function () {
+            var el = document.getElementById("reps-list");
+            if (!cachedReps.length) { el.innerHTML = "<p style='color:#64748b;'>No open reports.</p>"; return; }
+            el.innerHTML = cachedReps.map(function (r) {
+                return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px;">' +
+                    '<div><strong>' + esc(r.display_title) + '</strong> (' + esc(r.public_address_label) + ') &bull; Reason: <strong>' + esc(r.reason) + '</strong></div>' +
+                    (r.private_details ? '<p style="margin:6px 0; font-size:12px; color:#475569;">' + esc(r.private_details) + '</p>' : '') +
+                    '<div style="display:flex; gap:8px; margin-top:8px;">' +
+                    '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateDisp(' + jsArg(r.display_id) + ', \'hide\')">Hide Display</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="resolveRep(' + jsArg(r.id) + ')">Mark Resolved</button>' +
+                    '</div></div>';
+            }).join("");
+        };
+
+        window.moderateSub = async function (subId, action) {
+            var sub = cachedSubs.find(function (s) { return s.id === subId; });
+            var approvePhotos = (action === "approve" && sub && Array.isArray(sub.photos))
+                ? sub.photos.map(function (p) { return { id: p.id, private_key: p.private_key }; })
+                : [];
+            try {
+                await callAdmin({ action: action, submission_id: subId, approve_photos: approvePhotos });
+                showAlert("Action '" + action + "' completed.", "success");
+                reloadAll();
+            } catch (e) { showAlert(e.message, "error"); }
+        };
+
+        window.moderateDisp = async function (dispId, action) {
+            try {
+                await callAdmin({ action: action, display_id: dispId });
+                showAlert("Display updated.", "success");
+                reloadAll();
+            } catch (e) { showAlert(e.message, "error"); }
+        };
+
+        window.resolveRep = async function (repId) {
+            try {
+                await callAdmin({ action: "resolve_report", report_id: repId });
+                showAlert("Report resolved.", "success");
+                reloadAll();
+            } catch (e) { showAlert(e.message, "error"); }
+        };
+
+        document.addEventListener("DOMContentLoaded", async function () {
+            sbClient = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
+            if (!sbClient) return;
+            var sess = await sbClient.auth.getSession();
+            if (!sess.data || !sess.data.session) {
+                window.location.href = "/staff/login.html?redirect=" + encodeURIComponent(window.location.pathname);
+                return;
+            }
+            reloadAll();
+        });
+    })();
+    </script>
+</body>
+</html>
+

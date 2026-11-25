@@ -203,6 +203,9 @@ foreach ($press as $pr) {
     $pressCount++;
 }
 
+// Community Maps evergreen hub
+$addUrl('/christmas-lights/', $today, 'daily', '0.85');
+
 // Build XML
 $esc = fn(string $s) => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
