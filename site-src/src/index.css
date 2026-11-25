@@ -426,3 +426,233 @@ main input[type="datetime-local"] {
   min-width: 0;
   box-sizing: border-box;
 }
+
+
+/* ========================================================================= */
+/* LOCKED CANONICAL 4-COLUMN FOOTER (Matches all static HTML pages)          */
+/* Do NOT modify unless explicitly requested by the user.                    */
+/* ========================================================================= */
+.site-footer {
+  background-color: #0f172a;
+  color: #ffffff;
+  padding: 32px 20px 20px;
+  border-top: 1px solid #1e293b;
+  margin-top: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.site-footer-inner {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #1e293b;
+}
+
+@media (min-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-logo {
+  height: 30px;
+  width: auto;
+  filter: brightness(0) invert(1);
+  display: block;
+}
+
+.footer-desc {
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.footer-briefing-box {
+  padding-top: 4px;
+}
+
+.footer-briefing-title {
+  font-size: 10.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.footer-briefing-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.footer-weather-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.footer-weather-btn:hover {
+  background: #334155;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.footer-heading {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #e2e8f0;
+  margin: 0 0 6px 0;
+}
+
+.footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-links li a {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-links li a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-bottom-row {
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.footer-bottom-row a {
+  color: #94a3b8;
+  text-decoration: none;
+}
+
+.footer-bottom-row a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-accordion summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.footer-accordion-icon {
+  display: inline-block;
+  font-size: 11px;
+  color: #94a3b8;
+  transition: transform 0.2s ease;
+  margin-left: 6px;
+}
+
+.footer-accordion[open] .footer-accordion-icon {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 1023px) {
+  .site-footer {
+    padding: 20px 14px 16px;
+    margin-top: 24px;
+  }
+  .footer-briefing-box {
+    display: none;
+  }
+  .footer-col:first-child {
+    padding-bottom: 12px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 4px;
+  }
+  .footer-accordion {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .footer-accordion summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    margin: 0;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 800;
+    color: #f1f5f9;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    user-select: none;
+    background: transparent;
+  }
+  .footer-accordion-icon {
+    display: inline-block;
+    font-size: 10px;
+    color: #94a3b8;
+    transition: transform 0.2s ease;
+  }
+  .footer-accordion[open] .footer-accordion-icon {
+    transform: rotate(180deg);
+  }
+  .footer-accordion > .footer-links {
+    padding: 6px 14px 12px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .footer-accordion:not([open]) > .footer-links {
+    display: none !important;
+  }
+  .footer-bottom-row {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+  }
+}

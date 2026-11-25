@@ -131,13 +131,14 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
     </main>
 
     <!-- Standard Site Footer -->
+    <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
     <footer class="site-footer">
         <div class="site-footer-inner">
             <div class="footer-grid">
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.src='https://welcomeeg.ca/welcome-eg-logo.svg'">
+                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -157,39 +158,56 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
 
                 <!-- Column 2: Community & Calendars -->
                 <div class="footer-col">
-                    <h4 class="footer-heading">Community &amp; Calendars</h4>
-                    <ul class="footer-links">
-                        <li><a href="/events">📅 6-Week Events Calendar</a></li>
-                        <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
-                        <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">📬 Subscribe to Weekly Briefing &rarr;</a></li>
-                        <li><a href="/newsletter">📰 Newsletter Archive &amp; Past Editions</a></li>
-                    </ul>
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>📅 Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">📰 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">📬 Weekly Briefing &rarr;</a></li>
+                            <li><a href="/newsletter">📰 Past Newsletter Archive</a></li>
+                        </ul>
+                    </details>
                 </div>
 
                 <!-- Column 3: Submissions -->
                 <div class="footer-col">
-                    <h4 class="footer-heading">Submissions</h4>
-                    <ul class="footer-links">
-                        <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">🏪 My Submissions &rarr;</a></li>
-                        <li><a href="/submit-event">📅 Submit an Event</a></li>
-                        <li><a href="/submission?tab=dining">🍽️ Submit a Dining Special</a></li>
-                        <li><a href="/submission?tab=sales">🏷️ Submit a Sale</a></li>
-                        <li><a href="/hamper/">🎁 Welcome Hamper for New Residents</a></li>
-                    </ul>
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🏪 Submissions</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">🏪 My Submissions &rarr;</a></li>
+                            <li><a href="/submit-event">📅 Submit an Event</a></li>
+                            <li><a href="/submission?tab=dining">🍽️ Submit a Dining Special</a></li>
+                            <li><a href="/submission?tab=sales">🏷️ Submit a Sale</a></li>
+                            <li><a href="/hamper/">🎁 Welcome Hamper for New Residents</a></li>
+                            <li><a href="/directory">🏢 Business Directory</a></li>
+                        </ul>
+                    </details>
                 </div>
 
                 <!-- Column 4: Portals & Administration -->
                 <div class="footer-col">
-                    <h4 class="footer-heading">Portals &amp; Administration</h4>
-                    <ul class="footer-links">
-                        <li><a href="/login" style="color: #60a5fa; font-weight: 800;">🔐 All Accounts Sign In &rarr;</a></li>
-                        <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
-                        <li><a href="/knowledge-base">❓ Help Center &amp; Knowledge Base</a></li>
-                        <li><a href="/terms">📜 Terms of Service</a></li>
-                        <li><a href="/privacy">🔒 Privacy Policy</a></li>
-                        <li><a href="/corrections">⚖️ Statement of Corrections</a></li>
-                        <li><a href="/press">📢 Pressroom &amp; Media Kit</a></li>
-                    </ul>
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🔐 Accounts &amp; Legal</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/login" style="color: #60a5fa; font-weight: 800;">🔐 All Accounts Sign In &rarr;</a></li>
+                            <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/knowledge-base">❓ Help Center &amp; FAQ</a></li>
+                            <li><a href="/terms">📜 Terms of Service</a></li>
+                            <li><a href="/privacy">🔒 Privacy Policy</a></li>
+                            <li><a href="/corrections">⚖️ Statement of Corrections</a></li>
+                            <li><a href="/press">📢 Pressroom &amp; Citations</a></li>
+                        </ul>
+                    </details>
                 </div>
             </div>
 

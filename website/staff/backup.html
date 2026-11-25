@@ -113,49 +113,95 @@
         </main>
     </div>
 
+    <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
     <footer class="site-footer">
-        <div class="footer-container">
+        <div class="site-footer-inner">
             <div class="footer-grid">
+                <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
-                    <details class="footer-accordion" open>
-                        <summary class="footer-heading"><span>&#127754; Welcome East Gwillimbury</span><span class="footer-accordion-icon">&#9660;</span></summary>
-                        <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin: 0 0 12px 0;">East Gwillimbury's community event calendar, dining guide, local business directory, and digital Welcome Hamper.</p>
-                    </details>
+                    <a href="/">
+                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                    </a>
+                    <p class="footer-desc">
+                        Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
+                    </p>
+                    <div class="footer-briefing-box">
+                        <span class="footer-briefing-title">Weekly Community Briefing</span>
+                        <p class="footer-briefing-desc">Both Monday (Mon–Fri) &amp; Thursday (this coming &amp; next weekend, Fri–Sun) editions.</p>
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <a href="/weather" class="footer-weather-btn">
+                            <span>☀️ East Gwillimbury Waterfront</span>
+                            <span>•</span>
+                            <span style="color: #fbbf24;">7-Day Forecast &rarr;</span>
+                        </a>
+                    </div>
                 </div>
+
+                <!-- Column 2: Community & Calendars -->
                 <div class="footer-col">
                     <details class="footer-accordion" open>
-                        <summary class="footer-heading"><span>&#128240; Explore</span><span class="footer-accordion-icon">&#9660;</span></summary>
+                        <summary class="footer-heading">
+                            <span>📅 Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
                         <ul class="footer-links">
-                            <li><a href="/events">Community Events</a></li>
-                            <li><a href="/dining">Dining Guide</a></li>
-                            <li><a href="/sales">Local Sales &amp; Deals</a></li>
-                            <li><a href="/directory">Business Directory</a></li>
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">📰 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">📬 Weekly Briefing &rarr;</a></li>
+                            <li><a href="/newsletter">📰 Past Newsletter Archive</a></li>
                         </ul>
                     </details>
                 </div>
+
+                <!-- Column 3: Submissions -->
                 <div class="footer-col">
                     <details class="footer-accordion" open>
-                        <summary class="footer-heading"><span>&#127978; Submissions</span><span class="footer-accordion-icon">&#9660;</span></summary>
+                        <summary class="footer-heading">
+                            <span>🏪 Submissions</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
                         <ul class="footer-links">
-                            <li><a href="/submit-event">Submit an Event</a></li>
-                            <li><a href="/hamper/">Welcome Hamper</a></li>
-                            <li><a href="/newsroom">Newsroom</a></li>
+                            <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">🏪 My Submissions &rarr;</a></li>
+                            <li><a href="/submit-event">📅 Submit an Event</a></li>
+                            <li><a href="/submission?tab=dining">🍽️ Submit a Dining Special</a></li>
+                            <li><a href="/submission?tab=sales">🏷️ Submit a Sale</a></li>
+                            <li><a href="/hamper/">🎁 Welcome Hamper for New Residents</a></li>
+                            <li><a href="/directory">🏢 Business Directory</a></li>
                         </ul>
                     </details>
                 </div>
+
+                <!-- Column 4: Portals & Administration -->
                 <div class="footer-col">
                     <details class="footer-accordion" open>
-                        <summary class="footer-heading"><span>&#128274; Accounts &amp; Legal</span><span class="footer-accordion-icon">&#9660;</span></summary>
+                        <summary class="footer-heading">
+                            <span>🔐 Accounts &amp; Legal</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
                         <ul class="footer-links">
-                            <li><a href="/staff/admin-approvals.html">Admin &amp; Staff Operations</a></li>
-                            <li><a href="/terms">Terms of Service</a></li>
-                            <li><a href="/privacy">Privacy Policy</a></li>
+                            <li><a href="/login" style="color: #60a5fa; font-weight: 800;">🔐 All Accounts Sign In &rarr;</a></li>
+                            <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/knowledge-base">❓ Help Center &amp; FAQ</a></li>
+                            <li><a href="/terms">📜 Terms of Service</a></li>
+                            <li><a href="/privacy">🔒 Privacy Policy</a></li>
+                            <li><a href="/corrections">⚖️ Statement of Corrections</a></li>
+                            <li><a href="/press">📢 Pressroom &amp; Citations</a></li>
                         </ul>
                     </details>
                 </div>
             </div>
+
+            <!-- Bottom Copyright Row -->
             <div class="footer-bottom-row">
-                <div>&copy; 2026 Welcome East Gwillimbury. We are not responsible for errors or omissions.</div>
+                <div>&copy; 2026 Welcome East Gwillimbury. Verified community events, independent dining, store deals, and resident digital perks. We are not responsible for errors or omissions.</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <a href="/terms">Terms of Service</a>
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/corrections">Corrections</a>
+                    <a href="/directory">A—Z Directory</a>
+                </div>
             </div>
         </div>
     </footer>
