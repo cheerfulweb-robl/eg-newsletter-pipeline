@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -61,6 +61,22 @@ function PinSelector({ position, onSelect }) {
     },
   });
   return position ? <Marker position={position} icon={LIGHT_ICON} /> : null;
+}
+
+function MapAutoResize({ viewMode }) {
+  const map = useMap();
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 120);
+    return () => clearTimeout(t);
+  }, [map, viewMode]);
+  useEffect(() => {
+    const container = map.getContainer();
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
 }
 
 function isStaleDisplay(lastConfirmedAt) {
@@ -362,8 +378,12 @@ export default function ChristmasLights() {
         }
       }
 
-      setSubmitSuccess('Submitted! Please check your email and click the verification link within 48 hours.');
+      setShowSubmit(false);
       setPhotoFiles([]);
+      setTurnstileToken('');
+      setForm((prev) => ({ ...prev, title: '', address: '', description: '', features: [], pinLat: null, pinLon: null }));
+      setActionMsg('Submitted! Please check your email and click the verification link within 48 hours.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSubmitError(err.message || 'Could not submit display.');
     } finally {
@@ -528,6 +548,7 @@ export default function ChristmasLights() {
           <div className={`${viewMode === 'split' ? 'lg:col-span-7' : ''} min-w-0`}>
             <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm h-[420px] sm:h-[540px] bg-slate-100" style={{ isolation: 'isolate' }}>
               <MapContainer center={center} zoom={11} className="w-full h-full">
+                <MapAutoResize viewMode={viewMode} />
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
