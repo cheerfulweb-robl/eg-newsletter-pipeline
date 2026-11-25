@@ -494,7 +494,9 @@ export default function ChristmasLights() {
             onChange={(e) => setSelectedCommunity(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white"
           >
-            <option value="all">All Communities</option>
+            <option value="all">
+              {regionScope === 'local' ? `In ${MUNICIPALITY}` : 'All York Region Communities'}
+            </option>
             {ALL_COMMUNITIES.filter((c) => regionScope === 'all' || c.municipality === MUNICIPALITY).map((c) => (
               <option key={c.slug} value={c.slug}>{c.name}</option>
             ))}
