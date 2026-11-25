@@ -282,4 +282,15 @@ revoke all on public.discovery_leads from anon;
 revoke all on public.discovery_conversations from anon;
 revoke all on public.directory_listing_admin_notes from anon;
 
+-- Preserve column-level contact privacy (hide submitter_email, submitter_phone, etc.)
+revoke select on public.vendor_events from anon, authenticated;
+grant select (id, slug, old_slugs, title, business_name, category, community, contact_phone, created_at, date_type,
+              event_date_label, event_start_date, expires_after, image_url, is_featured, latitude, longitude, link,
+              location, price_text, recurrence_rule, save_count, status, summary, view_count, service_options, sale_category)
+    on public.vendor_events to anon, authenticated;
+
+revoke select on public.vendor_scrape_sources from anon, authenticated;
+grant select (id, business_name, scrape_url, default_location, status, created_at, last_scraped_at)
+    on public.vendor_scrape_sources to anon, authenticated;
+
 commit;
