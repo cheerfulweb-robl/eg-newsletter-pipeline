@@ -1,6 +1,8 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.42`)
+# Community Platform — Pre-Build Setup Checklist (`v2.48`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
+
+> **Client Intake & AI Configuration Blueprint:** Complete [CLIENT_PREBUILD_SETUP_PLAN.md](CLIENT_PREBUILD_SETUP_PLAN.md) first to gather all Ontario location, use-case, branding, and feature decisions before running an AI setup session.
 
 ---
 
@@ -21,7 +23,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 ## Phase 2: Supabase Backend, Migrations & Edge Functions
 3. **Supabase Project & Schema**
    - [ ] Create Supabase project (`YOUR_SUPABASE_PROJECT_REF`)
-   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` for Community Maps, `20270115_extraction_inbox.sql` for `directory_listings.menu_items`, `extraction_inbox` table with `service_role` grant, and `extraction-inbox` storage bucket)
+   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql` for `directory_listings.menu_items`, `extraction_inbox` table with `service_role` grant, and `extraction-inbox` storage bucket, `20270116_gallery_urls.sql`)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Admin user in Supabase Auth and promote in `user_profiles`
 4. **Edge Function Secrets & Deployment**
@@ -46,7 +48,8 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Update `website/shared/config.js`, `website/staff/assets/config.js`, `website/news/assets/config.js`, and `website/api/page_meta.php` (keep `WG_STAFF_MENU` & `staffMenu.js` in parity)
    - [ ] Verify locked `>= 16px` minimum font size and `>= 44px` touch targets in `site-src/src/index.css`, `website/staff/assets/styles.css`, and `site-src/tests/mobile_sizing_lock.test.js`
 7. **Build & Verify**
-   - [ ] Increment `VERSION` in `_work/build_production.py`
+   - [ ] Increment `VERSION` in `_work/build_production.py` before every production `.zip` build, and always reference full Windows paths when working across multiple sites
+   - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change
    - [ ] Run `cd site-src && pnpm install --frozen-lockfile && npx vitest run`
    - [ ] Run `python _work/build_production.py` and upload the generated `.zip` to `public_html/`
 
