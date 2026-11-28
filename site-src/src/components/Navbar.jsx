@@ -678,6 +678,15 @@ export default function Navbar() {
           >
             <Menu className="w-[26px] h-[26px]" strokeWidth={2.4} />
           </button>
+          {!isLoggedOut && isStaff && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="min-h-[44px] px-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0"
+            >
+              Logout
+            </button>
+          )}
         </div>
       </div>
 
@@ -717,7 +726,8 @@ export default function Navbar() {
                 </button>
               </div>
 
-              {/* FIRST LINK IN MENU STACK: Login / Log Out + Account Pill */}
+              {/* FIRST LINK IN MENU STACK: Login / Log Out + Account Pill (hidden for staff on mobile/tablet; staff use Row 2 + Logout beside hamburger) */}
+              {!isStaff && (
               <div className="px-4 pt-4 pb-2">
                 {(!isLoggedOut || session || walletEmail) ? (
                   <div className="space-y-2">
@@ -770,6 +780,7 @@ export default function Navbar() {
                   </Link>
                 )}
               </div>
+              )}
 
               {/* Submit link, shown to everyone (signed in or not) */}
               <div className="px-4 pb-2">

@@ -1149,7 +1149,7 @@ table.data-table th {
 }
 
 .site-header-logo {
-    height: 44px !important;
+    height: 36px !important;
     width: auto !important;
     max-width: none !important;
     display: block !important;
@@ -1162,7 +1162,7 @@ table.data-table th {
     }
 
     .site-header-logo {
-        height: 48px !important;
+        height: 40px !important;
     }
 }
 
@@ -1499,10 +1499,36 @@ table.data-table th {
     margin-right: 8px;
 }
 
+.mobile-quick-logout-btn {
+    display: none;
+    background: #e11d48;
+    color: #ffffff;
+    border: none;
+    border-radius: 9999px;
+    font-weight: 800;
+    font-size: max(16px, 1rem);
+    min-height: 44px;
+    padding: 0 12px;
+    margin-left: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 @media (max-width: 1024px) {
     .mobile-quick-approvals-badge {
         display: inline-flex !important;
         align-items: center !important;
+    }
+
+    .mobile-quick-logout-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    body.wg-staff-mobile-clean .site-header-auth {
+        display: none !important;
     }
 
     .mobile-nav-toggle-btn {
@@ -1711,7 +1737,7 @@ table.data-table th {
 }
 
 .footer-logo {
-    height: 44px;
+    height: 30px;
     width: auto;
     filter: brightness(0) invert(1);
     display: block;

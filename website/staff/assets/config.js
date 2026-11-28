@@ -605,10 +605,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         badgeEl.style.cursor = "pointer";
         badgeEl.title = showStaff ? "Staff Operations & Account Menu" : "Account Menu";
 
-        // Inject quick Approvals badge beside Hamburger button on Tablet/Mobile when verified staff
+        // Inject quick Approvals badge (left of Hamburger) & Logout button (right of Hamburger) on Tablet/Mobile when verified staff
+        document.body.classList.toggle("wg-staff-mobile-clean", Boolean(showStaff));
         const mobileToggleBtn = document.querySelector(".mobile-nav-toggle-btn");
         if (mobileToggleBtn && mobileToggleBtn.parentNode) {
             let quickApprovals = document.getElementById("mobile-quick-approvals-badge");
+            let quickLogout = document.getElementById("mobile-quick-logout-btn");
             if (showStaff) {
                 if (!quickApprovals) {
                     quickApprovals = document.createElement("a");
@@ -618,8 +620,20 @@ document.addEventListener("DOMContentLoaded", async function () {
                     quickApprovals.textContent = "Approvals";
                     mobileToggleBtn.parentNode.insertBefore(quickApprovals, mobileToggleBtn);
                 }
-            } else if (quickApprovals) {
-                quickApprovals.remove();
+                if (!quickLogout) {
+                    quickLogout = document.createElement("button");
+                    quickLogout.id = "mobile-quick-logout-btn";
+                    quickLogout.type = "button";
+                    quickLogout.className = "mobile-quick-logout-btn";
+                    quickLogout.textContent = "Logout";
+                    quickLogout.onclick = function () {
+                        if (logoutBtn) logoutBtn.click();
+                    };
+                    mobileToggleBtn.parentNode.insertBefore(quickLogout, mobileToggleBtn.nextSibling);
+                }
+            } else {
+                if (quickApprovals) quickApprovals.remove();
+                if (quickLogout) quickLogout.remove();
             }
         }
 
