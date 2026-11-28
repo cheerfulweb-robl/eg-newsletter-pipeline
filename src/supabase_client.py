@@ -148,7 +148,7 @@ def fetch_approved_vendor_events() -> List[Dict[str, str]]:
 
 _GEORGINA_LOCATION_RE = re.compile(
     r"\b(?:east\s+gwillimbury|holland\s+landing|mount\s+albert|queensville|sharon|"
-    r"river\s+drive\s+park|river\s+drive|holt|franklin|brown\s+hill|ravenshoe)\b",
+    r"river\s+drive\s+park|river\s+drive|holt|franklin|brown\s+hill|ravenshoe|zephyr)\b",
     re.I,
 )
 _NEIGHBOUR_LOCATION_RE = re.compile(

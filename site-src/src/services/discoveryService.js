@@ -135,7 +135,8 @@ export const GEORGINA_COMMUNITIES = [
   { name: 'Brown Hill', center: [44.275, -79.155], zoom: 13, tag: 'Brown Hill' },
   { name: 'Baldwin', center: [44.275, -79.339], zoom: 13, tag: 'Baldwin' },
   { name: 'Virginia', center: [44.330, -79.280], zoom: 13, tag: 'Virginia' },
-  { name: 'Ravenshoe', center: [44.375, -79.180], zoom: 13, tag: 'Ravenshoe' }
+  { name: 'Ravenshoe', center: [44.375, -79.180], zoom: 13, tag: 'Ravenshoe' },
+  { name: 'Zephyr', center: [44.205, -79.265], zoom: 13, tag: 'Zephyr' }
 ];
 
 
@@ -1631,7 +1632,7 @@ export function formatPhoneNumber(val) {
 
 const GEORGINA_LOCALITY_KEYWORDS = [
   'east gwillimbury', 'holland landing', 'mount albert', 'queensville', 'sharon',
-  'river drive park', 'river drive', 'holt', 'franklin', 'brown hill', 'ravenshoe'
+  'river drive park', 'river drive', 'holt', 'franklin', 'brown hill', 'ravenshoe', 'zephyr'
 ];
 
 const OUT_OF_AREA_KEYWORDS = [

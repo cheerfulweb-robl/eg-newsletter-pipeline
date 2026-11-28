@@ -10,7 +10,8 @@ export const GEORGINA_COMMUNITIES = [
   'Queensville',
   'Ravenshoe',
   'River Drive Park',
-  'Sharon'
+  'Sharon',
+  'Zephyr'
 ];
 
 // For neighbouring businesses outside East Gwillimbury.
@@ -27,7 +28,8 @@ const ADDRESS_HINTS = [
   ['ravenshoe', 'Ravenshoe'],
   ['franklin', 'Franklin'],
   ['sharon', 'Sharon'],
-  ['holt', 'Holt']
+  ['holt', 'Holt'],
+  ['zephyr', 'Zephyr']
 ];
 
 // Neighbouring municipalities / towns outside East Gwillimbury -> automatically Out of Area.

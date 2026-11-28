@@ -285,6 +285,7 @@ const GEORGINA_REGIONS = [
   { name: 'Franklin', center: [44.186, -79.393], radius: 1500, color: '#06b6d4' },
   { name: 'Brown Hill', center: [44.195, -79.335], radius: 1500, color: '#a855f7' },
   { name: 'Ravenshoe', center: [44.206, -79.383], radius: 1500, color: '#fb923c' },
+  { name: 'Zephyr', center: [44.205, -79.265], radius: 1500, color: '#22c55e' },
 ];
 
 const BASE_EVENTS = [];
@@ -355,6 +356,7 @@ const COMMUNITY_PICKER = [
   { value: 'holland_landing', label: 'Holland Landing', x: 48, y: 222, lx: 12, ly: 5, anchor: 'start' },
   { value: 'ravenshoe', label: 'Ravenshoe', x: 185, y: 36, lx: 0, ly: -12, anchor: 'middle' },
   { value: 'brown_hill', label: 'Brown Hill', x: 305, y: 48, lx: 12, ly: 4, anchor: 'start' },
+  { value: 'zephyr', label: 'Zephyr', x: 358, y: 82, lx: 0, ly: -12, anchor: 'middle' },
   { value: 'franklin', label: 'Franklin', x: 195, y: 92, lx: 12, ly: 4, anchor: 'start' },
   { value: 'queensville', label: 'Queensville', x: 145, y: 152, lx: -12, ly: 4, anchor: 'end' },
   { value: 'holt', label: 'Holt', x: 245, y: 146, lx: 12, ly: 4, anchor: 'start' },
@@ -1644,7 +1646,7 @@ function Home() {
               What are you looking to do in <span className="text-sun-300">East Gwillimbury?</span>
             </h1>
             <p className="text-base sm:text-lg font-medium text-lake-100 max-w-2xl mb-5">
-              Community events, live arts, markets and regional gatherings across East Gwillimbury including Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, Franklin, Brown Hill, and Ravenshoe.
+              Community events, live arts, markets and regional gatherings across East Gwillimbury including Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, Franklin, Brown Hill, Ravenshoe and Zephyr.
             </p>
 
             {/* TAPPABLE SEARCH SUGGESTIONS: Quick Search button mosaic across all viewports */}

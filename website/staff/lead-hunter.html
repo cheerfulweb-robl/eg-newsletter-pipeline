@@ -328,7 +328,7 @@
         let SITE_MUNICIPALITY = "East Gwillimbury";
         let COMMUNITIES = [
             "All East Gwillimbury", "Holland Landing", "Mount Albert", "Queensville",
-            "Sharon", "River Drive Park", "Holt", "Franklin", "Brown Hill", "Ravenshoe"
+            "Sharon", "River Drive Park", "Holt", "Franklin", "Brown Hill", "Ravenshoe", "Zephyr"
         ];
         let DEFAULT_SWEEP_PLAZAS = [
             "Yonge St & Green Lane, East Gwillimbury",
@@ -406,7 +406,7 @@
 
         function isOutOfArea(addr) {
             const low = String(addr || "").toLowerCase();
-            const egTerms = ["east gwillimbury", "holland landing", "mount albert", "queensville", "sharon", "river drive park", "holt", "franklin", "brown hill", "ravenshoe"];
+            const egTerms = ["east gwillimbury", "holland landing", "mount albert", "queensville", "sharon", "river drive park", "holt", "franklin", "brown hill", "ravenshoe", "zephyr"];
             return OUT_OF_AREA_TOWNS.some(t => low.includes(t)) && !egTerms.some(e => low.includes(e));
         }
 

@@ -57,6 +57,7 @@ EG_LOCALITIES = {
     "franklin",
     "brown hill",
     "ravenshoe",
+    "zephyr",
 }
 
 NEARBY_LOCALITIES = {
@@ -136,6 +137,7 @@ def _detect_eg_community(text: str, default: str = "East Gwillimbury, ON") -> st
         ("river drive", "River Drive Park, ON"),
         ("brown hill", "Brown Hill, ON"),
         ("ravenshoe", "Ravenshoe, ON"),
+        ("zephyr", "Zephyr, ON"),
         ("franklin", "Franklin, ON"),
         ("holt", "Holt, ON"),
     ]
