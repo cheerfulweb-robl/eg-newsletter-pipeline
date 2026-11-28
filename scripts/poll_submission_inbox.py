@@ -111,8 +111,17 @@ def sb_request(url: str, key: str, method: str, data: bytes | None, headers: dic
             **headers,
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as err:
+        body = ""
+        try:
+            body = err.read().decode("utf-8", errors="replace")
+        except Exception:
+            pass
+        print(f"HTTP {err.code} on {method} {url}: {body}")
+        raise
 
 
 def notify_admin_inbox(items: list[dict[str, str]]) -> None:
