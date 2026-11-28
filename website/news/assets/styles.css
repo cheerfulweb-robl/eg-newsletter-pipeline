@@ -2099,3 +2099,99 @@ main .btn, .biz-wrap .btn {
 .admin-content-area {
     min-width: 0;
 }
+
+/* Row 2 Admin Operations Bar (rendered below main header only when staff is signed in) */
+.wg-admin-bar {
+    background: #0b3b5c;
+    color: #ffffff;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    width: 100%;
+    max-width: 100%;
+}
+.wg-admin-bar-row {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 1025px) {
+    .wg-admin-bar-row {
+        justify-content: center;
+    }
+}
+.wg-admin-bar-approvals {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: #fcd34d;
+    color: #051b2e !important;
+    font-size: max(16px, 1rem);
+    font-weight: 900;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.wg-admin-bar-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: max(16px, 1rem);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.wg-admin-bar-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+.wg-admin-bar-btn.active {
+    background: #ffffff;
+    color: #0b3b5c;
+}
+.wg-admin-bar-panel {
+    background: #ffffff;
+    color: #0f172a;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 12px 24px -10px rgba(8, 43, 69, 0.25);
+}
+.wg-admin-bar-grid {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 8px;
+}
+.wg-admin-bar-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #f1f5f9;
+    font-size: max(16px, 1rem);
+    font-weight: 700;
+    color: #1f2937;
+    text-decoration: none !important;
+}
+.wg-admin-bar-link:hover,
+.wg-admin-bar-link.current {
+    background: #eff6ff;
+    color: #00008b;
+    border-color: #bfdbfe;
+}
+

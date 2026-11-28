@@ -89,28 +89,38 @@ export default function Directory() {
     async function loadDirectoryData() {
       try {
         setLoading(true);
-        // 1. Primary: Load curated, verified, and admin-managed directory listings
-        const { data: listingsData, error: listErr } = await supabase
-          .from('directory_listings')
-          .select('*')
-          .eq('status', 'approved')
-          .order('name', { ascending: true });
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Directory request timed out')), 10000)
+        );
+        const [listingsRes, eventsRes, claimedRes] = await Promise.race([
+          Promise.all([
+            supabase
+              .from('directory_listings')
+              .select('id, name, category, community, location, link, phone, slug, status, is_featured, description')
+              .eq('status', 'approved')
+              .order('name', { ascending: true }),
+            supabase
+              .from('vendor_events')
+              .select('id, slug, business_name, title, location')
+              .eq('status', 'approved').or(notEndedFilter()),
+            supabase.rpc('wg_claimed_business_ids').catch(() => ({ data: [] })),
+          ]),
+          timeoutPromise,
+        ]);
 
-        // Load approved published events to calculate per-business published event counters
-        const { data: eventsList } = await supabase
-          .from('vendor_events')
-          .select('id, slug, business_name, title, location')
-          .eq('status', 'approved').or(notEndedFilter());
+        const listingsData = listingsRes?.data;
+        const eventsList = eventsRes?.data;
 
         if (eventsList && eventsList.length > 0 && isMounted) {
           setApprovedEvents(eventsList);
         }
 
+        if (isMounted && Array.isArray(claimedRes?.data)) {
+          setClaimedIds(new Set(claimedRes.data));
+        }
+
         if (listingsData && listingsData.length > 0 && isMounted) {
           setDbListings(listingsData);
-          supabase.rpc('wg_claimed_business_ids').then(({ data: ids }) => {
-            if (isMounted && Array.isArray(ids)) setClaimedIds(new Set(ids));
-          }).catch(() => {});
           return;
         }
 
@@ -173,22 +183,26 @@ export default function Directory() {
       return s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, ' ');
     };
 
+    const cleanedEvents = approvedEvents.map(evt => ({
+      evt,
+      bName: cleanStr(evt.business_name),
+      eLoc: cleanStr(evt.location),
+      eTitle: cleanStr(evt.title),
+    }));
+
     allListings.forEach(item => {
       const lName = cleanStr(item.name);
       if (!lName) return;
       const matched = [];
 
-      approvedEvents.forEach(evt => {
-        const bName = cleanStr(evt.business_name);
-        const eLoc = cleanStr(evt.location);
-        const eTitle = cleanStr(evt.title);
-
+      for (let i = 0; i < cleanedEvents.length; i++) {
+        const { evt, bName, eLoc, eTitle } = cleanedEvents[i];
         if (bName && (bName.includes(lName) || lName.includes(bName))) {
           matched.push(evt);
-        } else if (lName && (eLoc.includes(lName) || eTitle.includes(lName))) {
+        } else if (eLoc.includes(lName) || eTitle.includes(lName)) {
           matched.push(evt);
         }
-      });
+      }
 
       map[item.name] = matched;
     });

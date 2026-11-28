@@ -63,12 +63,21 @@ function PinSelector({ position, onSelect }) {
   return position ? <Marker position={position} icon={LIGHT_ICON} /> : null;
 }
 
-function MapAutoResize({ viewMode }) {
+function MapAutoResize({ viewMode, center }) {
   const map = useMap();
+  const prevCenterRef = useRef(center);
   useEffect(() => {
     const t = setTimeout(() => map.invalidateSize(), 120);
     return () => clearTimeout(t);
   }, [map, viewMode]);
+  useEffect(() => {
+    const [lat, lng] = center || [];
+    const [pLat, pLng] = prevCenterRef.current || [];
+    if (lat !== pLat || lng !== pLng) {
+      prevCenterRef.current = center;
+      map.setView(center, map.getZoom());
+    }
+  }, [map, center]);
   useEffect(() => {
     const container = map.getContainer();
     if (!container || typeof ResizeObserver === 'undefined') return;
@@ -189,9 +198,12 @@ export default function ChristmasLights() {
   async function loadDisplays() {
     setLoading(true);
     setError('');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
       const resp = await fetch(`${MAPS_SUPABASE_URL}/rest/v1/rpc/cm_get_public_displays`, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           apikey: MAPS_SUPABASE_ANON,
           Authorization: `Bearer ${MAPS_SUPABASE_ANON}`,
@@ -229,22 +241,9 @@ export default function ChristmasLights() {
         }
       });
     } catch (e) {
-      try {
-        const snap = await fetch('/christmas-lights/displays.geojson');
-        if (snap.ok) {
-          const geo = await snap.json();
-          const rows = (geo?.features || []).map((f) => ({
-            ...(f.properties || {}),
-            public_lon: f.geometry?.coordinates?.[0],
-            public_lat: f.geometry?.coordinates?.[1],
-          }));
-          setDisplays(rows);
-          setError('');
-          return;
-        }
-      } catch {}
-      setError(e.message || 'Failed to load displays.');
+      setError(e?.name === 'AbortError' ? 'Loading timed out. Please refresh to try again.' : (e.message || 'Failed to load displays.'));
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   }
@@ -447,7 +446,11 @@ export default function ChristmasLights() {
     }
   }
 
-  const center = [GEO?.lat || 44.24, GEO?.lng || -79.44];
+  const center = useMemo(() => {
+    if (regionScope === 'all') return [44.17, -79.35];
+    if (MUNICIPALITY === 'Georgina') return [44.22, -79.35];
+    return [GEO?.lat || 44.17, GEO?.lng || -79.35];
+  }, [regionScope]);
 
   return (
     <div className="max-w-[1440px] w-full min-w-0 mx-auto px-4 sm:px-6 py-8">
@@ -574,7 +577,7 @@ export default function ChristmasLights() {
           <div className={`${viewMode === 'split' ? 'lg:col-span-7' : ''} min-w-0`}>
             <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm h-[420px] sm:h-[540px] bg-slate-100" style={{ isolation: 'isolate' }}>
               <MapContainer center={center} zoom={11} className="w-full h-full">
-                <MapAutoResize viewMode={viewMode} />
+                <MapAutoResize viewMode={viewMode} center={center} />
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
