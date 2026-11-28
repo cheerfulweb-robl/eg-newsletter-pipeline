@@ -17,7 +17,7 @@ const WG_SUPABASE_URL = 'https://cyxomkhydsmttefanalx.supabase.co';
 // Public "anon" key (the same one every visitor's browser uses); not a secret.
 const WG_SUPABASE_ANON_KEY = 'sb_publishable_o21_dFCXCHW2fvVJNS45Tw_sFVcprqw';
 const WG_SITE = 'https://welcomeeg.ca';
-const WG_DEFAULT_IMAGE = 'https://welcomeeg.ca/default-welcome-eg-og.jpg';
+const WG_DEFAULT_IMAGE = 'https://welcomeeg.ca/welcomeeg-home-page.png';
 const WG_PRESS_IMAGE = 'https://welcomeeg.ca/press-release-og.jpg';
 const WG_TITLE_SUFFIX = ' | Welcome East Gwillimbury | Local Welcome Wagon, Community Events & Perks';
 const WG_CACHE_SECONDS = 600;
@@ -32,6 +32,121 @@ if ($html === false) {
 
 $kind = (string) ($_GET['kind'] ?? '');
 $slug = strtolower((string) ($_GET['slug'] ?? ''));
+$is_head = !empty($_GET['head']);
+
+if ($is_head) {
+    $head_map = [
+        'dining' => [
+            'title' => 'Local Dining & Restaurants',
+            'description' => 'Discover verified restaurants, cafes, pubs, and dining specials across East Gwillimbury.',
+            'image' => WG_SITE . '/eatlocal-WelcomeEG.png',
+            'path' => '/dining',
+        ],
+        'restaurant' => [
+            'title' => 'Local Dining & Restaurants',
+            'description' => 'Discover verified restaurants, cafes, pubs, and dining specials across East Gwillimbury.',
+            'image' => WG_SITE . '/eatlocal-WelcomeEG.png',
+            'path' => '/dining',
+        ],
+        'restaurants' => [
+            'title' => 'Local Dining & Restaurants',
+            'description' => 'Discover verified restaurants, cafes, pubs, and dining specials across East Gwillimbury.',
+            'image' => WG_SITE . '/eatlocal-WelcomeEG.png',
+            'path' => '/dining',
+        ],
+        'sales' => [
+            'title' => 'Local Sales & Store Deals',
+            'description' => 'Browse local store sales, seasonal promotions, and merchant deals across East Gwillimbury.',
+            'image' => WG_SITE . '/shoplocal-WelcomeEG.png',
+            'path' => '/sales',
+        ],
+        'directory' => [
+            'title' => 'Local Business Directory',
+            'description' => 'Explore verified East Gwillimbury businesses across Holland Landing, Mount Albert, Queensville, and Sharon.',
+            'image' => WG_SITE . '/business-spotlight-WelcomeEG.png',
+            'path' => '/directory',
+        ],
+        'businesses' => [
+            'title' => 'Local Business Directory',
+            'description' => 'Explore verified East Gwillimbury businesses across Holland Landing, Mount Albert, Queensville, and Sharon.',
+            'image' => WG_SITE . '/business-spotlight-WelcomeEG.png',
+            'path' => '/directory',
+        ],
+        'events' => [
+            'title' => 'Community Events Calendar',
+            'description' => 'Upcoming community events, markets, library programs, and live entertainment in East Gwillimbury.',
+            'image' => WG_DEFAULT_IMAGE,
+            'path' => '/events',
+        ],
+        'this-weekend' => [
+            'title' => 'This Weekend in East Gwillimbury',
+            'description' => 'Your chronological weekend itinerary of verified local events and activities in East Gwillimbury.',
+            'image' => WG_DEFAULT_IMAGE,
+            'path' => '/this-weekend',
+        ],
+        'weekend' => [
+            'title' => 'This Weekend in East Gwillimbury',
+            'description' => 'Your chronological weekend itinerary of verified local events and activities in East Gwillimbury.',
+            'image' => WG_DEFAULT_IMAGE,
+            'path' => '/weekend',
+        ],
+        'christmas-lights' => [
+            'title' => 'York Region Lights — Holiday Map',
+            'description' => 'Explore holiday light displays and neighbourhood driving tours across East Gwillimbury and York Region.',
+            'image' => WG_SITE . '/light-up-york-region-welcomeeg.jpg',
+            'path' => '/christmas-lights',
+        ],
+        'newsroom' => [
+            'title' => 'Local Newsroom',
+            'description' => 'Local news, municipal updates, and community stories for East Gwillimbury.',
+            'image' => WG_DEFAULT_IMAGE,
+            'path' => '/newsroom',
+        ],
+        'press' => [
+            'title' => 'Local Business Pressroom',
+            'description' => 'Official local business press releases and announcements on Welcome East Gwillimbury.',
+            'image' => WG_PRESS_IMAGE,
+            'path' => '/press',
+        ],
+    ];
+    if (!isset($head_map[$kind])) {
+        echo $html;
+        exit;
+    }
+    $meta = $head_map[$kind];
+    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $full_title = $meta['title'] . WG_TITLE_SUFFIX;
+    $image = $meta['image'];
+    $url = WG_SITE . $meta['path'];
+    $set = function (string $html, string $attr, string $name, string $value) use ($e): string {
+        $pattern = '/(<meta\s+' . $attr . '="' . preg_quote($name, '/') . '"\s+content=")[^"]*(")/i';
+        return preg_replace_callback($pattern, fn($m) => $m[1] . $e($value) . $m[2], $html, 1) ?? $html;
+    };
+    $html = $set($html, 'property', 'og:title', $full_title);
+    $html = $set($html, 'property', 'og:description', $meta['description']);
+    $html = $set($html, 'property', 'og:image', $image);
+    $html = $set($html, 'property', 'og:url', $url);
+    $html = $set($html, 'name', 'twitter:title', $full_title);
+    $html = $set($html, 'name', 'twitter:description', $meta['description']);
+    $html = $set($html, 'name', 'twitter:image', $image);
+    $page_title = $e($meta['title'] . ' | Welcome East Gwillimbury');
+    $html = preg_replace_callback('/<title>[^<]*<\/title>/i', fn($m) => '<title>' . $page_title . '</title>', $html, 1) ?? $html;
+    $head_schema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'CollectionPage',
+        'name' => $meta['title'],
+        'description' => $meta['description'],
+        'url' => $url,
+        'isPartOf' => ['@type' => 'WebSite', 'name' => 'Welcome East Gwillimbury', 'url' => WG_SITE],
+    ];
+    $json = json_encode($head_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    if ($json !== false) {
+        $html = str_ireplace('</head>', '    <script type="application/ld+json">' . $json . '</script>' . "\n</head>", $html);
+    }
+    echo $html;
+    exit;
+}
+
 if (!in_array($kind, ['events', 'sales', 'dining', 'businesses', 'press'], true) || !preg_match('/^[a-z0-9-]{1,200}$/', $slug)) {
     echo $html;
     exit;

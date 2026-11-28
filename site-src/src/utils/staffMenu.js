@@ -7,10 +7,10 @@
 export const STAFF_MENU = [
   { title: 'Review & Approvals', items: [
     { href: '/staff/admin-approvals.html', label: 'Approvals Queue', tier: 'editorial' },
+    { href: '/staff/snap-read.html', label: 'Snap & Read Menu / Flyer', tier: 'editorial' },
     { href: '/staff/admin-approvals.html?view=import', label: 'Import from URL', tier: 'editorial' },
     { href: '/staff/unverified.html', label: 'Unverified Submissions', tier: 'editorial' },
-    { href: '/staff/corrections.html', label: 'Statements of Correction', tier: 'editorial' },
-    { href: '/staff/ask-wg.html', label: 'Ask WEG Chats &amp; Leads', tier: 'admin' },
+    { href: '/staff/ask-wg.html', label: 'Ask WG Chats & Leads', tier: 'admin' },
     { href: '/staff/maps.html', label: 'York Region Lights', tier: 'admin' },
     { href: '/submit-event', label: 'Submit / Add Event', tier: 'editorial' },
   ] },
@@ -37,6 +37,7 @@ export const STAFF_MENU = [
     { href: '/press', label: 'Public Pressroom', tier: 'editorial' },
   ] },
   { title: 'Reports & Tools', items: [
+    { href: '/staff/corrections.html', label: 'Statements of Correction', tier: 'editorial' },
     { href: '/staff/clicks.html', label: 'Click Report', tier: 'admin' },
     { href: '/business/index.html', label: 'Business & Admin Stats Portal', tier: 'admin' },
     { href: '/staff/audit.html', label: 'Crawl Audit & Pipeline Runner', tier: 'admin' },

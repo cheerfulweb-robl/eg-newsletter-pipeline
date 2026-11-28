@@ -688,38 +688,17 @@ function Home() {
 
 
     let isMounted = true;
+    let loaded = false;
 
-
-
-    async function fetchLiveEvents() {
-
-
-
+    async function fetchLiveEvents(attempt = 0) {
       try {
-
-
-
         const { data, error } = await supabase
-
-
-
           .from('vendor_events')
-
-
-
           .select(PUBLIC_LISTING_COLUMNS)
-
-
-
           .eq('status', 'approved').or(notEndedFilter());
-
-
-
-
-
-
-
-        if (!error && data && data.length > 0 && isMounted) {
+        if (error) throw error;
+        if (data && data.length > 0 && isMounted) {
+          loaded = true;
 
 
 
@@ -858,29 +837,30 @@ function Home() {
 
 
       } catch (err) {
-
-
-
         console.warn('Events fetch notice on home:', err);
-
-
-
+        if (isMounted && !loaded && attempt < 2) {
+          setTimeout(() => {
+            if (isMounted && !loaded) fetchLiveEvents(attempt + 1);
+          }, attempt === 0 ? 1200 : 2500);
+        }
       }
-
-
-
     }
 
+    fetchLiveEvents(0);
 
+    const retryIfEmpty = () => {
+      if (isMounted && !loaded && document.visibilityState !== 'hidden') {
+        fetchLiveEvents(0);
+      }
+    };
+    window.addEventListener('online', retryIfEmpty);
+    document.addEventListener('visibilitychange', retryIfEmpty);
 
-    fetchLiveEvents();
-
-
-
-    return () => { isMounted = false; };
-
-
-
+    return () => {
+      isMounted = false;
+      window.removeEventListener('online', retryIfEmpty);
+      document.removeEventListener('visibilitychange', retryIfEmpty);
+    };
   }, []);
 
 
@@ -1651,16 +1631,16 @@ function Home() {
         {/* Clothesline photo strip (staff/gallery.html): between the header and the eyebrow */}
 
 
-        <div className="relative max-w-[1440px] mx-auto px-4 md:px-12 pt-10 sm:pt-14 lg:pt-20 pb-28 sm:pb-36 grid lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-start">
+        <div className="relative max-w-[1440px] mx-auto px-4 md:px-12 pt-10 sm:pt-14 lg:pt-20 pb-28 sm:pb-36 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-start">
           {/* Left: headline + search */}
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-full">
             {/* Hero text renders immediately (no fade-in) so it can paint as the LCP element */}
-            <div className="wg-shimmer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-lake-800 border border-lake-600 text-sun-200 text-xs sm:text-sm font-bold mb-5">
-              <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse" aria-hidden="true"></span>
-              <span>({allEvents.length}) Verified community events &amp; listings in East Gwillimbury</span>
+            <div className="wg-shimmer inline-flex items-center gap-2 max-w-full px-3.5 py-2 rounded-full bg-lake-800 border border-lake-600 text-sun-200 text-base font-bold mb-5">
+              <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse shrink-0" aria-hidden="true"></span>
+              <span className="min-w-0 break-words">({allEvents.length}) Verified community events &amp; listings in East Gwillimbury</span>
             </div>
 
-            <h1 className="font-display font-extrabold text-[2.6rem] leading-[0.95] sm:text-6xl lg:text-7xl tracking-tight mb-4">
+            <h1 className="font-display font-extrabold text-[2.15rem] leading-[1.02] sm:text-6xl lg:text-7xl tracking-tight mb-4 break-words">
               What are you looking to do in <span className="text-sun-300">East Gwillimbury?</span>
             </h1>
             <p className="text-base sm:text-lg font-medium text-lake-100 max-w-2xl mb-5">
@@ -1718,7 +1698,7 @@ function Home() {
                 <div className="text-left mt-1.5">
                   <Link
                     to="/advertise"
-                    className="inline-flex items-center gap-1 max-w-full text-[11px] font-extrabold uppercase tracking-wider text-amber-200 hover:text-white hover:underline underline-offset-4 transition-colors"
+                    className="inline-flex items-center gap-1 max-w-full text-xs font-extrabold uppercase tracking-wider text-amber-200 hover:text-white hover:underline underline-offset-4 transition-colors"
                   >
                     <span>Quick Search Sponsored</span>
                     <span aria-hidden="true">&rarr;</span>
@@ -1806,13 +1786,13 @@ function Home() {
                 to="/events?view=14-day"
                 className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-black bg-lake-800 text-white border border-lake-600 hover:bg-sun-400 hover:text-lake-950 hover:border-sun-400 transition-colors"
               >
-                <CalendarDays className="w-4 h-4" aria-hidden="true" /> 14-Day Outlook
+                <CalendarDays className="w-4 h-4" aria-hidden="true" /> Next 2 Weeks
               </Link>
               <Link
                 to="/events?view=6-week"
                 className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-black bg-lake-800 text-white border border-lake-600 hover:bg-sun-400 hover:text-lake-950 hover:border-sun-400 transition-colors"
               >
-                <Landmark className="w-4 h-4" aria-hidden="true" /> 45-Day Master Grid
+                <Landmark className="w-4 h-4" aria-hidden="true" /> 45 Days
               </Link>
               <Link
                 to="/subscribe"
@@ -1832,7 +1812,7 @@ function Home() {
           {featuredWeekendSpotlight && (
             <div className="lg:col-span-2 bg-coral-600 text-white rounded-[2rem] p-5 sm:p-6 border-4 border-lake-950 shadow-pop flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="wg-shimmer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-[11px] font-black uppercase tracking-wider">
+                <div className="wg-shimmer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-xs font-black uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Featured Weekend Spotlight</span>
                 </div>
@@ -1852,13 +1832,6 @@ function Home() {
                   className="wg-shimmer min-h-[44px] inline-flex items-center justify-center px-5 rounded-full bg-lake-950 hover:bg-lake-800 text-white font-black text-xs uppercase tracking-wider transition-colors"
                 >
                   View Listing &rarr;
-                </Link>
-                <Link
-                  to="/spotlight"
-                  className="wg-shimmer min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 rounded-full border-2 border-white text-white hover:bg-lake-950 hover:border-lake-950 font-black text-xs transition-colors"
-                  title="View History of Featured Events"
-                >
-                  <Archive className="w-4 h-4" aria-hidden="true" /> Past Spotlights
                 </Link>
               </div>
             </div>
@@ -1884,49 +1857,58 @@ function Home() {
                   Verified community activities organized day by day.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center">
                 <Link
                   to="/events?view=14-day"
-                  className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border-2 border-lake-600 hover:border-sun-300 text-white text-xs font-black uppercase tracking-wider transition-colors"
+                  className="wg-shimmer inline-flex items-center justify-center text-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full border-2 border-lake-600 hover:border-sun-300 text-white text-xs font-black uppercase tracking-wider transition-colors"
                 >
-                  <CalendarDays className="w-4 h-4" aria-hidden="true" /> 14-Day Outlook
+                  <CalendarDays className="w-4 h-4 shrink-0" aria-hidden="true" /> 14-Day Outlook
                 </Link>
                 <a
                   href="#calendar-grid"
-                  className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border-2 border-lake-600 hover:border-sun-300 text-white text-xs font-black uppercase tracking-wider transition-colors"
+                  className="wg-shimmer inline-flex items-center justify-center text-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full border-2 border-lake-600 hover:border-sun-300 text-white text-xs font-black uppercase tracking-wider transition-colors"
                 >
-                  <Landmark className="w-4 h-4" aria-hidden="true" /> 45-Day Calendar
+                  <Landmark className="w-4 h-4 shrink-0" aria-hidden="true" /> 45-Day Calendar
                 </a>
                 <Link
                   to="/this-weekend"
-                  className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-sun-400 hover:bg-coral-600 text-lake-950 hover:text-white text-xs font-black uppercase tracking-wider transition-colors focus-ring-dark"
+                  className="wg-shimmer inline-flex items-center justify-center text-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full bg-sun-400 hover:bg-coral-600 text-lake-950 hover:text-white text-xs font-black uppercase tracking-wider transition-colors focus-ring-dark"
                 >
-                  Full Planner <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  Full Planner <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </Link>
-                <div className="hidden md:flex items-center gap-2 ml-2">
-                  <button type="button" onClick={() => scrollWeekend('left')} aria-label="Scroll weekend events left" className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-lake-800 hover:bg-white hover:text-lake-950 transition-colors cursor-pointer">
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button type="button" onClick={() => scrollWeekend('right')} aria-label="Scroll weekend events right" className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-lake-800 hover:bg-white hover:text-lake-950 transition-colors cursor-pointer">
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
               </div>
             </Reveal>
 
-            <div ref={weekendScrollRef} className="b-carousel gap-4 pb-4 -mb-4" tabIndex={0} aria-label="This weekend's events">
-              <Stagger className="flex gap-4">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => scrollWeekend('left')}
+                aria-label="Scroll weekend events left"
+                className="flex w-11 h-11 items-center justify-center rounded-full bg-lake-900/90 hover:bg-white text-white hover:text-lake-950 border border-lake-500 shadow-lg transition-colors cursor-pointer absolute left-1 sm:-left-5 top-1/2 -translate-y-1/2 z-10"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollWeekend('right')}
+                aria-label="Scroll weekend events right"
+                className="flex w-11 h-11 items-center justify-center rounded-full bg-lake-900/90 hover:bg-white text-white hover:text-lake-950 border border-lake-500 shadow-lg transition-colors cursor-pointer absolute right-1 sm:-right-5 top-1/2 -translate-y-1/2 z-10"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <div ref={weekendScrollRef} className="b-carousel gap-4 pb-4 -mb-4" tabIndex={0} aria-label="This weekend's events">
+                <div className="flex gap-4">
                 {visibleWeekendColumns.map((col) => {
                   const theme = WEEKEND_DAY_THEME[col.id] || WEEKEND_DAY_THEME.friday;
                   const slides = [];
                   slides.push(
-                    <StaggerItem
+                    <div
                       key={`${col.id}-head`}
                       className={`snap-start shrink-0 w-[70vw] max-w-[240px] sm:w-[240px] rounded-[2rem] p-6 flex flex-col justify-between min-h-[300px] ${theme.block}`}
                     >
                       <div>
                         {col.data.isToday && (
-                          <span className="wg-shimmer inline-block mb-3 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-[11px] font-black uppercase tracking-wider">Today</span>
+                          <span className="wg-shimmer inline-block mb-3 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-xs font-black uppercase tracking-wider">Today</span>
                         )}
                         <p className="text-xs font-black uppercase tracking-[0.18em] opacity-90">{col.tagline}</p>
                         <h3 className="font-display text-4xl font-extrabold leading-[0.95] mt-2">{col.data.label.replace(',', '')}</h3>
@@ -1935,16 +1917,16 @@ function Home() {
                         {col.events.length}
                         <span className="block text-sm font-sans font-black uppercase tracking-wider mt-1">{col.events.length === 1 ? 'Event' : 'Events'}</span>
                       </p>
-                    </StaggerItem>
+                    </div>
                   );
                   if (col.events.length === 0) {
                     slides.push(
-                      <StaggerItem key={`${col.id}-empty`} className="snap-start shrink-0 w-[78vw] max-w-[300px] sm:w-[300px] rounded-[2rem] border-2 border-dashed border-lake-600 p-6 flex flex-col justify-center text-center min-h-[300px]">
+                      <div key={`${col.id}-empty`} className="snap-start shrink-0 w-[78vw] max-w-[300px] sm:w-[300px] rounded-[2rem] border-2 border-dashed border-lake-600 p-6 flex flex-col justify-center text-center min-h-[300px]">
                         <p className="text-sm font-bold text-lake-100">{col.emptyNotice}</p>
                         <Link to="/submission" className="mt-3 inline-flex items-center justify-center gap-1.5 min-h-[44px] text-sm text-sun-300 font-black hover:underline">
                           <Plus className="w-4 h-4" aria-hidden="true" /> Submit Event Free
                         </Link>
-                      </StaggerItem>
+                      </div>
                     );
                   }
                   col.events.forEach((evt, idx) => {
@@ -1955,19 +1937,18 @@ function Home() {
                     const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${addressQuery}`;
                     const outOfArea = evt.isOutOfArea || isOutOfAreaLocation(evt.location);
                     slides.push(
-                      <StaggerItem
+                      <article
                         key={`${col.id}-${evt.id || idx}`}
-                        as="article"
                         className="snap-start shrink-0 w-[78vw] max-w-[300px] sm:w-[300px] min-h-[300px] bg-white text-lake-950 rounded-[2rem] overflow-hidden flex flex-col border-2 border-white hover:-translate-y-1 hover:border-sun-300 hover:shadow-lift transition-[transform,box-shadow,border-color] duration-200"
                       >
                         <div className={`h-2.5 ${theme.stripe}`} aria-hidden="true" />
                         <div className="p-5 flex-1 flex flex-col">
                           <div className="flex items-center gap-1.5 flex-wrap mb-3">
-                            <span className="wg-shimmer px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-lake-100 text-lake-900">
+                            <span className="wg-shimmer px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-lake-100 text-lake-900">
                               {evt.category || 'Event'}
                             </span>
                             {outOfArea && (
-                              <span className="wg-shimmer px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-coral-100 text-coral-800">
+                              <span className="wg-shimmer px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-coral-100 text-coral-800">
                                 Out of Area
                               </span>
                             )}
@@ -2000,12 +1981,13 @@ function Home() {
                             </button>
                           </div>
                         </div>
-                      </StaggerItem>
+                      </article>
                     );
                   });
                   return slides;
                 })}
-              </Stagger>
+              </div>
+            </div>
             </div>
           </div>
         </section>
@@ -2222,10 +2204,10 @@ function Home() {
                         : 'bg-white/60 border-lake-200 text-slate-600 hover:border-lake-800'
                     }`}
                   >
-                    <span className="text-[11px] font-black uppercase tracking-wider">{day.isToday ? 'Today' : day.dayName}</span>
+                    <span className="text-xs font-black uppercase tracking-wider">{day.isToday ? 'Today' : day.dayName}</span>
                     <span className="font-display text-3xl font-extrabold leading-none">{day.dayNumber}</span>
-                    <span className="text-[11px] font-bold">{day.monthName}</span>
-                    <span className={`mt-1 inline-flex items-center gap-1 text-[11px] font-black ${busy ? '' : 'opacity-80'}`}>
+                    <span className="text-xs font-bold">{day.monthName}</span>
+                    <span className={`mt-1 inline-flex items-center gap-1 text-xs font-black ${busy ? '' : 'opacity-80'}`}>
                       {busy ? `${dayMatches.length} on` : '—'}
                       {hasOutOfArea && <span className={`w-1.5 h-1.5 rounded-full ${day.isToday ? 'bg-white' : 'bg-coral-600'}`} title="Includes Out of Area event"></span>}
                     </span>
@@ -2282,10 +2264,10 @@ function Home() {
                           <div className="flex items-center justify-between w-full">
                             <span className={`font-display text-lg font-extrabold ${day.isPast ? 'text-slate-500' : 'text-lake-950'}`}>
                               {day.dayNumber}
-                              <span className="text-[11px] font-sans text-slate-600 font-bold ml-1">{day.monthName}</span>
+                              <span className="text-xs font-sans text-slate-600 font-bold ml-1">{day.monthName}</span>
                             </span>
                             {day.isToday && (
-                              <span className="wg-shimmer text-[10px] font-black uppercase tracking-wider bg-coral-600 text-white px-2 py-0.5 rounded-full">
+                              <span className="wg-shimmer text-xs font-black uppercase tracking-wider bg-coral-600 text-white px-2 py-0.5 rounded-full">
                                 Today
                               </span>
                             )}
@@ -2302,7 +2284,7 @@ function Home() {
                                       return (
                                         <div
                                           key={evt.id || eIdx}
-                                          className={`text-[11px] font-bold px-2 py-1 rounded-lg truncate ${
+                                          className={`text-xs font-bold px-2 py-1 rounded-lg truncate ${
                                             outArea ? 'bg-coral-50 text-coral-800' : 'bg-lake-50 text-lake-900'
                                           }`}
                                           title={`${evt.title} (${evt.location})`}
@@ -2312,16 +2294,16 @@ function Home() {
                                       );
                                     })}
                                     {dayMatches.length > 2 && (
-                                      <span className="block text-[11px] font-black text-lake-700 pl-1">
+                                      <span className="block text-xs font-black text-lake-700 pl-1">
                                         +{dayMatches.length - 2} more {dayMatches.length - 2 === 1 ? 'event' : 'events'}
                                       </span>
                                     )}
                                   </>
                                 ) : (
-                                  <span className="text-[11px] text-slate-500 font-medium block py-2">No listings</span>
+                                  <span className="text-xs text-slate-500 font-medium block py-2">No listings</span>
                                 )}
                               </div>
-                              <div className="text-[11px] font-bold text-slate-600 flex items-center justify-between w-full">
+                              <div className="text-xs font-bold text-slate-600 flex items-center justify-between w-full">
                                 <span className="flex items-center gap-1">
                                   <span>{dayMatches.length > 0 ? `${dayMatches.length} active` : 'View day'}</span>
                                   {hasOutOfArea && (
@@ -2369,9 +2351,9 @@ function Home() {
                               <div className={`w-14 py-1.5 px-1 rounded-xl text-center flex flex-col items-center justify-center shrink-0 ${
                                 day.isToday ? 'bg-coral-600 text-white' : 'bg-lake-50 text-lake-950'
                               }`}>
-                                <span className="text-[10px] font-black uppercase">{day.dayName}</span>
+                                <span className="text-xs font-black uppercase">{day.dayName}</span>
                                 <span className="font-display text-xl font-extrabold leading-none my-0.5">{day.dayNumber}</span>
-                                <span className="text-[10px] font-bold">{day.monthName}</span>
+                                <span className="text-xs font-bold">{day.monthName}</span>
                               </div>
                               <div className="flex-1 min-w-0">
                                 {dayMatches.length > 0 ? (
@@ -2419,7 +2401,7 @@ function Home() {
               {/* Day Header */}
               <div className="border-b border-lake-100 pb-4 pr-12">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="wg-shimmer text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-lake-100 text-lake-900">
+                  <span className="wg-shimmer text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-lake-100 text-lake-900">
                     Day Schedule
                   </span>
                   <span className="text-xs font-bold text-slate-600">
@@ -2449,7 +2431,7 @@ function Home() {
                         {formatCategoryLabel(evt.category || 'Event')}
                       </span>
                       {(evt.isOutOfArea || isOutOfAreaLocation(evt.location)) && (
-                        <span className="py-0.5 px-2 inline-flex items-center justify-center text-[10px] font-black uppercase rounded bg-coral-100 text-coral-800">
+                        <span className="py-0.5 px-2 inline-flex items-center justify-center text-xs font-black uppercase rounded bg-coral-100 text-coral-800">
                           Out of Area
                         </span>
                       )}
@@ -2509,7 +2491,7 @@ function Home() {
               </button>
 
               <div className="flex items-center gap-2 pr-12">
-                <span className={`wg-shimmer text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                <span className={`wg-shimmer text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${
                   selectedModalEvent.type === 'sale'
                     ? 'bg-sun-200 text-lake-950'
                     : 'bg-lake-100 text-lake-900'
@@ -2517,7 +2499,7 @@ function Home() {
                   {selectedModalEvent.type === 'sale' ? 'Local Sale / Deal' : formatCategoryLabel(selectedModalEvent.category || 'Event')}
                 </span>
                 {selectedModalEvent.isSponsored && (
-                  <span className="wg-shimmer text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-coral-600 text-white">
+                  <span className="wg-shimmer text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-coral-600 text-white">
                     Featured
                   </span>
                 )}

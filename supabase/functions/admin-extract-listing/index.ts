@@ -391,10 +391,10 @@ Rules:
 - Only include details the page actually states. Do not invent dates, times, prices, addresses or contact details; use null when the page does not say. Add a short note to "warnings" for anything ambiguous (for example a date with no year, or a venue with no address).
 - kind: "event" for something people attend at a time; "sale" for a store sale, discount or promotion; "dining" for a food or drink special or restaurant offer; "news" for a local news story, town announcement, or press release.
 - category: pick the closest value. Use retail_sale or special_sale for sales, dining for dining specials, news or municipal_news for news stories/updates, library_events for library programs, theatre_events strictly for events at Stephen Leacock Theatre (130 Gwendolyn Blvd), concerts_shows for other concerts, live music, and shows, chamber_events for Chamber of Commerce events, municipal_news for Town of East Gwillimbury notices, private_business_events for an event a business hosts, otherwise upcoming_events or community_events.
-- Dates use YYYY-MM-DD. When the year is not written, choose the next occurrence on or after today and add a warning. start_date is the first (or only) date; end_date is the last day for multi-day events, or when a sale/special ends. For a repeating event (for example every Thursday), set recurrence in plain words and start_date to the next occurrence.
+- Dates use YYYY-MM-DD. When the year is not written, choose the next occurrence on or after today and add a warning. start_date is the first (or only) date; leave end_date null for single-day events (only set end_date for multi-day spans or when a sale/special explicitly states an end date). For a repeating event (for example every Thursday), set recurrence in plain words and start_date to the next occurrence.
 - Times are like "7:00 PM". date_label is a short human line such as "Saturday, November 28, 2026 • 10:00 AM – 2:00 PM" or "Every Thursday • 5:00 PM – 9:00 PM".
 - title: the listing's own name, at most 90 characters, without the business name repeated unless it is part of the name. Do not add "[Sale]".
-- summary: 1 to 3 plain sentences (at most 400 characters) saying what it is and why someone would go, written neutrally in third person, no emoji, no hype words.
+- summary: 1 to 3 plain sentences (at most 400 characters) saying what it is and why someone would go, written neutrally in third person, no emoji, no hype words. NEVER include meta-commentary such as "The page gives no further details about the activity" or "No further details provided" in summary; put missing-detail notes in warnings/confidence_reason instead.
 - location: venue name and street address with community, as complete as the page gives it.
 - business_name: the host, organizer or business.
 - link: the most specific page address for this listing (the page address given below if there is no better one).
@@ -458,6 +458,9 @@ Deno.serve(async (req) => {
 
   const d = digest(page.html, page.finalUrl);
   if (!d.text && !d.jsonLd) return json({ error: "The page had no readable text. It may need JavaScript to show its content; paste a more specific page address." }, 422);
+  if (/facebook\.com|fb\.com/i.test(page.finalUrl) && /human verification|security check|log in or sign up/i.test(d.text)) {
+    return json({ error: "Facebook blocked automated reading with a login or human verification gate. Please copy the event details or use Snap & Read with a screenshot." }, 422);
+  }
 
   const userContent = [
     `Page address: ${page.finalUrl}`,

@@ -1,0 +1,58 @@
+name: Responsive Layout Testing
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 'Test tier (smoke, audit, or comprehensive)'
+        required: false
+        default: 'smoke'
+
+permissions:
+  contents: read
+
+jobs:
+  responsive-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install QA dependencies
+        run: npm ci
+
+      - name: Install site-src dependencies & build SPA
+        working-directory: site-src
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: public-anon-key-placeholder-for-ci-build
+          VITE_DEFAULT_MUNICIPALITY: East Gwillimbury
+          VITE_OPENWEATHER_API_KEY: ci-placeholder
+        run: |
+          npx -y pnpm@10.12.1 install --frozen-lockfile
+          npx vite build
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run responsive & accessibility tests
+        env:
+          CI: true
+          PW_TIER: ${{ github.event.inputs.tier || 'smoke' }}
+        run: npx playwright test tests/e2e/responsive.spec.ts tests/e2e/navigation.spec.ts tests/e2e/admin.spec.ts tests/e2e/accessibility.spec.ts --project=chromium --project=webkit
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

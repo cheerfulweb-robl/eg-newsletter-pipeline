@@ -855,6 +855,13 @@ export function isListingExpired(item) {
   if (item.date_type !== 'recurring' && item.event_start_date) {
     return isExpired(item.event_start_date);
   }
+  if (item.date_type !== 'recurring' && !item.event_start_date && item.event_date_label) {
+    const lbl = String(item.event_date_label);
+    if (!/\b(every|weekly|daily|monthly|ongoing|recurring)\b/i.test(lbl)) {
+      const parsed = parseToMidnight(lbl);
+      if (parsed) return isExpired(parsed);
+    }
+  }
   return false;
 }
 

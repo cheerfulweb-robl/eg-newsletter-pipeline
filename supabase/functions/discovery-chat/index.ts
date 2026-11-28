@@ -202,6 +202,7 @@ function buildFollowUps(intent: string, community: string | null): string[] {
 }
 
 const GENERIC_QUERY_WORDS = new Set([
+  "day", "days", "night", "nights", "morning", "afternoon", "evening",
   "event", "events", "dining", "eat", "food", "restaurant", "restaurants", "spots", "spot",
   "deal", "deals", "sale", "sales", "offer", "offers", "business", "businesses", "local",
   "news", "free", "weekend", "today", "tomorrow", "week", "holland", "landing", "mount", "albert",
@@ -226,7 +227,13 @@ function keywordVariants(kw: string): string[] {
 }
 
 function blobMatchesKeyword(blob: string, kw: string): boolean {
-  return keywordVariants(kw).some((v) => blob.includes(v));
+  return keywordVariants(kw).some((v) => {
+    if (v.length <= 4) {
+      const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`\\b${escaped}\\b`, "i").test(blob);
+    }
+    return blob.includes(v);
+  });
 }
 
 function scoreRecord(r: any, filters: ReturnType<typeof detectIntentAndFilters>, specificKeywords: string[] = []): number {
@@ -314,15 +321,23 @@ async function fetchCandidates(filters: ReturnType<typeof detectIntentAndFilters
     : communityFiltered;
 
   const minScore = specificKeywords.length > 0 ? 15 : 20;
-  const confident = intentFiltered.filter((r) => {
+  let confident = intentFiltered.filter((r) => {
     const score = scoreRecord(r, filters, specificKeywords);
     if (score < minScore) return false;
     if (specificKeywords.length > 0) {
       const blob = `${r.title || ""} ${r.business_name || ""} ${r.summary || ""} ${r.category || ""} ${r.location || ""}`.toLowerCase();
-      return specificKeywords.some((kw) => blobMatchesKeyword(blob, kw));
+      return specificKeywords.every((kw) => blobMatchesKeyword(blob, kw));
     }
     return true;
   });
+  if (confident.length === 0 && specificKeywords.length > 1) {
+    confident = intentFiltered.filter((r) => {
+      const score = scoreRecord(r, filters, specificKeywords);
+      if (score < minScore) return false;
+      const blob = `${r.title || ""} ${r.business_name || ""} ${r.summary || ""} ${r.category || ""} ${r.location || ""}`.toLowerCase();
+      return specificKeywords.some((kw) => blobMatchesKeyword(blob, kw));
+    });
+  }
 
   confident.sort((a, b) => scoreRecord(b, filters, specificKeywords) - scoreRecord(a, filters, specificKeywords));
   return confident.slice(0, 6);

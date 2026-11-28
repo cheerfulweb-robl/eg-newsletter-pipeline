@@ -87,9 +87,8 @@ export default function BugReportModal() {
 
   return (
     <>
-      {/* Floating Button on Lower Left Side (Desktop & Tablet & Mobile Safe) */}
-      {/* --wg-bottom-bar is set by pages with a fixed mobile tab bar (Home) so the button sits above it */}
-      <div className="fixed bottom-[calc(var(--wg-bottom-bar,0px)+0.75rem)] left-3 sm:bottom-[calc(var(--wg-bottom-bar,0px)+1.5rem)] sm:left-6 z-50">
+      {/* Fixed Button on Lower Left Side: 80px above bottom on mobile/tablet, 24px on desktop */}
+      <div className="fixed bottom-[80px] left-3 lg:bottom-6 lg:left-6 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(true)}

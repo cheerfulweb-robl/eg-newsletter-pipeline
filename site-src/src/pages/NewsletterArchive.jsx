@@ -14,11 +14,22 @@ export default function NewsletterArchive() {
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all');
+  const readerRef = React.useRef(null);
 
   // Helper to open issue in new tab responsive to viewport up to max 1440px wide
-  const openIssueFullscreen = (issue) => {
-    if (!issue?.html_content) return;
+  const openIssueFullscreen = async (issue) => {
+    if (!issue) return;
+    // Open tab synchronously before any await so mobile/Safari doesn't block popup
+    const win = window.open('', '_blank');
     let content = issue.html_content;
+    if (!content && issue.id) {
+      const { data } = await supabase.from('newsletter_archive').select('html_content').eq('id', issue.id).single();
+      content = data?.html_content || '';
+    }
+    if (!content) {
+      if (win) win.close();
+      return;
+    }
     const styleInject = `
       <style>
         html, body {
@@ -52,15 +63,27 @@ export default function NewsletterArchive() {
       content = content.replace(/<\/body>/i, '</div></body>');
     }
 
-    const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    if (win) {
+      win.document.open();
+      win.document.write(content);
+      win.document.close();
+    } else {
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    }
   };
 
   // The list loads without the email HTML; one issue's HTML is fetched when it is opened.
   async function openIssue(issue) {
-    if (!issue || issue.html_content || !issue.id) { setSelectedIssue(issue); return; }
+    if (!issue) return;
+    if (issue.html_content || !issue.id) {
+      setSelectedIssue(issue);
+      setTimeout(() => readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      return;
+    }
     setSelectedIssue({ ...issue, html_content: '' });
+    setTimeout(() => readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
     const { data } = await supabase.from('newsletter_archive').select('html_content').eq('id', issue.id).single();
     setSelectedIssue(cur => (cur && cur.id === issue.id ? { ...issue, html_content: data?.html_content || '' } : cur));
   }
@@ -219,7 +242,7 @@ export default function NewsletterArchive() {
           </div>
 
           {/* RIGHT COLUMN: Full Edition Reader Display (Responsive up to 1440px) */}
-          <div className="lg:col-span-8 flex flex-col gap-4">
+          <div ref={readerRef} className="lg:col-span-8 flex flex-col gap-4 scroll-mt-24">
             {selectedIssue ? (
               <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
                 {/* Issue Header bar */}

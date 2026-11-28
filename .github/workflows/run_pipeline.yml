@@ -75,7 +75,7 @@ jobs:
       - name: Upload Rendered HTML Preview Artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: welcome-georgina-previews
+          name: welcome-eg-previews
           path: |
             preview*.html
             preview*.txt

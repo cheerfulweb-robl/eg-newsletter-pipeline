@@ -1251,7 +1251,7 @@ export default function EventsCalendar() {
             }`}
           >
             <CalendarIcon className={`w-4 h-4 shrink-0 ${viewMode === '14-day' ? 'text-sun-300' : 'text-lake-600'}`} />
-            <span>14-Day Outlook</span>
+            <span>Next 2 Weeks</span>
           </button>
 
           <button
@@ -1264,7 +1264,7 @@ export default function EventsCalendar() {
             }`}
           >
             <CalendarIcon className={`w-4 h-4 shrink-0 ${viewMode === '6-week' ? 'text-sun-300' : 'text-lake-600'}`} />
-            <span>45-Day Master Grid</span>
+            <span>45 Days</span>
           </button>
         </div>
 
@@ -1287,7 +1287,7 @@ export default function EventsCalendar() {
         <div className="space-y-6 animate-fadeIn">
           <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-black uppercase tracking-wider text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">
                 Today&apos;s East Gwillimbury Schedule
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight mt-1">
@@ -1315,13 +1315,13 @@ export default function EventsCalendar() {
                         {item.categoryLabel || item.category || 'Community Event'}
                       </span>
                       {(item.isOutOfArea || isOutOfAreaLocation(item.location)) && (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                        <span className="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
                           Out of Area
                         </span>
                       )}
                     </div>
                     {item.community && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-lake-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-lake-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                         <MapPin className="w-3 h-3 text-coral-600" aria-hidden="true" />{item.community}
                       </span>
                     )}
@@ -1345,7 +1345,7 @@ export default function EventsCalendar() {
                 </div>
 
                 <div className="pt-3.5 border-t border-gray-100 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-gray-500">
+                  <span className="text-xs font-bold text-gray-500">
                     Host: <strong className="text-gray-700">{item.organizer || item.business_name || 'Town of East Gwillimbury'}</strong>
                   </span>
                   {item.link ? (
@@ -1879,7 +1879,7 @@ export default function EventsCalendar() {
                   </div>
 
                   {day.items.length === 0 ? (
-                    <p className="text-[11px] text-gray-400 italic py-4 text-center lg:flex-1 lg:text-left lg:py-2">No scheduled events</p>
+                    <p className="text-xs text-gray-400 italic py-4 text-center lg:flex-1 lg:text-left lg:py-2">No scheduled events</p>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:flex-1">
                       {day.items.map((it) => {
@@ -1891,7 +1891,7 @@ export default function EventsCalendar() {
                                 {it.badge || 'Event'}
                               </span>
                               {(it.isOutOfArea || isOutOfAreaLocation(it.location)) && (
-                                <span className="py-0.5 px-2 inline-flex items-center justify-center text-[10px] font-black uppercase rounded bg-rose-100 text-rose-800 border border-rose-200">
+                                <span className="py-0.5 px-2 inline-flex items-center justify-center text-xs font-black uppercase rounded bg-rose-100 text-rose-800 border border-rose-200">
                                   Out of Area
                                 </span>
                               )}
@@ -1929,7 +1929,7 @@ export default function EventsCalendar() {
           {/* Calendar Legend & Week Filter Controls */}
           <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-700">
-              <span className="text-gray-700 font-black uppercase text-[11px] tracking-wider">Legend &amp; Ordering:</span>
+              <span className="text-gray-700 font-black uppercase text-xs tracking-wider">Legend &amp; Ordering:</span>
               <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-900 border border-blue-200">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
                 Local Business &amp; Venue Events
@@ -2157,17 +2157,17 @@ export default function EventsCalendar() {
                         day.isToday ? 'text-blue-900' : day.isPast ? 'text-gray-400' : 'text-gray-900'
                       }`}>
                         {day.dayNumber}
-                        <span className="text-[10px] text-gray-500 font-bold ml-1">{day.monthName}</span>
+                        <span className="text-xs text-gray-500 font-bold ml-1">{day.monthName}</span>
                       </span>
 
                       {day.isToday && (
-                        <span className="text-[9px] font-black uppercase tracking-wider bg-blue-600 text-white px-2 py-0.5 rounded-full shadow-xs">
+                        <span className="text-xs font-black uppercase tracking-wider bg-blue-600 text-white px-2 py-0.5 rounded-full shadow-xs">
                           Today
                         </span>
                       )}
 
                       {day.isCurrentWeek && idx === 0 && !day.isPast && (
-                        <span className="text-[9px] font-black uppercase tracking-wider text-blue-900 bg-blue-100 px-1.5 py-0.5 rounded">
+                        <span className="text-xs font-black uppercase tracking-wider text-blue-900 bg-blue-100 px-1.5 py-0.5 rounded">
                           Current Week
                         </span>
                       )}
@@ -2184,26 +2184,26 @@ export default function EventsCalendar() {
                       <>
                         <div className="space-y-1 w-full my-1">
                           {hasBusiness && (
-                            <div className="text-[10px] font-bold bg-blue-100 text-blue-900 px-1.5 py-0.5 rounded truncate flex items-center gap-1">
+                            <div className="text-xs font-bold bg-blue-100 text-blue-900 px-1.5 py-0.5 rounded truncate flex items-center gap-1">
                               <Building2 className="w-2.5 h-2.5 shrink-0 text-blue-700" />
                               <span className="truncate">Business Event</span>
                             </div>
                           )}
                           {hasCommunity && (
-                            <div className="text-[10px] font-bold bg-emerald-100 text-emerald-950 px-1.5 py-0.5 rounded truncate flex items-center gap-1">
+                            <div className="text-xs font-bold bg-emerald-100 text-emerald-950 px-1.5 py-0.5 rounded truncate flex items-center gap-1">
                               <Users className="w-2.5 h-2.5 shrink-0 text-emerald-700" />
                               <span className="truncate">Community Event</span>
                             </div>
                           )}
                           {day.items.length === 0 && (
-                            <span className="text-[11px] text-gray-400 font-medium italic inline">
+                            <span className="text-xs text-gray-400 font-medium italic inline">
                               No listings
                             </span>
                           )}
                         </div>
 
                         {/* Bottom Quick Indicator */}
-                        <div className="text-[10px] font-bold text-gray-500 flex items-center justify-between w-full pt-1 border-t border-gray-100">
+                        <div className="text-xs font-bold text-gray-500 flex items-center justify-between w-full pt-1 border-t border-gray-100">
                           <span>{day.items.length > 0 ? `${day.items.length} active` : 'View day'}</span>
                           <span className="text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">&rarr;</span>
                         </div>
@@ -2238,7 +2238,7 @@ export default function EventsCalendar() {
 
 
 
-                <span className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full ${
+                <span className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full ${
                   selectedDate.isToday
                     ? 'bg-blue-100 text-blue-900'
                     : selectedDate.isPast
@@ -2461,11 +2461,11 @@ export default function EventsCalendar() {
                       {/* Item Badge & Priority Indicator */}
                       <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${getCategoryBadgeStyle(item.category || item.badge, item.type)}`}>
+                          <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${getCategoryBadgeStyle(item.category || item.badge, item.type)}`}>
                             {formatCategoryLabel(item.category || item.badge || (item.type === 'sale' ? 'special_sale' : item.type === 'business_event' ? 'business_event' : 'community_events'))}
                           </span>
                           {(item.isOutOfArea || isOutOfAreaLocation(item.location)) && (
-                            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200">
+                            <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200">
                               Out of Area
                             </span>
                           )}
@@ -2501,7 +2501,7 @@ export default function EventsCalendar() {
 
 
 
-                            className="text-[11px] font-bold text-green-800 hover:text-green-900 hover:underline flex items-center gap-1 group/map"
+                            className="text-xs font-bold text-green-800 hover:text-green-900 hover:underline flex items-center gap-1 group/map"
 
 
 

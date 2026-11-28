@@ -10,11 +10,21 @@
 @layer base {
   html, body {
     font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
     color: #0f172a;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
   }
   h1, h2, h3, h4, .font-heading {
     font-family: 'Cabinet Grotesk', 'Fraunces', sans-serif;
     letter-spacing: -0.02em;
+  }
+  p, h1, h2, h3, h4, li {
+    overflow-wrap: break-word;
   }
 }
 
@@ -469,7 +479,7 @@ main input[type="datetime-local"] {
 }
 
 .footer-logo {
-  height: 30px;
+  height: 44px;
   width: auto;
   filter: brightness(0) invert(1);
   display: block;
@@ -655,4 +665,56 @@ main input[type="datetime-local"] {
     text-align: center;
     gap: 8px;
   }
+}
+
+
+/* MOBILE TEXT & TOUCH TARGETS LOCKED: Do not modify or override below-minimum sizes without explicit permission from the user. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+  button:not(.no-min-touch),
+  [role="button"],
+  .wg-shimmer,
+  .b-btn,
+  .footer-weather-btn,
+  .footer-accordion > summary.footer-heading,
+  .footer-links li a,
+  .footer-bottom-row a {
+    min-height: 44px;
+  }
+  .footer-weather-btn,
+  .footer-bottom-row a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .footer-links li a {
+    display: flex;
+    align-items: center;
+    font-size: max(16px, 1rem);
+  }
+  .footer-desc,
+  .footer-bottom-row,
+  .footer-bottom-row a {
+    font-size: max(16px, 1rem);
+    line-height: 1.5;
+  }
+}
+/* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. */
+html, body {
+  font-size: max(16px, 1rem);
+}
+.text-xs,
+.text-sm,
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\],
+.text-\[12px\],
+.text-\[13px\],
+.text-\[14px\],
+.text-\[15px\] {
+  font-size: max(16px, 1rem) !important;
+  line-height: 1.5 !important;
 }

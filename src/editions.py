@@ -540,8 +540,8 @@ def build_edition_html(
             <table role="presentation" width="100%" class="inner-card" style="max-width: 640px; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; text-align: left;">
                 <tr>
                     <td class="pad" style="background-color: #00008b; padding: 26px 24px;">
-                        <a href="{main_site}/" style="text-decoration: none; display: block; width: 100%; margin-bottom: 12px;">
-                            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" width="592" style="width: 100%; max-width: 100%; height: auto; border: 0; display: block; filter: brightness(0) invert(1);">
+                        <a href="{main_site}/" style="text-decoration: none; display: inline-block; background-color: #ffffff; padding: 10px 16px; border-radius: 10px; margin-bottom: 14px;">
+                            <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" width="200" height="40" style="width: 200px; max-width: 100%; height: auto; border: 0; display: block;">
                         </a>
                         <h1 style="margin: 0 0 6px 0; font-size: 24px; color: #ffffff; font-weight: 900; line-height: 1.25;">{_safe_text(kicker)}</h1>
                         <p style="margin: 0 0 12px 0; color: #bfdbfe; font-size: 14px; font-weight: 700;">{_safe_text(date_range)}</p>

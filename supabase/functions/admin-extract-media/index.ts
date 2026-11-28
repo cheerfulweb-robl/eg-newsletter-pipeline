@@ -1,0 +1,204 @@
+// admin-extract-media: Admin-gated OCR & AI extraction for menu photos, flyers, and PDFs.
+// Only runs when an authenticated admin explicitly clicks "Read with AI" after previewing.
+// Deploy: npx supabase functions deploy admin-extract-media --project-ref <REF>
+
+import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
+
+const MODEL = Deno.env.get("MEDIA_EXTRACT_MODEL") || "claude-sonnet-4-5-20250929";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://welcomeeg.ca",
+  "https://www.welcomeeg.ca",
+  "https://welcomegeorgina.ca",
+  "https://www.welcomegeorgina.ca",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function corsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers.get("origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://welcomeeg.ca",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Vary": "Origin",
+  };
+}
+
+function json(body: unknown, status = 200, req?: Request): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+  });
+}
+
+async function callerIsAdmin(req: Request): Promise<boolean> {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const url = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!token || !url || !anon || token === anon) return false;
+  try {
+    if (svc) {
+      const userResp = await fetch(`${url}/auth/v1/user`, {
+        headers: { apikey: anon, Authorization: `Bearer ${token}` },
+      });
+      if (!userResp.ok) return false;
+      const user = await userResp.json();
+      if (!user?.id) return false;
+
+      const profResp = await fetch(
+        `${url}/rest/v1/user_profiles?select=role,active&id=eq.${encodeURIComponent(user.id)}&limit=1`,
+        { headers: { apikey: svc, Authorization: `Bearer ${svc}` } }
+      );
+      if (!profResp.ok) return false;
+      const rows = await profResp.json();
+      const prof = rows?.[0];
+      const role = String(prof?.role || "").toLowerCase();
+      return Boolean(prof?.active === true && ["admin", "super_admin"].includes(role));
+    }
+
+    const resp = await fetch(`${url}/rest/v1/rpc/is_admin`, {
+      method: "POST",
+      headers: { apikey: anon, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    return resp.ok && (await resp.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function detectMimeFromBase64(b64: string, fallback: string): string {
+  const head = b64.slice(0, 16);
+  if (head.startsWith("iVBORw0KGgo")) return "image/png";
+  if (head.startsWith("/9j/")) return "image/jpeg";
+  if (head.startsWith("R0lGOD")) return "image/gif";
+  if (head.startsWith("UklGR")) return "image/webp";
+  if (head.startsWith("JVBERi0")) return "application/pdf";
+  return fallback;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, req);
+
+  if (!(await callerIsAdmin(req))) {
+    return json({ error: "Admin authentication required." }, 403, req);
+  }
+
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY") || "";
+  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not configured." }, 500, req);
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "Invalid JSON body." }, 400, req);
+  }
+
+  const targetKind = String(body.target_kind || "menu").trim().toLowerCase();
+  const businessName = String(body.business_name || "").trim();
+  const storagePath = String(body.storage_path || "").trim();
+  let mimeType = String(body.mime_type || "image/webp").trim().toLowerCase();
+  let base64Data = String(body.image_base64 || "").replace(/^data:[^;]+;base64,/, "").trim();
+
+  if (!base64Data && storagePath) {
+    if (storagePath.startsWith("/") || storagePath.includes("..") || !/^[a-zA-Z0-9/_.-]+$/.test(storagePath)) {
+      return json({ error: "Invalid storage path." }, 400, req);
+    }
+    const sbUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
+    const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const dl = await fetch(`${sbUrl}/storage/v1/object/authenticated/extraction-inbox/${storagePath}`, {
+      headers: { apikey: svcKey, Authorization: `Bearer ${svcKey}` },
+    });
+    if (!dl.ok) return json({ error: "Could not read file from extraction-inbox." }, 400, req);
+    mimeType = dl.headers.get("content-type") || mimeType;
+    base64Data = bytesToBase64(new Uint8Array(await dl.arrayBuffer()));
+  }
+
+  if (!base64Data) return json({ error: "No image or PDF provided." }, 400, req);
+
+  mimeType = detectMimeFromBase64(base64Data, mimeType);
+  const isPdf = mimeType === "application/pdf";
+  const allowedImg = new Set(["image/webp", "image/jpeg", "image/png", "image/gif"]);
+  if (!isPdf && !allowedImg.has(mimeType)) {
+    return json({ error: "Unsupported file type. Use WebP, JPG, PNG, or PDF." }, 400, req);
+  }
+
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+
+  let instruction = "";
+  if (targetKind === "menu") {
+    instruction = `Read this restaurant menu board, paper menu, or specials sheet${businessName ? ` for "${businessName}"` : ""}.
+Return ONLY valid JSON with this exact shape:
+{
+  "sections": [
+    { "name": "Section Name (e.g. Mains, Starters, Daily Specials)", "items": [ { "name": "Item Name", "price": "$14.99 or null", "description": "Short legible description or null" } ] }
+  ],
+  "warnings": ["List any blurry, cut-off, or unreadable areas"]
+}
+Rules: Transcribe ONLY items, prices, and descriptions actually visible in the image/PDF. Never invent prices or items.`;
+  } else if (targetKind === "business_info") {
+    instruction = `Read this business flyer, card, or storefront sign${businessName ? ` for "${businessName}"` : ""}.
+Return ONLY valid JSON:
+{
+  "description": "1-3 plain sentences describing the business and services shown",
+  "phone": "phone number or null",
+  "website": "URL or null",
+  "address": "street address or null",
+  "warnings": ["any unclear details"]
+}`;
+  } else {
+    instruction = `Today in Ontario is ${today}. Read this ${targetKind} flyer/poster/special${businessName ? ` for "${businessName}"` : ""}.
+Return ONLY valid JSON:
+{
+  "title": "Short clear title (max 90 chars)",
+  "business_name": "Host or business name",
+  "date_label": "Human date/time line shown on flyer",
+  "start_date": "YYYY-MM-DD or null",
+  "end_date": "YYYY-MM-DD or null (leave null for single-day events)",
+  "location": "Venue and street address or null",
+  "price_text": "Price/deal text or null",
+  "summary": "1-3 plain sentences of what is offered (never add meta-commentary like 'no further details')",
+  "category": "${targetKind === "dining" ? "dining" : targetKind === "sale" ? "special_sale" : "community_events"}",
+  "warnings": ["any missing or blurry details"]
+}`;
+  }
+
+  const contentBlock: any = isPdf
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: base64Data } }
+    : { type: "image", source: { type: "base64", media_type: mimeType, data: base64Data } };
+
+  const client = new Anthropic({ apiKey });
+  let msg: any;
+  try {
+    msg = await client.messages.create({
+      model: MODEL,
+      max_tokens: 8192,
+      messages: [{ role: "user", content: [contentBlock, { type: "text", text: instruction }] }],
+    });
+  } catch (err: any) {
+    return json({ error: `AI service error: ${err?.message || String(err)}` }, 502, req);
+  }
+
+  const text = msg.content.filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return json({ error: "Could not parse structured output from AI." }, 500, req);
+
+  try {
+    const parsed = JSON.parse(jsonMatch[0]);
+    return json({ ok: true, target_kind: targetKind, extracted: parsed }, 200, req);
+  } catch {
+    return json({ error: `AI returned incomplete/malformed JSON (stop_reason=${msg.stop_reason || "unknown"}).` }, 500, req);
+  }
+});

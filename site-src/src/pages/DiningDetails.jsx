@@ -27,9 +27,31 @@ export default function DiningDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState(null);
+  const [businessSlug, setBusinessSlug] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const bName = String(restaurant?.business_name || '').trim();
+    const dirId = restaurant?.directory_listing_id || null;
+    setBusinessSlug(null);
+    if (!dirId && bName.length < 2) return undefined;
+    let q = supabase.from('directory_listings').select('slug').eq('status', 'approved');
+    if (dirId) {
+      q = q.eq('id', dirId);
+    } else {
+      const pattern = bName.replace(/[\\%_]/g, '\\$&');
+      q = q.ilike('name', pattern);
+    }
+    q.limit(1)
+      .then(({ data }) => {
+        if (alive && data && data[0] && data[0].slug) setBusinessSlug(data[0].slug);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [restaurant?.business_name, restaurant?.directory_listing_id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -100,6 +122,7 @@ export default function DiningDetails() {
           const parsed = {
             id: data.id,
             slug: data.slug || data.id,
+            directory_listing_id: data.directory_listing_id || null,
             business_name: data.business_name || 'Local Restaurant',
             title: data.title || 'Dining Feature',
             category: data.category || 'dining',
@@ -244,12 +267,24 @@ export default function DiningDetails() {
             <span>Back to Dining Guide</span>
           </Link>
 
-          <nav className="hidden sm:flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
             <Link to="/" className="hover:text-blue-900 shrink-0">Home</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <Link to="/dining" className="hover:text-blue-900 shrink-0">Dining</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="text-slate-800 font-bold min-w-0 max-w-full break-words">{restaurant.business_name}</span>
+            {businessSlug ? (
+              <Link to={`/businesses/${businessSlug}`} className="text-[#00008b] hover:underline font-bold min-w-0 max-w-full break-words">
+                {restaurant.business_name}
+              </Link>
+            ) : (
+              <span className="text-slate-800 font-bold min-w-0 max-w-full break-words">{restaurant.business_name}</span>
+            )}
+            {cleanOfferTitle && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-slate-800 font-bold min-w-0 max-w-[260px] truncate">{cleanOfferTitle}</span>
+              </>
+            )}
           </nav>
         </div>
 
@@ -308,7 +343,11 @@ export default function DiningDetails() {
               Restaurant / Establishment
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-slate-950 tracking-tight leading-tight break-words">
-              {restaurant.business_name}
+              {businessSlug ? (
+                <Link to={`/businesses/${businessSlug}`} className="hover:text-[#00008b] hover:underline">
+                  {restaurant.business_name}
+                </Link>
+              ) : restaurant.business_name}
             </h1>
             <p className="text-lg sm:text-2xl font-bold text-amber-900 mt-1.5">
               {cleanOfferTitle}
@@ -369,6 +408,21 @@ export default function DiningDetails() {
                   if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                 }}
               />
+              {Array.isArray(restaurant.gallery_urls) && restaurant.gallery_urls.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 mt-3 max-w-[500px] mx-auto">
+                  {restaurant.gallery_urls.slice(0, 6).map((src, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
+                      className="aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:border-[#00008b] cursor-pointer"
+                      title="Click to view full size"
+                    >
+                      <img src={src} alt={`${restaurant.business_name} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </aside>
             <div className="lg:col-span-7 lg:order-1 min-w-0">
             {/* Compact 3-Item Logistics Grid */}

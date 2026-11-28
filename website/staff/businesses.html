@@ -20,13 +20,13 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                    <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                 </a>
             </div>
             <nav class="site-header-nav" id="unverified-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -219,9 +219,13 @@
                         <input type="tel" id="edit-biz-phone" class="form-control" maxlength="14" oninput="formatBizPhoneInput(this)" placeholder="(905) 555-0123">
                     </div>
                     <div class="form-group">
-                        <label for="edit-biz-category">Category</label>
+                        <label for="edit-biz-category">Primary Category</label>
                         <select id="edit-biz-category" class="form-control"></select>
                     </div>
+                </div>
+                <div class="form-group" style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <label style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;display:block;">Additional Categories (Manual Admin Override)</label>
+                    <div id="edit-biz-secondary-cats" style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;"></div>
                 </div>
                 <div class="grid-3">
                     <div class="form-group">
@@ -267,12 +271,42 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    <label>Business Gallery (up to 6 photos — store, products, staff)</label>
+                    <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span id="edit-biz-gallery-count" style="font-size:12px;font-weight:700;color:#475569;">0 / 6 photos</span>
+                            <div>
+                                <input type="file" id="edit-biz-gallery-files" accept="image/jpeg,image/png,image/webp" multiple style="display:none;" onchange="handleBizGalleryUpload(event)">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('edit-biz-gallery-files').click()">+ Add Gallery Photos</button>
+                            </div>
+                        </div>
+                        <div id="edit-biz-gallery-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dining / Service Options (optional)</label>
+                    <div style="display:flex;gap:14px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Dine-In"> Dine-In</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Take-Out"> Take-Out</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Delivery"> Delivery</label>
+                    </div>
+                </div>
+                <div class="form-group">
                     <label for="edit-biz-notes">Public Description / About (shown on <code>/businesses/...</code> page)</label>
                     <textarea id="edit-biz-notes" class="form-control" rows="2" placeholder="Optional public description shown on this business's directory page..."></textarea>
                 </div>
                 <div class="form-group" id="admin-notes-group" style="padding:12px;border-radius:10px;background:#fefce8;border:1px solid #fde047;">
-                    <label for="edit-biz-admin-notes" style="color:#854d0e;font-weight:800;">&#128274; Private Admin Notes (Admins Only &mdash; Never Exposed to Claimed Businesses or Visitors)</label>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                        <label for="edit-biz-admin-notes" style="color:#854d0e;font-weight:800;margin:0;">&#128274; Private Admin Notes (Admins Only &mdash; Never Exposed to Claimed Businesses or Visitors)</label>
+                        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#854d0e;cursor:pointer;margin:0;">
+                            <input type="checkbox" id="edit-biz-admin-notes-locked" onchange="toggleBizAdminNotesLock()"> Lock existing notes
+                        </label>
+                    </div>
                     <textarea id="edit-biz-admin-notes" class="form-control" rows="3" placeholder="Internal admin notes (outreach history, verification details, billing/claim notes)..."></textarea>
+                    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="text" id="edit-biz-admin-note-new" class="form-control" style="flex:1;min-width:180px;font-size:12px;padding:6px 10px;" placeholder="Add a new dated note (auto-stamped with today's date)...">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="appendDatedBizAdminNote()">+ Add Dated Note</button>
+                    </div>
                     <small id="admin-notes-hint" style="display:block;margin-top:4px;color:#854d0e;font-size:11px;">Stored in a separate admin-only table protected by row-level security.</small>
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
@@ -349,7 +383,7 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -556,36 +590,56 @@
             renderBusinesses();
         };
 
-        function populateCategoryDatalist(businesses) {
+        const CANONICAL_BIZ_CATEGORIES = [
+            "Arts & Culture", "Bakery & Cafe", "Community Organization",
+            "Dining & Restaurant", "Fitness & Recreation", "Health & Wellness",
+            "Home & Garden Services", "Library & Learning",
+            "Local Business", "Local Business Event & Networking",
+            "Municipal Government", "Professional Services",
+            "Recreation & Parks", "Retail & Shopping",
+            "Tourism & Accommodation"
+        ];
+
+        function normalizeBizCategory(cat) {
+            const raw = String(cat || "").trim();
+            const low = raw.toLowerCase();
+            if (!raw) return "";
+            if (low === "dining") return "Dining & Restaurant";
+            if (low === "healthcare & wellness") return "Health & Wellness";
+            if (low === "retail & shopping area") return "Retail & Shopping";
+            if (low === "eventbrite_meetup") return "Local Business Event & Networking";
+            return raw;
+        }
+
+        function populateCategoryDatalist() {
             const sel = document.getElementById("edit-biz-category");
+            const secBox = document.getElementById("edit-biz-secondary-cats");
             if (!sel) return;
-            const current = sel.value;
-            const defaults = [
-                "Arts & Culture", "Bakery & Cafe", "Community Organization",
-                "Dining & Restaurant", "Fitness & Recreation", "Health & Wellness",
-                "Healthcare & Wellness", "Home & Garden Services", "Library & Learning",
-                "Local Business", "Municipal Government", "Professional Services",
-                "Recreation & Parks", "Retail & Shopping", "Retail & Shopping Area",
-                "Tourism & Accommodation"
-            ];
-            const set = new Set(defaults);
-            (businesses || []).forEach(b => {
-                const c = String(b.category || "").trim();
-                if (c) set.add(c);
-            });
-            const opts = Array.from(set).sort((a, b) => a.localeCompare(b))
-                .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+            const current = normalizeBizCategory(sel.value);
+            const opts = CANONICAL_BIZ_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
             sel.innerHTML = `<option value="">-- Select Category --</option>` + opts;
             if (current) sel.value = current;
+            if (secBox) {
+                secBox.innerHTML = CANONICAL_BIZ_CATEGORIES.map(c =>
+                    `<label style="display:inline-flex;align-items:center;gap:4px;font-weight:600;cursor:pointer;margin:0;"><input type="checkbox" class="biz-sec-cat-chk" value="${escapeHtml(c)}"> ${escapeHtml(c)}</label>`
+                ).join("");
+            }
         }
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
-            const { data, error } = await sbClient
+            let { data, error } = await sbClient
                 .from("directory_listings")
-                .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, status, listing_type, source, notes, created_at, updated_at")
+                .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, created_at, updated_at")
                 .order("name", { ascending: true })
                 .limit(2000);
+            if (error && /gallery_urls/.test(error.message || "")) {
+                ({ data, error } = await sbClient
+                    .from("directory_listings")
+                    .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, status, listing_type, source, notes, menu_items, created_at, updated_at")
+                    .order("name", { ascending: true })
+                    .limit(2000));
+            }
             if (error) {
                 showAlert("Failed to load directory listings: " + escapeHtml(error.message), "danger");
                 return;
@@ -880,6 +934,8 @@
             const fileEl = document.getElementById("edit-biz-image-file");
             if (fileEl) fileEl.value = "";
             syncBizPhotoPreview();
+            currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
+            renderBizGallery();
         };
 
         window.handleBizPhotoUpload = function (e) {
@@ -911,10 +967,59 @@
                     if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.85);
                     document.getElementById("edit-biz-image-url").value = dataUrl;
                     syncBizPhotoPreview();
+            currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
+            renderBizGallery();
                 };
                 img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
+        };
+
+        let currentBizGallery = [];
+        window.renderBizGallery = function () {
+            const grid = document.getElementById("edit-biz-gallery-grid");
+            const cnt = document.getElementById("edit-biz-gallery-count");
+            if (cnt) cnt.textContent = `${currentBizGallery.length} / 6 photos`;
+            if (!grid) return;
+            grid.innerHTML = currentBizGallery.map((src, i) => `
+                <div style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;">
+                    <img src="${escapeHtml(src)}" alt="Gallery ${i + 1}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="removeBizGalleryItem(${i})" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:999px;border:0;background:rgba(0,0,0,0.75);color:#fff;font-size:12px;cursor:pointer;line-height:1;">&times;</button>
+                </div>
+            `).join("");
+        };
+        window.removeBizGalleryItem = function (idx) {
+            currentBizGallery = currentBizGallery.filter((_, i) => i !== idx);
+            renderBizGallery();
+        };
+        window.handleBizGalleryUpload = function (e) {
+            const files = Array.from(e.target.files || []);
+            const remaining = Math.max(0, 6 - currentBizGallery.length);
+            if (!remaining) { showAlert("Maximum 6 gallery photos allowed.", "warning"); e.target.value = ""; return; }
+            files.slice(0, remaining).forEach((file) => {
+                if (!file.type.startsWith("image/") || file.size > 15 * 1024 * 1024) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const TARGET_WIDTH = 600;
+                        let w = img.width, h = img.height;
+                        if (w > TARGET_WIDTH) { h = Math.round(h * (TARGET_WIDTH / w)); w = TARGET_WIDTH; }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                        let dataUrl = canvas.toDataURL("image/webp", 0.82);
+                        if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+                        if (currentBizGallery.length < 6) {
+                            currentBizGallery.push(dataUrl);
+                            renderBizGallery();
+                        }
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = "";
         };
 
         window.openBusinessModal = function (id) {
@@ -932,7 +1037,7 @@
             document.getElementById("edit-biz-link").value = b ? (b.link || "") : "";
             document.getElementById("edit-biz-phone").value = b ? formatBizPhoneValue(b.phone || "") : "";
             const catSel = document.getElementById("edit-biz-category");
-            const catVal = b ? String(b.category || "").trim() : "";
+            const catVal = b ? normalizeBizCategory(b.category) : "";
             if (catVal && !Array.from(catSel.options).some(o => o.value === catVal)) {
                 const opt = document.createElement("option");
                 opt.value = catVal;
@@ -940,6 +1045,10 @@
                 catSel.appendChild(opt);
             }
             catSel.value = catVal;
+            const secList = Array.isArray(b?.secondary_categories) ? b.secondary_categories : [];
+            document.querySelectorAll(".biz-sec-cat-chk").forEach(chk => {
+                chk.checked = secList.includes(chk.value);
+            });
             const ltSel = document.getElementById("edit-biz-listing-type");
             const ltVal = b && b.listing_type ? b.listing_type : "business";
             if (!Array.from(ltSel.options).some(o => o.value === ltVal)) {
@@ -961,25 +1070,63 @@
             const bizFileEl = document.getElementById("edit-biz-image-file");
             if (bizFileEl) bizFileEl.value = "";
             syncBizPhotoPreview();
+            currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
+            renderBizGallery();
+            const svcOpts = Array.isArray(b?.menu_items?.service_options) ? b.menu_items.service_options : [];
+            document.querySelectorAll(".edit-biz-svc-opt").forEach((el) => { el.checked = svcOpts.includes(el.value); });
             document.getElementById("edit-biz-notes").value = b ? (b.notes || "") : "";
 
             const adminGroup = document.getElementById("admin-notes-group");
             const adminArea = document.getElementById("edit-biz-admin-notes");
+            const adminLockChk = document.getElementById("edit-biz-admin-notes-locked");
+            const adminNewInput = document.getElementById("edit-biz-admin-note-new");
             const adminHint = document.getElementById("admin-notes-hint");
+            if (adminNewInput) adminNewInput.value = "";
             if (!currentUserIsAdmin) {
                 adminGroup.style.display = "none";
                 adminArea.value = "";
+                if (adminLockChk) adminLockChk.checked = false;
             } else {
                 adminGroup.style.display = "block";
                 adminArea.disabled = !adminNotesTableReady;
                 adminArea.value = (b && adminNotesByBizId[b.id]) ? adminNotesByBizId[b.id] : "";
+                const isLocked = Boolean(b && window.adminNotesLockedByBizId && window.adminNotesLockedByBizId[b.id]);
+                if (adminLockChk) adminLockChk.checked = isLocked;
+                adminArea.readOnly = isLocked;
+                adminArea.style.background = isLocked ? "#fef9c3" : "";
                 adminHint.textContent = adminNotesTableReady
-                    ? "Stored in a separate admin-only table protected by row-level security."
+                    ? (isLocked ? "Locked: existing notes cannot be deleted/edited. Use '+ Add Dated Note' to append new dated entries." : "Stored in a separate admin-only table protected by row-level security. New notes are automatically date-stamped.")
                     : "Run migration 20261231_directory_admin_notes.sql in Supabase SQL Editor to enable private admin notes.";
             }
 
             updateLinkWarning();
             document.getElementById("modal-edit-biz").classList.add("active");
+        };
+
+        window.toggleBizAdminNotesLock = function () {
+            const area = document.getElementById("edit-biz-admin-notes");
+            const chk = document.getElementById("edit-biz-admin-notes-locked");
+            const hint = document.getElementById("admin-notes-hint");
+            if (!area || !chk) return;
+            area.readOnly = chk.checked;
+            area.style.background = chk.checked ? "#fef9c3" : "";
+            if (hint) {
+                hint.textContent = chk.checked
+                    ? "Locked: existing notes cannot be deleted/edited. Use '+ Add Dated Note' to append new dated entries."
+                    : "Stored in a separate admin-only table protected by row-level security. New notes are automatically date-stamped.";
+            }
+        };
+
+        window.appendDatedBizAdminNote = function () {
+            const area = document.getElementById("edit-biz-admin-notes");
+            const inp = document.getElementById("edit-biz-admin-note-new");
+            if (!area || !inp) return;
+            const txt = inp.value.trim();
+            if (!txt) return;
+            const stamp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+            const line = `[${stamp}] ${txt}`;
+            area.value = area.value.trim() ? `${area.value.trim()}\n${line}` : line;
+            inp.value = "";
         };
 
         window.closeBusinessModal = function () {
@@ -1201,18 +1348,36 @@
             const community = document.getElementById("edit-biz-community").value;
             const link = document.getElementById("edit-biz-link").value.trim();
             const phone = document.getElementById("edit-biz-phone").value.trim();
-            const category = document.getElementById("edit-biz-category").value.trim();
+            const category = normalizeBizCategory(document.getElementById("edit-biz-category").value.trim());
+            const secondary_categories = Array.from(document.querySelectorAll(".biz-sec-cat-chk:checked"))
+                .map(c => c.value)
+                .filter(c => c && c !== category);
             const listing_type = document.getElementById("edit-biz-listing-type").value || "business";
             const source = document.getElementById("edit-biz-source").value || "curated";
             const status = document.getElementById("edit-biz-status").value;
             const image_url = (document.getElementById("edit-biz-image-url").value || "").trim();
             const notes = document.getElementById("edit-biz-notes").value.trim();
-            const adminNotes = document.getElementById("edit-biz-admin-notes").value.trim();
+            const newNoteEl = document.getElementById("edit-biz-admin-note-new");
+            if (newNoteEl && newNoteEl.value.trim()) {
+                window.appendDatedBizAdminNote();
+            }
+            let adminNotes = document.getElementById("edit-biz-admin-notes").value.trim();
+            const adminLocked = Boolean(document.getElementById("edit-biz-admin-notes-locked")?.checked);
+            if (adminNotes && !/^\[\d{4}-\d{2}-\d{2}\]/.test(adminNotes)) {
+                const stamp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+                adminNotes = `[${stamp}] ${adminNotes}`;
+            }
 
             if (isInternalWgLink(link)) {
                 showAlert("Cannot save a welcomeeg.ca URL as a business's external website. Clear it or enter the business's own website.", "danger");
                 return;
             }
+
+            const selectedSvc = Array.from(document.querySelectorAll(".edit-biz-svc-opt:checked")).map((el) => el.value);
+            const existingBiz = id ? allBusinesses.find(x => x.id === id) : null;
+            const mergedMenu = { ...(existingBiz?.menu_items && typeof existingBiz.menu_items === "object" ? existingBiz.menu_items : {}) };
+            if (selectedSvc.length) mergedMenu.service_options = selectedSvc;
+            else delete mergedMenu.service_options;
 
             const payload = {
                 name,
@@ -1221,11 +1386,14 @@
                 link: link || null,
                 phone: phone || null,
                 category: category || null,
+                secondary_categories,
                 listing_type,
                 source,
                 status,
                 image_url: image_url || null,
-                notes: notes || null
+                gallery_urls: currentBizGallery.slice(0, 6),
+                notes: notes || null,
+                menu_items: Object.keys(mergedMenu).length ? mergedMenu : null
             };
             if (!id) payload.slug = slug;
 
@@ -1235,26 +1403,42 @@
             try {
                 let savedId = id;
                 if (id) {
-                    const res = await sbClient.from("directory_listings").update(payload).eq("id", id);
+                    let res = await sbClient.from("directory_listings").update(payload).eq("id", id);
+                    if (res.error && /secondary_categories/.test(res.error.message || "")) {
+                        delete payload.secondary_categories;
+                        res = await sbClient.from("directory_listings").update(payload).eq("id", id);
+                    }
                     if (res.error) throw res.error;
                 } else {
-                    const res = await sbClient.from("directory_listings").insert([payload]).select("id").single();
+                    let res = await sbClient.from("directory_listings").insert([payload]).select("id").single();
+                    if (res.error && /secondary_categories/.test(res.error.message || "")) {
+                        delete payload.secondary_categories;
+                        res = await sbClient.from("directory_listings").insert([payload]).select("id").single();
+                    }
                     if (res.error) throw res.error;
                     savedId = res.data && res.data.id;
                 }
 
                 if (savedId && currentUserIsAdmin && adminNotesTableReady) {
                     if (adminNotes) {
-                        const { error: noteErr } = await sbClient
+                        const notePayload = {
+                            business_id: savedId,
+                            notes: adminNotes,
+                            is_locked: adminLocked,
+                            updated_at: new Date().toISOString(),
+                            updated_by: currentUserId
+                        };
+                        let { error: noteErr } = await sbClient
                             .from("directory_listing_admin_notes")
-                            .upsert({
-                                business_id: savedId,
-                                notes: adminNotes,
-                                updated_at: new Date().toISOString(),
-                                updated_by: currentUserId
-                            }, { onConflict: "business_id" });
+                            .upsert(notePayload, { onConflict: "business_id" });
+                        if (noteErr && /is_locked/.test(noteErr.message || "")) {
+                            delete notePayload.is_locked;
+                            ({ error: noteErr } = await sbClient
+                                .from("directory_listing_admin_notes")
+                                .upsert(notePayload, { onConflict: "business_id" }));
+                        }
                         if (noteErr) throw noteErr;
-                    } else if (adminNotesByBizId[savedId]) {
+                    } else if (adminNotesByBizId[savedId] && !adminLocked) {
                         const { error: delErr } = await sbClient
                             .from("directory_listing_admin_notes")
                             .delete()

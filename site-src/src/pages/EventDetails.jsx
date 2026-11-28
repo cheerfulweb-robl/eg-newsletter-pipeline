@@ -235,6 +235,19 @@ export default function EventDetails() {
 
         const { data } = await query.eq('status', 'approved').maybeSingle();
 
+        if (!data && !isUuid && isMounted) {
+          const { data: redir } = await supabase
+            .from('listing_redirects')
+            .select('target_slug, target_kind')
+            .eq('old_slug', slug)
+            .maybeSingle();
+          if (redir?.target_slug && isMounted) {
+            const base = redir.target_kind === 'dining' ? '/dining' : redir.target_kind === 'sales' ? '/sales' : '/events';
+            navigate(`${base}/${redir.target_slug}`, { replace: true });
+            return;
+          }
+        }
+
 
 
 
@@ -1074,64 +1087,6 @@ export default function EventDetails() {
 
           <div className="flex items-center gap-2">
 
-
-
-            <button
-
-
-
-              type="button"
-
-
-
-              onClick={handleSaveToggle}
-
-
-
-              className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 ${
-
-
-
-                saved
-
-
-
-                  ? 'bg-amber-100 border-amber-300 text-amber-950 font-black'
-
-
-
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
-
-
-
-              }`}
-
-
-
-              title={saved ? 'Saved in Your Bookmarks' : 'Save Event for Later'}
-
-
-
-            >
-
-
-
-              <Bookmark className="w-4 h-4 fill-current" />
-
-
-
-              <span className="hidden sm:inline">{saved ? 'Saved' : 'Save'}</span>
-
-
-
-            </button>
-
-
-
-
-
-
-
             <button
 
 
@@ -1256,6 +1211,21 @@ export default function EventDetails() {
                     if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                   }}
                 />
+                {Array.isArray(event.gallery_urls) && event.gallery_urls.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 mt-3 max-w-[500px] mx-auto">
+                    {event.gallery_urls.slice(0, 6).map((src, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
+                        className="aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] cursor-pointer"
+                        title="Click to view full size"
+                      >
+                        <img src={src} alt={`${event.title || 'Listing'} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </aside>
             );
           })()}

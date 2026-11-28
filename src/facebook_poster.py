@@ -106,6 +106,18 @@ def _is_out_of_area(row: Dict[str, Any]) -> bool:
     return "out of area" in loc
 
 
+_BLOCKED_NEWS_CATS = {
+    "news", "local_news", "municipal_news", "press_release",
+    "community_update", "article", "press", "past_events",
+}
+
+
+def _is_news_row(row: Dict[str, Any]) -> bool:
+    """NEWS category is strictly forbidden in the Facebook autoposter."""
+    cat = (row.get("category") or "").strip().lower()
+    return cat in _BLOCKED_NEWS_CATS or "news" in cat
+
+
 def _truncate(text: str, limit: int = 180) -> str:
     clean = " ".join((text or "").split())
     if len(clean) <= limit:
@@ -216,6 +228,8 @@ def select_event_candidate(
     for row in rows:
         if (row.get("status") or "").lower() != "approved":
             continue
+        if _is_news_row(row):
+            continue
         if is_expired(row, tomorrow):
             continue
         group = category_group(row)
@@ -292,9 +306,11 @@ def select_midday_candidate(
     pool: List[Tuple[datetime, PostCandidate]] = []
     never_posted = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
-    # 1. Dining & Sales from vendor_events (never expired)
+    # 1. Dining & Sales from vendor_events (never expired, never news)
     for row in vendor_rows:
         if (row.get("status") or "").lower() != "approved":
+            continue
+        if _is_news_row(row):
             continue
         if is_expired(row, today):
             continue

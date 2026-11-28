@@ -1,0 +1,737 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snap &amp; Read Menu / Flyer — Welcome EG</title>
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=70.4">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/shared/config.js?v=70.4"></script>
+    <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+        @supports (overflow: clip) { html, body { overflow-x: clip; } }
+        p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Welcome EG Staff Portal — Snap &amp; Read Menu / Flyer.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/"><img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome EG" class="site-header-logo"></a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/"><img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome EG" style="height: 32px; width: auto;"></a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none; padding: 6px 14px; border-radius: 9999px; background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 800; border: 1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-size: 12px; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container" style="max-width: 760px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+                <div>
+                    <h1 style="margin:0; font-size:24px; color:#00008b;">&#128248; Snap &amp; Read Menu / Flyer</h1>
+                    <p style="margin:4px 0 0 0; font-size:14px; color:#475569;">Take a photo of a menu board or flyer (compressed to &lt;150 KB WebP), preview it, then tap <strong>Read with AI</strong>.</p>
+                </div>
+                <a href="/staff/admin-approvals.html" class="btn btn-secondary btn-sm">&larr; Approvals Queue</a>
+            </div>
+
+            <details class="wg-admin-guide">
+                <summary><span>&#128214; Beginner&rsquo;s Guide: How to Use Snap &amp; Read</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>Snap or Upload a Menu / Flyer:</strong> Tap <strong>Snap / Upload Photo or PDF</strong> to take a photo (iPhone/Android/iPad) or pick an image/PDF. Photos are compressed to &lt;150 KB automatically. You can also tap <strong>Refresh Email Inbox</strong> to load menus or flyers emailed to <code>submission@welcomeeg.ca</code>.</li>
+                    <li><strong>Choose Target Business &amp; Output Type:</strong> Type the <strong>Target Business</strong> name (required for <em>Business Page: Menu &amp; Price List</em> and <em>About / Info Update</em>; optional for Events, Dining Specials, or Sales), then pick what AI should create.</li>
+                    <li><strong>Preview &amp; Read with AI:</strong> Check that the text and prices in the preview are sharp and readable, then tap <strong>Read with AI</strong>. Nothing is published yet—you will get an editable draft first.</li>
+                    <li><strong>Review, Edit &amp; Save / Publish:</strong> Verify the extracted items, prices, and dates. For multi-page menus, keep <strong>Add section(s) to existing menu</strong> selected (or choose <strong>Replace entire menu</strong>), check any <strong>Dine-In / Take-Out / Delivery</strong> tags, and tap <strong>Save Menu to Business Page</strong> or <strong>Publish Listing Now</strong>.</li>
+                </ol>
+            </details>
+
+            <div class="card" style="border-left: 4px solid #0284c7;">
+                <div style="display: grid; gap: 12px; grid-template-columns: 1fr;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <input type="file" id="media-extract-file" accept="image/jpeg,image/png,image/webp,image/*,application/pdf,.pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none;">
+                        <label for="media-extract-file" class="btn btn-primary" style="min-height: 44px; font-size: 15px; background: #0284c7; border-color: #0369a1; flex: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin: 0;">&#128247; Snap / Upload Photo or PDF</label>
+                        <button type="button" class="btn btn-secondary" style="min-height: 44px; font-size: 14px;" onclick="window.wgLoadMediaInbox && window.wgLoadMediaInbox()">&#128229; Refresh Email Inbox</button>
+                    </div>
+                    <div style="font-size: 13px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px;">
+                        &#128231; Email menus or flyers directly to: <a href="mailto:submission@welcomeeg.ca" style="font-weight: 800; color: #0369a1;">submission@welcomeeg.ca</a>
+                    </div>
+                    <div id="media-inbox-list" style="display: grid; gap: 10px;"></div>
+                    <div id="media-preview-card" style="display: none; border: 1px solid #bae6fd; background: #f0f9ff; border-radius: 12px; padding: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <strong style="color: #0369a1; font-size: 15px;">1. Verify Photo Before AI Reads It</strong>
+                            <span id="media-size-badge" style="font-size: 12px; font-weight: 800; color: #0369a1;"></span>
+                        </div>
+                        <img id="media-preview-img" src="" alt="Preview" style="max-width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; display: block; margin-bottom: 12px;">
+                        <a id="media-preview-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: none; min-height: 44px; align-items: center; justify-content: center; margin-bottom: 12px; text-decoration: none;">&#128196; Open Attached PDF to Preview</a>
+                        <div style="display: grid; gap: 10px;">
+                            <div style="position: relative;">
+                                <label style="font-size: 13px; font-weight: 800; display: block;">Target Business (optional for events/sales, required for Business Menu)
+                                    <input type="text" id="media-biz-name" autocomplete="off" class="form-control" style="font-size: 16px; min-height: 44px;" placeholder="Start typing business name...">
+                                </label>
+                                <div id="media-biz-dropdown" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 40; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); margin-top: 4px;"></div>
+                            </div>
+                            <label style="font-size: 13px; font-weight: 800;">What should AI create?
+                                <select id="media-target-kind" class="form-control" style="font-size: 16px; min-height: 44px;">
+                                    <option value="menu">Business Page: Menu &amp; Price List</option>
+                                    <option value="dining">Dining Special Listing</option>
+                                    <option value="event">Community / Business Event</option>
+                                    <option value="sale">Local Store Sale / Deal</option>
+                                    <option value="business_info">Business Page: About / Info Update</option>
+                                </select>
+                            </label>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" id="media-run-ai-btn" class="btn btn-primary" style="min-height: 44px; font-size: 15px; background: #047857; border-color: #065f46; flex: 1;">&#128269; Read with AI</button>
+                                <button type="button" id="media-clear-btn" class="btn btn-secondary" style="min-height: 44px; font-size: 14px;">Discard</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="media-extract-status" role="status" aria-live="polite" style="font-size: 14px; font-weight: 700;"></div>
+                    <div id="media-extract-result" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="footer-grid">
+                <!-- Column 1: Welcome EG -->
+                <div class="footer-col">
+                    <a href="/">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome EG" class="footer-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
+                    </a>
+                    <p class="footer-desc">
+                        Connecting community, newcomers, and local businesses across Georgina in Keswick, Sutton, Jackson's Point, Pefferlaw, Ontario.
+                    </p>
+                    <div class="footer-briefing-box">
+                        <span class="footer-briefing-title">Weekly Community Briefing</span>
+                        <p class="footer-briefing-desc">Both Monday (Mon–Fri) &amp; Thursday (this coming &amp; next weekend, Fri–Sun) editions.</p>
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <a href="/weather" class="footer-weather-btn">
+                            <span>☀️ Lake Simcoe Waterfront</span>
+                            <span>•</span>
+                            <span style="color: #fbbf24;">7-Day Forecast &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Column 2: Community & Calendars -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>📅 Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">📰 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">📬 Weekly Briefing &rarr;</a></li>
+                            <li><a href="/newsletter">📰 Past Newsletter Archive</a></li>
+                        </ul>
+                    </details>
+                </div>
+
+                <!-- Column 3: Submissions -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🏪 Submissions</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">🏪 My Submissions &rarr;</a></li>
+                            <li><a href="/submit-event">📅 Submit an Event</a></li>
+                            <li><a href="/submission?tab=dining">🍽️ Submit a Dining Special</a></li>
+                            <li><a href="/submission?tab=sales">🏷️ Submit a Sale</a></li>
+                            <li><a href="/hamper/">🎁 Welcome Hamper for New Residents</a></li>
+                            <li><a href="/directory">🏢 Business Directory</a></li>
+                        </ul>
+                    </details>
+                </div>
+
+                <!-- Column 4: Portals & Administration -->
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🔐 Accounts &amp; Legal</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/login" style="color: #60a5fa; font-weight: 800;">🔐 All Accounts Sign In &rarr;</a></li>
+                            <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/knowledge-base">❓ Help Center &amp; FAQ</a></li>
+                            <li><a href="/terms">📜 Terms of Service</a></li>
+                            <li><a href="/privacy">🔒 Privacy Policy</a></li>
+                            <li><a href="/corrections">⚖️ Statement of Corrections</a></li>
+                            <li><a href="/press">📢 Pressroom &amp; Citations</a></li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright Row -->
+            <div class="footer-bottom-row">
+                <div>&copy; 2026 Welcome EG. Verified community events, independent dining, store deals, and resident digital perks. We are not responsible for errors or omissions.</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <a href="/terms">Terms of Service</a>
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/corrections">Corrections</a>
+                    <a href="/directory">A—Z Directory</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        const $ = (id) => document.getElementById(id);
+        const escapeHtml = (v) => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+        let currentMedia = null;
+        let adminEmail = "";
+
+        function setStatus(msg, ok = true) {
+            const el = $("media-extract-status");
+            if (!el) return;
+            el.style.color = ok ? "#065f46" : "#b91c1c";
+            el.textContent = msg;
+        }
+
+        async function compressToWebP150(file) {
+            if (file.type === "application/pdf") {
+                const buf = await file.arrayBuffer();
+                const bytes = new Uint8Array(buf);
+                let bin = "";
+                for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                return { base64: btoa(bin), mime: "application/pdf", bytes: file.size, previewUrl: "" };
+            }
+            const bitmap = await createImageBitmap(file);
+            let scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            const qualities = [0.84, 0.72, 0.6, 0.48, 0.36];
+            let blob = null;
+            let targetMime = "image/webp";
+            for (let pass = 0; pass < 3; pass++) {
+                const w = Math.max(1, Math.round(bitmap.width * scale));
+                const h = Math.max(1, Math.round(bitmap.height * scale));
+                canvas.width = w; canvas.height = h;
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(bitmap, 0, 0, w, h);
+                for (const q of qualities) {
+                    blob = await new Promise((r) => canvas.toBlob(r, targetMime, q));
+                    if (blob && targetMime === "image/webp" && blob.type && blob.type !== "image/webp") {
+                        // Safari/iOS WebKit falls back to image/png for image/webp; use image/jpeg so it stays <150 KB
+                        targetMime = "image/jpeg";
+                        blob = await new Promise((r) => canvas.toBlob(r, targetMime, q));
+                    }
+                    if (blob && blob.size <= 150 * 1024) break;
+                }
+                if (blob && blob.size <= 150 * 1024) break;
+                scale *= 0.75;
+            }
+            const actualMime = (blob && blob.type) ? blob.type : targetMime;
+            const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+            return { base64: String(dataUrl).split(",")[1] || "", mime: actualMime, bytes: blob.size, previewUrl: String(dataUrl) };
+        }
+
+        $("media-extract-file")?.addEventListener("change", async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setStatus("Compressing photo to WebP (<150 KB)...", true);
+            try {
+                const res = await compressToWebP150(file);
+                currentMedia = { base64: res.base64, mime: res.mime, storagePath: "", inboxId: "", previewUrl: res.previewUrl };
+                $("media-preview-img").style.display = res.previewUrl ? "block" : "none";
+                if (res.previewUrl) $("media-preview-img").src = res.previewUrl;
+                const fmtLabel = res.mime === "application/pdf" ? "PDF" : res.mime === "image/webp" ? "WebP" : res.mime === "image/jpeg" ? "JPEG" : "PNG";
+                $("media-size-badge").textContent = `${Math.round(res.bytes / 1024)} KB ${fmtLabel}`;
+                $("media-preview-card").style.display = "block";
+                $("media-extract-result").style.display = "none";
+                setStatus("Ready to preview. Tap 'Read with AI' when ready.", true);
+            } catch (err) {
+                setStatus("Could not process file: " + (err?.message || err), false);
+            }
+        });
+
+        $("media-clear-btn")?.addEventListener("click", () => {
+            currentMedia = null;
+            $("media-preview-card").style.display = "none";
+            $("media-extract-result").style.display = "none";
+            if ($("media-extract-file")) $("media-extract-file").value = "";
+            setStatus("");
+        });
+
+        window.wgLoadMediaInbox = async function () {
+            const c = window.GeorginaStore && window.GeorginaStore.getClient();
+            const box = $("media-inbox-list");
+            if (!c || !box) return;
+            const { data, error } = await c.from("extraction_inbox").select("*").eq("status", "pending_preview").order("created_at", { ascending: false }).limit(20);
+            if (error) { setStatus("Inbox not ready (run migration 20270115).", false); return; }
+            if (!data || !data.length) { box.innerHTML = '<p style="font-size:13px;color:var(--muted);margin:0;">No pending emailed menus or flyers.</p>'; return; }
+            box.innerHTML = data.map((row) => `
+                <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:13px;font-weight:800;">${escapeHtml(row.subject || "Emailed Flyer / Menu")}</div>
+                        <div style="font-size:12px;color:var(--muted);">From: ${escapeHtml(row.sender_email || "upload")}</div>
+                        ${row.admin_notes ? `<div style="font-size:12px;color:#334155;margin-top:4px;">${escapeHtml(row.admin_notes)}</div>` : ""}
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;" onclick="window.wgOpenInboxMedia('${row.id}','${escapeHtml(row.storage_path)}','${escapeHtml(row.mime_type)}','${escapeHtml(row.target_kind || "menu")}','${escapeHtml(row.business_name || "")}')">Preview</button>
+                        <button type="button" class="btn btn-danger btn-sm" style="min-height:44px;" onclick="window.wgRejectInboxMedia('${row.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join("");
+        };
+
+        window.wgOpenInboxMedia = async function (id, path, mime, targetKind, bizName) {
+            const c = window.GeorginaStore && window.GeorginaStore.getClient();
+            if (!c) return;
+            const { data } = await c.storage.from("extraction-inbox").createSignedUrl(path, 600);
+            currentMedia = { base64: "", mime, storagePath: path, inboxId: id, previewUrl: data?.signedUrl || "" };
+            const isPdf = mime === "application/pdf";
+            $("media-preview-img").style.display = currentMedia.previewUrl && !isPdf ? "block" : "none";
+            if (currentMedia.previewUrl && !isPdf) $("media-preview-img").src = currentMedia.previewUrl;
+            const pdfLink = $("media-preview-pdf-link");
+            if (pdfLink) {
+                pdfLink.style.display = currentMedia.previewUrl && isPdf ? "inline-flex" : "none";
+                if (currentMedia.previewUrl && isPdf) pdfLink.href = currentMedia.previewUrl;
+            }
+            if (targetKind && $("media-target-kind")) $("media-target-kind").value = targetKind;
+            if (bizName && $("media-biz-name")) $("media-biz-name").value = bizName;
+            $("media-size-badge").textContent = isPdf ? "PDF Attachment" : "Emailed Image";
+            $("media-preview-card").style.display = "block";
+            $("media-extract-result").style.display = "none";
+            setStatus("Preview loaded. Confirm Target Business & type, then tap 'Read with AI'.", true);
+        };
+
+        window.wgRejectInboxMedia = async function (id) {
+            const c = window.GeorginaStore && window.GeorginaStore.getClient();
+            if (!c) return;
+            await c.from("extraction_inbox").update({ status: "rejected" }).eq("id", id);
+            window.wgLoadMediaInbox();
+        };
+
+        async function getFreshAccessToken(c) {
+            let { data } = await c.auth.getSession();
+            let session = data?.session || null;
+            const nowSec = Math.floor(Date.now() / 1000);
+            if (!session?.access_token || (session.expires_at && session.expires_at - nowSec < 60)) {
+                const refreshed = await c.auth.refreshSession();
+                if (refreshed?.data?.session?.access_token) session = refreshed.data.session;
+            }
+            return session?.access_token || "";
+        }
+
+        $("media-run-ai-btn")?.addEventListener("click", async () => {
+            if (!currentMedia) return;
+            const c = window.GeorginaStore && window.GeorginaStore.getClient();
+            if (!c) return;
+            const targetKind = $("media-target-kind").value;
+            const bizName = $("media-biz-name").value.trim();
+            const btn = $("media-run-ai-btn");
+            btn.disabled = true;
+            setStatus("Reading image with AI...", true);
+            try {
+                const token = await getFreshAccessToken(c);
+                if (!token) {
+                    setStatus("Session expired. Redirecting to login...", false);
+                    window.location.replace("/staff/login.html?redirect=" + encodeURIComponent(window.location.pathname));
+                    return;
+                }
+                const { data, error } = await c.functions.invoke("admin-extract-media", {
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: {
+                        target_kind: targetKind,
+                        business_name: bizName,
+                        image_base64: currentMedia.base64 || undefined,
+                        storage_path: currentMedia.storagePath || undefined,
+                        mime_type: currentMedia.mime,
+                    },
+                });
+                if (error || !data?.ok) {
+                    let msg = data?.error || error?.message || "Extraction failed";
+                    try { const j = await error?.context?.json?.(); if (j?.error) msg = j.error; } catch (_) {}
+                    throw new Error(msg);
+                }
+                renderMediaResult(targetKind, bizName, data.extracted);
+                setStatus("Extracted! Review below and tap Save / Publish.", true);
+            } catch (err) {
+                setStatus("AI read failed: " + (err?.message || err), false);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        const slugify = (s) => String(s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+        function resetSnapPage() {
+            currentMedia = null;
+            $("media-preview-card").style.display = "none";
+            $("media-extract-result").style.display = "none";
+            $("media-extract-result").innerHTML = "";
+            if ($("media-extract-file")) $("media-extract-file").value = "";
+            if ($("media-biz-name")) $("media-biz-name").value = "";
+            setStatus("");
+            window.wgLoadMediaInbox && window.wgLoadMediaInbox();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function showPostSaveActions(target, msg) {
+            setStatus(msg, true);
+            const box = $("media-extract-result");
+            const existing = $("media-post-save-actions");
+            if (existing) existing.remove();
+            const targetUrl = target && target.url
+                ? target.url
+                : (target ? `/businesses/${encodeURIComponent(target.slug || target.id)}` : "");
+            const targetLabel = (target && target.label) ? target.label : "Go to Business Page &rarr;";
+            const wrap = document.createElement("div");
+            wrap.id = "media-post-save-actions";
+            wrap.style.cssText = "margin-top:12px;padding:14px;border:1px solid #86efac;background:#ecfdf5;border-radius:12px;display:grid;gap:10px;";
+            wrap.innerHTML = `
+                <strong style="color:#065f46;font-size:15px;">${escapeHtml(msg)}</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${targetUrl ? `<a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height:44px;background:#0284c7;border-color:#0369a1;flex:1;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">${targetLabel}</a>` : ""}
+                    <button type="button" id="media-snap-another-btn" class="btn btn-secondary" style="min-height:44px;flex:1;">Snap Another / Refresh</button>
+                </div>
+            `;
+            box.appendChild(wrap);
+            $("media-snap-another-btn").onclick = resetSnapPage;
+        }
+
+        const BIZ_CATEGORIES = [
+            "Arts & Culture", "Bakery & Cafe", "Community Organization", "Dining & Food",
+            "Dining & Restaurant", "Fitness & Recreation", "Health & Wellness",
+            "Healthcare & Wellness", "Home & Garden Services", "Library & Learning",
+            "Local Business", "Municipal Government", "Professional Services",
+            "Recreation & Parks", "Retail & Shopping", "Retail & Shopping Area",
+            "Tourism & Accommodation"
+        ];
+
+        function renderNewBusinessPrompt(targetBiz, extraPayload, saveLabel) {
+            setStatus(`No existing business named "${targetBiz}" found. Create a new business below or fix the name above.`, false);
+            const box = $("media-extract-result");
+            const existing = $("media-new-biz-box");
+            if (existing) existing.remove();
+            const wrap = document.createElement("div");
+            wrap.id = "media-new-biz-box";
+            wrap.style.cssText = "margin-top:12px;padding:14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:12px;display:grid;gap:10px;";
+            const catOpts = BIZ_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}"${c === "Dining & Food" ? " selected" : ""}>${escapeHtml(c)}</option>`).join("");
+            wrap.innerHTML = `
+                <strong style="color:#92400e;font-size:16px;">New Business Template — "${escapeHtml(targetBiz)}"</strong>
+                <p style="margin:0;font-size:16px;color:#78350f;">This business isn't in the directory yet. Fill in the details below to create its Business Page and save right away.</p>
+                <label style="font-size:16px;font-weight:800;">Business Name *<input id="media-nb-name" class="form-control" style="font-size:16px;" value="${escapeHtml(targetBiz)}"></label>
+                <label style="font-size:16px;font-weight:800;">Category *<select id="media-nb-cat" class="form-control" style="font-size:16px;"><option value="">-- Select Category --</option>${catOpts}</select></label>
+                <label style="font-size:13px;font-weight:800;">Street Address / Location<input id="media-nb-loc" class="form-control" style="font-size:16px;" placeholder="e.g. 123 High St, Sutton"></label>
+                <label style="font-size:13px;font-weight:800;">Community / Town<input id="media-nb-comm" class="form-control" style="font-size:16px;" placeholder="e.g. Keswick, Sutton, Pefferlaw"></label>
+                <label style="font-size:13px;font-weight:800;">Phone<input id="media-nb-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(extraPayload.phone || "")}"></label>
+                <label style="font-size:13px;font-weight:800;">Website (optional)<input id="media-nb-link" class="form-control" style="font-size:16px;" placeholder="https://..."></label>
+                <button type="button" id="media-nb-create-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Create New Business &amp; ${escapeHtml(saveLabel)}</button>
+            `;
+            box.appendChild(wrap);
+            $("media-nb-create-btn").onclick = async () => {
+                const c = window.GeorginaStore.getClient();
+                const name = $("media-nb-name").value.trim();
+                if (!name) { setStatus("Business Name is required.", false); return; }
+                const btn = $("media-nb-create-btn");
+                btn.disabled = true;
+                btn.textContent = "Creating...";
+                const payload = {
+                    name,
+                    slug: slugify(name),
+                    category: $("media-nb-cat").value.trim() || null,
+                    location: $("media-nb-loc").value.trim() || "",
+                    community: $("media-nb-comm").value.trim() || "",
+                    phone: $("media-nb-phone").value.trim() || extraPayload.phone || null,
+                    link: $("media-nb-link").value.trim() || null,
+                    listing_type: "business",
+                    source: "curated",
+                    status: "approved",
+                    ...extraPayload,
+                };
+                const { data: created, error } = await c.from("directory_listings").insert([payload]).select("id, name, slug").single();
+                btn.disabled = false;
+                btn.textContent = `Create New Business & ${saveLabel}`;
+                if (error) { setStatus("Create failed: " + error.message, false); return; }
+                if (!allBizNames.includes(created.name)) allBizNames.push(created.name);
+                if ($("media-biz-name")) $("media-biz-name").value = created.name;
+                if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                wrap.remove();
+                showPostSaveActions(created, `Created "${created.name}" & saved!`);
+            };
+        }
+
+        function renderMediaResult(kind, bizName, ex) {
+            const box = $("media-extract-result");
+            const toggleImg = currentMedia?.previewUrl
+                ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0369a1;">View Original Photo</summary><img src="${escapeHtml(currentMedia.previewUrl)}" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid #cbd5e1;"></details>`
+                : "";
+            if (kind === "menu") {
+                const opts = Array.isArray(ex.service_options) ? ex.service_options : [];
+                const chk = (val) => opts.includes(val) ? "checked" : "";
+                box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;">
+                    ${toggleImg}
+                    <strong style="display:block;margin-bottom:8px;color:#166534;">Extracted Menu JSON (editable)</strong>
+                    <textarea id="media-menu-json" class="form-control" rows="8" style="font-size:14px;font-family:monospace;">${escapeHtml(JSON.stringify(ex, null, 2))}</textarea>
+                    <div style="margin-top:10px;padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;">
+                        <span style="display:block;font-size:12px;font-weight:800;color:#166534;margin-bottom:6px;">Dining / Service Options (optional)</span>
+                        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700;">
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="media-svc-opt" value="Dine-In" ${chk("Dine-In")}> Dine-In</label>
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="media-svc-opt" value="Take-Out" ${chk("Take-Out")}> Take-Out</label>
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="media-svc-opt" value="Delivery" ${chk("Delivery")}> Delivery</label>
+                        </div>
+                    </div>
+                    <div style="margin-top:10px;padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;">
+                        <span style="display:block;font-size:12px;font-weight:800;color:#166534;margin-bottom:6px;">Save Mode (for multi-page menus)</span>
+                        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700;">
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="media-menu-mode" value="append" checked> Add section(s) to existing menu</label>
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="media-menu-mode" value="replace"> Replace entire menu</label>
+                        </div>
+                    </div>
+                    <button type="button" id="media-save-menu-btn" class="btn btn-primary" style="min-height:44px;width:100%;margin-top:10px;background:#047857;border-color:#065f46;font-size:15px;">Save Menu to Business Page</button>
+                </div>`;
+                $("media-save-menu-btn").onclick = async () => {
+                    const c = window.GeorginaStore.getClient();
+                    const targetBiz = $("media-biz-name").value.trim() || bizName;
+                    if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
+                    let parsed;
+                    try { parsed = JSON.parse($("media-menu-json").value); } catch (e) { setStatus("Invalid Menu JSON: " + e.message, false); return; }
+                    const selectedOpts = Array.from(document.querySelectorAll(".media-svc-opt:checked")).map((el) => el.value);
+                    const mode = document.querySelector('input[name="media-menu-mode"]:checked')?.value || "append";
+                    const { data: existingRows } = await c.from("directory_listings").select("id, name, slug, menu_items").ilike("name", targetBiz).limit(1);
+                    const existing = existingRows && existingRows[0];
+                    if (!existing) {
+                        if (selectedOpts.length) parsed.service_options = selectedOpts;
+                        else delete parsed.service_options;
+                        renderNewBusinessPrompt(targetBiz, { menu_items: parsed, menu_updated_at: new Date().toISOString() }, "Save Menu");
+                        return;
+                    }
+                    let finalMenu = parsed;
+                    if (mode === "append" && existing.menu_items && typeof existing.menu_items === "object") {
+                        const prevSections = Array.isArray(existing.menu_items.sections) ? existing.menu_items.sections : [];
+                        const newSections = Array.isArray(parsed.sections) ? parsed.sections : [];
+                        const prevOpts = Array.isArray(existing.menu_items.service_options) ? existing.menu_items.service_options : [];
+                        const mergedOpts = Array.from(new Set([...prevOpts, ...selectedOpts]));
+                        finalMenu = { ...existing.menu_items, ...parsed, sections: [...prevSections, ...newSections] };
+                        if (mergedOpts.length) finalMenu.service_options = mergedOpts;
+                        else delete finalMenu.service_options;
+                    } else {
+                        if (selectedOpts.length) finalMenu.service_options = selectedOpts;
+                        else delete finalMenu.service_options;
+                    }
+                    const upd = { menu_items: finalMenu, menu_updated_at: new Date().toISOString() };
+                    const { data: updated, error } = await c.from("directory_listings").update(upd).eq("id", existing.id).select("id, name, slug");
+                    if (error) { setStatus("Save failed: " + error.message, false); return; }
+                    if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                    const secCount = Array.isArray(finalMenu.sections) ? finalMenu.sections.length : 0;
+                    showPostSaveActions(updated[0], `Saved menu to ${updated[0].name} (${secCount} section${secCount === 1 ? "" : "s"} total)!`);
+                };
+            } else if (kind === "business_info") {
+                box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
+                    ${toggleImg}
+                    <label style="font-size:13px;font-weight:800;">Public Description<textarea id="media-bi-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.description || "")}</textarea></label>
+                    <label style="font-size:13px;font-weight:800;">Phone<input id="media-bi-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
+                    <button type="button" id="media-save-bi-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Update Business Page</button>
+                </div>`;
+                $("media-save-bi-btn").onclick = async () => {
+                    const c = window.GeorginaStore.getClient();
+                    const targetBiz = $("media-biz-name").value.trim() || bizName;
+                    if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
+                    const upd = { notes: $("media-bi-desc").value.trim() || null };
+                    if ($("media-bi-phone").value.trim()) upd.phone = $("media-bi-phone").value.trim();
+                    const { data: updated, error } = await c.from("directory_listings").update(upd).ilike("name", targetBiz).select("id, name, slug");
+                    if (error) { setStatus("Update failed: " + error.message, false); return; }
+                    if (!updated || !updated.length) { renderNewBusinessPrompt(targetBiz, upd, "Save Info"); return; }
+                    if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                    showPostSaveActions(updated[0], `Updated ${updated[0].name}!`);
+                };
+            } else {
+                const initDateType = ex.date_type || (ex.end_date && ex.end_date !== ex.start_date ? "date_range" : "one_time");
+                box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
+                    ${toggleImg}
+                    <label style="font-size:16px;font-weight:800;">Title *<input id="media-ev-title" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.title || "")}"></label>
+                    <label style="font-size:16px;font-weight:800;">Business *<input id="media-ev-biz" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.business_name || bizName || "")}"></label>
+                    <label style="font-size:16px;font-weight:800;">Schedule Type
+                        <select id="media-ev-date-type" class="form-control" style="font-size:16px;">
+                            <option value="one_time"${initDateType === "one_time" ? " selected" : ""}>Single Date</option>
+                            <option value="date_range"${initDateType === "date_range" ? " selected" : ""}>Date Range (Start – End)</option>
+                            <option value="multiple"${initDateType === "multiple" ? " selected" : ""}>Multiple Specific Dates</option>
+                            <option value="recurring"${initDateType === "recurring" ? " selected" : ""}>Recurring Schedule (e.g. Every Friday)</option>
+                        </select>
+                    </label>
+                    <label style="font-size:16px;font-weight:800;">Date Line *<input id="media-ev-datelabel" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.date_label || "")}"></label>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+                        <label style="font-size:16px;font-weight:800;">Start Date<input type="date" id="media-ev-start" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.start_date || "")}"></label>
+                        <label style="font-size:16px;font-weight:800;">End Date (optional)<input type="date" id="media-ev-end" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.end_date || "")}"></label>
+                    </div>
+                    <div id="media-ev-multi-wrap" style="display:${initDateType === "multiple" ? "grid" : "none"};gap:8px;padding:10px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;">
+                        <span style="font-size:16px;font-weight:800;color:#166534;">Additional Dates</span>
+                        <div id="media-ev-multi-list" style="display:grid;gap:8px;">
+                            <input type="date" class="form-control media-ev-multi-date" style="font-size:16px;" value="${escapeHtml(ex.start_date || "")}">
+                            <input type="date" class="form-control media-ev-multi-date" style="font-size:16px;" value="${escapeHtml(ex.end_date || "")}">
+                        </div>
+                        <button type="button" id="media-ev-add-date-btn" class="btn btn-secondary btn-sm" style="min-height:44px;font-size:16px;">+ Add Another Date</button>
+                    </div>
+                    <div id="media-ev-recurrence-wrap" style="display:${initDateType === "recurring" ? "block" : "none"};">
+                        <label style="font-size:16px;font-weight:800;">Recurrence Rule<input id="media-ev-recurrence" class="form-control" style="font-size:16px;" placeholder="e.g. Every Friday 5 PM - 8 PM" value="${escapeHtml(ex.recurrence_rule || ex.date_label || "")}"></label>
+                    </div>
+                    <label style="font-size:16px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.location || "")}"></label>
+                    <label style="font-size:16px;font-weight:800;">Price / Deal<input id="media-ev-price" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.price_text || "")}"></label>
+                    <label style="font-size:16px;font-weight:800;">Summary *<textarea id="media-ev-summary" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.summary || "")}</textarea></label>
+                    <button type="button" id="media-save-ev-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:16px;">Publish Listing Now</button>
+                </div>`;
+                const dtSel = $("media-ev-date-type");
+                dtSel.onchange = () => {
+                    $("media-ev-multi-wrap").style.display = dtSel.value === "multiple" ? "grid" : "none";
+                    $("media-ev-recurrence-wrap").style.display = dtSel.value === "recurring" ? "block" : "none";
+                };
+                $("media-ev-add-date-btn").onclick = () => {
+                    const inp = document.createElement("input");
+                    inp.type = "date";
+                    inp.className = "form-control media-ev-multi-date";
+                    inp.style.fontSize = "16px";
+                    $("media-ev-multi-list").appendChild(inp);
+                };
+                $("media-save-ev-btn").onclick = async () => {
+                    const c = window.GeorginaStore.getClient();
+                    const dateType = dtSel.value || "one_time";
+                    let startDate = $("media-ev-start").value || null;
+                    let endDate = $("media-ev-end").value || null;
+                    let recurrenceRule = null;
+                    if (dateType === "multiple") {
+                        const dates = Array.from(document.querySelectorAll(".media-ev-multi-date"))
+                            .map((el) => el.value.trim()).filter(Boolean).sort();
+                        if (dates.length) {
+                            startDate = startDate || dates[0];
+                            endDate = dates[dates.length - 1];
+                            recurrenceRule = JSON.stringify(dates);
+                        }
+                    } else if (dateType === "recurring") {
+                        recurrenceRule = $("media-ev-recurrence").value.trim() || $("media-ev-datelabel").value.trim() || null;
+                    }
+                    const rec = {
+                        title: $("media-ev-title").value.trim(),
+                        business_name: $("media-ev-biz").value.trim(),
+                        event_date_label: $("media-ev-datelabel").value.trim() || "Upcoming",
+                        date_type: dateType,
+                        event_start_date: startDate,
+                        expires_after: endDate,
+                        recurrence_rule: recurrenceRule,
+                        location: $("media-ev-loc").value.trim() || "East Gwillimbury, ON",
+                        price_text: $("media-ev-price").value.trim() || null,
+                        summary: $("media-ev-summary").value.trim(),
+                        category: ex.category || (kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : "community_events"),
+                        submitter_email: adminEmail || "admin@welcomeeg.ca",
+                        status: "approved",
+                    };
+                    const { data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single();
+                    if (error) { setStatus("Publish failed: " + error.message, false); return; }
+                    if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                    const evCat = (insertedEv?.category || rec.category || "").toLowerCase();
+                    const evBase = evCat === "dining" ? "/dining" : evCat === "special_sale" ? "/sales" : "/events";
+                    const evSlugOrId = insertedEv?.slug || insertedEv?.id || "";
+                    const evUrl = evSlugOrId ? `${evBase}/${encodeURIComponent(evSlugOrId)}` : evBase;
+                    showPostSaveActions({ url: evUrl, label: "View Published Listing &rarr;" }, `Published "${rec.title}"!`);
+                };
+            }
+            box.style.display = "block";
+        }
+
+        let allBizNames = [];
+        const inp = $("media-biz-name");
+        const dd = $("media-biz-dropdown");
+        if (inp && dd) {
+            const renderMatches = async () => {
+                const q = inp.value.trim().toLowerCase();
+                if (q.length < 2) { dd.style.display = "none"; return; }
+                let matches = allBizNames.filter(n => n.toLowerCase().includes(q)).slice(0, 12);
+                const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                if (!matches.length && c) {
+                    const { data: live } = await c.from("directory_listings").select("name").eq("status", "approved").ilike("name", `%${q}%`).order("name").limit(12);
+                    matches = (live || []).map(x => x.name).filter(Boolean);
+                }
+                if (!matches.length) {
+                    dd.innerHTML = '<div style="padding:10px 14px;font-size:13px;color:#64748b;">No matching business found — you can still type any name.</div>';
+                    dd.style.display = "block";
+                    return;
+                }
+                dd.innerHTML = matches.map(n => `<button type="button" data-biz="${escapeHtml(n)}" style="display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid #e2e8f0;background:#fff;font-size:15px;font-weight:700;color:#0f172a;cursor:pointer;">${escapeHtml(n)}</button>`).join("");
+                dd.style.display = "block";
+            };
+            inp.addEventListener("input", renderMatches);
+            inp.addEventListener("focus", renderMatches);
+            dd.addEventListener("click", (e) => {
+                const b = e.target.closest("[data-biz]");
+                if (!b) return;
+                inp.value = b.dataset.biz;
+                dd.style.display = "none";
+            });
+            document.addEventListener("click", (e) => {
+                if (!inp.contains(e.target) && !dd.contains(e.target)) dd.style.display = "none";
+            });
+        }
+
+        async function initPage() {
+            if (!window.GeorginaStore) return;
+            if (typeof window.GeorginaStore.init === "function") window.GeorginaStore.init();
+            const c = window.GeorginaStore.getClient();
+            if (!c) return;
+            const token = await getFreshAccessToken(c);
+            const { data: userRes } = token ? await c.auth.getUser(token) : { data: null };
+            const user = userRes?.user || null;
+            if (!user) {
+                window.location.replace("/staff/login.html?redirect=" + encodeURIComponent(window.location.pathname));
+                return;
+            }
+            const { data: prof } = await c
+                .from("user_profiles")
+                .select("role, active")
+                .eq("id", user.id)
+                .maybeSingle();
+            const role = String(prof?.role || "").toLowerCase();
+            if (!prof?.active || !["admin", "super_admin"].includes(role)) {
+                setStatus(`Signed in as ${user.email || "user"}, but Admin or Super Admin access is required.`, false);
+                const btn = $("media-run-ai-btn");
+                if (btn) btn.disabled = true;
+                return;
+            }
+            adminEmail = user.email || "";
+            const { data: biz } = await c.from("directory_listings").select("name").eq("status", "approved").order("name").limit(3000);
+            allBizNames = Array.isArray(biz) ? biz.map(b => b.name).filter(Boolean) : [];
+            window.wgLoadMediaInbox();
+        }
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initPage);
+        } else {
+            initPage();
+        }
+    })();
+    </script>
+</body>
+</html>

@@ -27,12 +27,13 @@ describe('forgiving search', () => {
     expect(matchesQuery(text, 'route bagel')).toBe(true);
   });
 
-  it('falls back to partial matches when an extra word has no full match', () => {
+  it('requires all meaningful words to match so unrelated listings are excluded', () => {
     const items = [
-      { id: 1, title: 'Butter Bee Bagel Co.' },
-      { id: 2, title: 'East Gwillimbury Marina' },
+      { id: 1, title: 'Stephen Leacock Theatre' },
+      { id: 2, title: 'Stephen Smith Plumbing' },
+      { id: 3, title: 'East Gwillimbury Marina' },
     ];
-    const res = filterByQuery(items, 'fresh bagels bakery', (i) => i.title);
+    const res = filterByQuery(items, 'Stephen Leacock', (i) => i.title);
     expect(res.map((i) => i.id)).toEqual([1]);
   });
 

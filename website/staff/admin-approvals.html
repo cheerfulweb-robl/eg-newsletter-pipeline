@@ -502,17 +502,17 @@ body:not(.wg-import-mode) #url-import-page-intro { display: none; }             
 .status-pill-filter.active { background: #fff !important; color: #00008b !important; box-shadow: 0 1px 3px rgba(15,23,42,.15) !important; }
 .status-pill-filter .badge, .status-pill-filter.active .badge { background: transparent !important; color: inherit !important; border: 0; }
 
-.wg-bulk-bar { align-items: center; gap: 8px; margin-left: auto; padding: 4px 8px; border: 1px solid #fecdd3; background: #fff1f2; border-radius: 10px; }
+.wg-bulk-bar { align-items: center; gap: 8px; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; margin-left: auto; padding: 4px 8px; border: 1px solid #fecdd3; background: #fff1f2; border-radius: 10px; }
 .wg-bulk-bar[style*="flex"], .wg-bulk-bar-row { display: flex; }
-.wg-bulk-bar-row { justify-content: flex-end; width: fit-content; margin: 0 0 12px auto; }
-#filter-events-status, #filter-events-sort, #filter-dining-sort, #filter-sales-status, .wg-dates-filter { width: auto !important; flex: 0 0 auto; min-width: 0 !important; }
-div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: auto; justify-content: flex-end; }
+.wg-bulk-bar-row { justify-content: flex-end; width: fit-content; max-width: 100%; margin: 0 0 12px auto; }
+#filter-events-status, #filter-events-sort, #filter-dining-sort, #filter-sales-status, .wg-dates-filter { width: auto !important; flex: 0 0 auto; min-width: 0 !important; max-width: 100%; }
+div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: auto; justify-content: flex-end; max-width: 100%; }
 .wg-conf { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; border: 1px solid; white-space: nowrap; }
 .wg-conf-high { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
 .wg-conf-medium { background: #fffbeb; color: #92400e; border-color: #fde68a; }
 .wg-conf-low { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
 .wg-bulk-count { font-size: 12px; font-weight: 800; color: #9f1239; white-space: nowrap; }
-.wg-bulk-select { width: auto !important; margin: 0 !important; font-size: 12.5px !important; padding: 5px 8px !important; }
+.wg-bulk-select { width: auto !important; max-width: 100%; min-width: 0; margin: 0 !important; font-size: 12.5px !important; padding: 5px 8px !important; }
 @media (max-width: 700px) {
     .admin-nav-bar { flex-wrap: wrap; }
     .admin-nav-group-primary { flex-basis: 100%; }
@@ -537,14 +537,14 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                    <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                 </a>
             </div>
 
             <nav class="site-header-nav" id="admin-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -687,6 +687,9 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         <li><strong>Check New Submissions First:</strong> Click <strong>Waiting for Approval</strong> to review new listings sent in by the public. Click <strong>Go</strong> next to a row to Preview, Edit, Approve, or Reject it.</li>
         <li><strong>Find Newest Crawled or Approved Items:</strong> Click <strong>Approved &amp; Live</strong>, then click the <strong>Submitted / Scraped</strong> column heading (or use the <strong>Source</strong> filter) to see the newest items at the top.</li>
         <li><strong>Add from a Web Link or Share on Facebook:</strong> Click <strong>Import from URL</strong> to pull an event straight from any webpage, or click <strong>Facebook Post</strong> to copy ready-to-paste text for social media.</li>
+        <li><strong>Snap &amp; Read Menus / Flyers (AI OCR &amp; Email Inbox):</strong> Open <strong>Snap &amp; Read Menu / Flyer</strong> in the navigation bar to snap/upload any JPG, PNG, WebP, or PDF (auto-compressed &lt;150 KB, including iPhone/iPad photos), or review flyers/menus emailed to <code>submission@welcomeeg.ca</code> in the <strong>Extraction Inbox</strong>. Events support <strong>Schedule Type</strong> (Single Date, Date Range, Multiple Specific Dates, or Recurring), and new businesses have a <strong>Category</strong> dropdown.</li>
+        <li><strong>Search, Social &amp; Accessibility:</strong> Public search automatically hides past events and news older than 30 days (no past-listings toggle), Facebook autoposting excludes all <strong>News</strong> categories and links directly to the live Facebook post, and all site/admin text is locked at a minimum of <strong>16px</strong>.</li>
+        <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate <strong>York Region Lights</strong> displays via <em>York Region Lights</em>, and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
     </ol>
 </details>
 
@@ -828,7 +831,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <input type="text" id="filter-events-input" class="form-control" placeholder="🔍 Search events by vendor, title, summary, email, location..." style="font-size: 13px; padding: 7px 12px; margin: 0; width: 100%;" oninput="renderEventsTable()">
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <select id="filter-events-status" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 150px;" onchange="renderEventsTable()">
+                    <select id="filter-events-status" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 150px;" onchange="renderEventsTable()" aria-label="Filter events by status">
                         <option value="">Status: All Statuses</option>
                         <option value="pending">⏳ Pending Review</option>
                         <option value="approved">✅ Approved</option>
@@ -839,7 +842,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <select id="filter-events-source" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by source"><option value="">Source: All</option><option value="crawled">&#129302; Crawled / Scraped</option><option value="submitted">&#128233; User Submitted</option></select>
                     <select id="filter-events-photo" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by photo"><option value="">Photo: All</option><option value="pending">&#9203; Pending Photo</option><option value="has">&#128247; Has Photo</option><option value="none">&#128683; No Photo</option></select>
                     <select id="filter-events-location" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by location"><option value="">Location: All</option><option value="needs_check">&#9888;&#65039; Needs Location Check</option><option value="ooa">&#128663; Out of Area</option><option value="georgina">&#9989; In East Gwillimbury</option></select>
-                    <select id="filter-events-sort" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 170px;" onchange="renderEventsTable()">
+                    <select id="filter-events-sort" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 170px;" onchange="renderEventsTable()" aria-label="Sort events">
                         <option value="created_desc">Sort: Newest First</option>
                         <option value="created_asc">Sort: Oldest First</option>
                         <option value="title_asc">Sort: Title (A-Z)</option>
@@ -926,7 +929,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                         <select id="filter-dining-dates" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('dining')" aria-label="Filter by date"><option value="">Dates: All</option><option value="current">Current &amp; upcoming</option><option value="past">Past (ended)</option><option value="undated">Undated</option></select>
                     <select id="filter-dining-confidence" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('dining')" aria-label="Filter by confidence"><option value="">Confidence: All</option><option value="low">Low (check these)</option><option value="medium">Medium</option><option value="high">High</option></select>
-                        <select id="filter-dining-sort" class="form-control" style="width: auto; font-size: 13px;" onchange="renderDiningTable()">
+                        <select id="filter-dining-sort" class="form-control" style="width: auto; font-size: 13px;" onchange="renderDiningTable()" aria-label="Sort dining submissions">
                             <option value="created_desc">Newest Submissions First</option>
                             <option value="created_asc">Oldest Submissions First</option>
                             <option value="restaurant_asc">Restaurant Name (A &rarr; Z)</option>
@@ -974,7 +977,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 <div id="view-container-sales" class="approvals-view-pane">
 <!-- SECTION 3: LOCAL SALES & DEALS MANAGEMENT (vendor_sales) -->
         <div class="card" id="sales" style="margin-bottom: 32px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
                 <div>
                     <h2 style="margin: 0 0 4px 0; font-size: 20px;">3. Local Store Sales &amp; Special Deals (`vendor_sales`)</h2>
                     <p style="margin: 0; color: var(--muted); font-size: 13px;">
@@ -995,7 +998,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </div>
                     <input type="text" id="filter-sales-input" class="form-control" placeholder="Search sales by store or title..." style="max-width: 240px; font-size: 13px; padding: 6px 10px; margin: 0;" oninput="renderSalesTable()">
 <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('sales')">&#128203; Facebook Post</button>
-                    <select id="filter-sales-status" class="form-control" style="max-width: 150px; font-size: 13px; padding: 6px 10px; margin: 0;" onchange="renderSalesTable()">
+                    <select id="filter-sales-status" class="form-control" style="max-width: 150px; font-size: 13px; padding: 6px 10px; margin: 0;" onchange="renderSalesTable()" aria-label="Filter sales by status">
                         <option value="">All Statuses</option>
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
@@ -1714,10 +1717,24 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <option value="library_events">East Gwillimbury Public Library • Upcoming Programs &amp; Workshops</option>
                             <option value="upcoming_events">Town of East Gwillimbury • Upcoming Community Events</option>
                             <option value="chamber_events">Central York Chamber of Commerce • Business &amp; Community Events</option>
-                            <option value="eventbrite_meetup">Eventbrite &amp; Meetup • Local &amp; Regional Gatherings</option>
                             <option value="private_business_events">Small Vendors, Local Venues &amp; Private Business Events</option>
-                            <option value="past_events">Past Events</option>
                         </select>
+                    </div>
+                    <div class="form-group" style="padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 14px;">
+                        <label style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px; display: block;">Additional Categories (Manual Admin Override)</label>
+                        <div id="edit-ev-secondary-cats" style="display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px;">
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="community_events"> Community Gathering</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="concerts_shows"> Concerts &amp; Shows</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="workshops"> Workshops &amp; Classes</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="markets"> Markets &amp; Pop-ups</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="sports"> Sports &amp; Recreation</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="fundraisers"> Charity &amp; Fundraisers</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="family"> Kids &amp; Family</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="arts"> Arts &amp; Culture</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="business_event"> Local Business Event &amp; Networking</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="dining"> Local Dining</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="special_sale"> Local Sales</label>
+                        </div>
                     </div>
                     <div class="form-group" style="padding: 10px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; margin-bottom: 14px;">
                         <label style="margin: 0; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 8px; cursor: pointer;">
@@ -1761,9 +1778,18 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         <textarea id="edit-ev-summary" class="form-control" rows="3" required></textarea>
                     </div>
                     <div class="form-group" id="ev-admin-notes-group" style="display: none; padding: 12px; border-radius: 10px; background: #fefce8; border: 1px solid #fde047;">
-                        <label for="edit-ev-admin-notes" style="color: #854d0e; font-weight: 800;">🔒 Private Admin Notes (Admins Only &mdash; Never Exposed to Claimed Businesses or Visitors)</label>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                            <label for="edit-ev-admin-notes" style="color: #854d0e; font-weight: 800; margin:0;">🔒 Private Admin Notes (Admins Only &mdash; Never Exposed to Claimed Businesses or Visitors)</label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:800; color:#854d0e; cursor:pointer; margin:0;">
+                                <input type="checkbox" id="edit-ev-admin-notes-locked" onchange="const a=document.getElementById('edit-ev-admin-notes'); if(a){a.readOnly=this.checked; a.style.background=this.checked?'#fef9c3':'';}"> Lock existing notes
+                            </label>
+                        </div>
                         <textarea id="edit-ev-admin-notes" class="form-control" rows="2" placeholder="Internal admin notes for this event/listing..."></textarea>
-                        <small id="ev-admin-notes-hint" style="display: block; margin-top: 4px; color: #854d0e; font-size: 11px;">Stored in a separate admin-only table protected by row-level security.</small>
+                        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center;">
+                            <input type="text" id="edit-ev-admin-note-new" class="form-control" style="flex:1; min-width:180px; font-size:12px; padding:6px 10px;" placeholder="Add a new dated note (auto-stamped with today's date)...">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="(function(){const a=document.getElementById('edit-ev-admin-notes'),i=document.getElementById('edit-ev-admin-note-new'); if(!a||!i||!i.value.trim())return; const d=new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'}); const line='['+d+'] '+i.value.trim(); a.value=a.value.trim()?a.value.trim()+'\n'+line:line; i.value='';})()">+ Add Dated Note</button>
+                        </div>
+                        <small id="ev-admin-notes-hint" style="display: block; margin-top: 4px; color: #854d0e; font-size: 11px;">Stored in a separate admin-only table protected by row-level security. New notes are automatically date-stamped.</small>
                     </div>
                     <div id="edit-ev-modal-error" style="display:none; margin-top:14px; padding:10px 14px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:13px; font-weight:700;"></div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 10px;">
@@ -1822,7 +1848,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -3481,7 +3507,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 const approvalHtml = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
   <div style="text-align: center; margin-bottom: 24px;">
-    <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+    <img src="https://welcomeeg.ca/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
   </div>
   <div style="text-align: center; margin-bottom: 20px;">
     <span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #a7f3d0;">
@@ -4019,7 +4045,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         const approvalHtml = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
   <div style="text-align: center; margin-bottom: 24px;">
-    <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+    <img src="https://welcomeeg.ca/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
   </div>
   <div style="text-align: center; margin-bottom: 20px;">
     <span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #a7f3d0;">
@@ -7497,7 +7523,14 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 const box = $("url-import-results");
                 if (!drafts.length) { box.innerHTML = ""; return; }
                 const saveAllBar = drafts.length > 1 ? `<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><button type="button" class="btn btn-primary" style="background:#047857; border-color:#065f46;" onclick="wgImportSaveAll(this)">Save all ${drafts.length} drafts</button><span style="font-size:12px; color:var(--muted);">Each draft is saved with its own "Save as" choice.</span></div>` : "";
-                box.innerHTML = saveAllBar + drafts.map((d, i) => `
+                box.innerHTML = saveAllBar + drafts.map((d, i) => {
+                    const cleanSummary = String(d.summary || "")
+                        .replace(/\s*The page gives no further details about the activity\.?/gi, "")
+                        .replace(/\s*No further details (?:are )?provided(?:\s+on the page)?\.?/gi, "")
+                        .trim();
+                    const isSingleDay = Boolean(d.start_date && (!d.end_date || d.end_date === d.start_date) && !d.recurrence);
+                    const initialExpires = isSingleDay ? "" : (d.end_date || "");
+                    return `
                     <form class="url-import-draft" data-index="${i}" style="border:1px solid #ddd6fe; background:#faf5ff; border-radius:12px; padding:14px;">
                         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
                             <strong style="color:#5b21b6;">Draft ${i + 1} of ${drafts.length}: ${escapeHtml(d.kind === "sale" ? "Sale" : d.kind === "dining" ? "Dining special" : d.kind === "news" ? "News story" : "Event")}</strong>
@@ -7508,10 +7541,10 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         <div style="display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
                             ${field(i, "title", "Title *", d.title, { required: true })}
                             ${field(i, "business_name", "Business / host *", d.business_name, { required: true })}
-                            ${field(i, "category", "Category", d.category, { select: CATS })}
+                            ${field(i, "category", "Category", d.category === "eventbrite_meetup" ? "business_event" : d.category, { select: CATS })}
                             ${field(i, "event_date_label", "Date line shown on the site *", d.date_label, { required: true })}
                             ${field(i, "event_start_date", "Start date", d.start_date || "", { type: "date", clearable: true })}
-                            ${field(i, "expires_after", "Last day / ends (hides it after)", d.end_date || "", { type: "date", clearable: true })}
+                            ${field(i, "expires_after", "Last day / ends (optional — auto-archives next day for single-day)", initialExpires, { type: "date", clearable: true })}
                             ${field(i, "location", "Location *", d.location, { required: true })}
                             ${field(i, "link", "Link (official page)", d.link || sourceUrl)}
                             ${field(i, "image_url", "Image address (optional)", d.image_url || "")}
@@ -7520,13 +7553,15 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             ${field(i, "community", "Community Area", wgCommunityFromAddress(d.location) || "East Gwillimbury", { select: [["East Gwillimbury", "All East Gwillimbury"]].concat(WG_COMMUNITIES.map(c => [c, c]), [["Out of Area", "Out of Area"]]) })}
                             ${field(i, "price_text", "Price / deal text", d.price_text || "")}
                             ${field(i, "contact_phone", "Contact phone", d.contact_phone || "")}
-                            ${field(i, "summary", "Summary *", d.summary || "", { textarea: true, wide: true })}
+                            ${field(i, "summary", "Summary *", cleanSummary, { textarea: true, wide: true })}
                         </div>
+                        <div class="draft-error-box" style="display:none; margin-top:12px; padding:10px 12px; border-radius:8px; background:#dc2626; color:#ffffff; font-size:13px; font-weight:700;"></div>
                         <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
                             <button type="submit" class="btn btn-primary" style="background:#047857; border-color:#065f46;">Save listing</button>
                             <button type="button" class="btn btn-secondary" data-discard="${i}">Discard draft</button>
                         </div>
-                    </form>`).join("") + (pageNotes ? `<p style="font-size:12px; color:var(--muted); margin:0;">AI note: ${escapeHtml(pageNotes)}</p>` : "");
+                    </form>`;
+                }).join("") + (pageNotes ? `<p style="font-size:12px; color:var(--muted); margin:0;">AI note: ${escapeHtml(pageNotes)}</p>` : "");
             }
 
             $("url-import-form")?.addEventListener("submit", async (e) => {
@@ -7596,16 +7631,39 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             window.wgImportSaveAll = saveAllDrafts;
 
             async function saveDraft(form, reload, doRender = true) {
+                const errBox = form.querySelector(".draft-error-box");
+                const showDraftErr = (msg, flagKeys = []) => {
+                    form.querySelectorAll("[data-key]").forEach(el => { el.style.borderColor = ""; el.style.background = ""; });
+                    flagKeys.forEach(k => {
+                        const el = form.querySelector(`[data-key="${k}"]`);
+                        if (el) { el.style.borderColor = "#dc2626"; el.style.background = "#fef2f2"; }
+                    });
+                    if (errBox) {
+                        errBox.textContent = msg;
+                        errBox.style.display = "block";
+                        errBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }
+                    status(msg, "bad");
+                };
+                if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
                 const rec = {};
                 form.querySelectorAll("[data-key]").forEach((el) => { rec[el.dataset.key] = el.value.trim(); });
                 for (const k of ["title", "business_name", "event_date_label", "location", "summary", "submitter_email"]) {
-                    if (!rec[k]) { status(`Draft ${Number(form.dataset.index) + 1}: fill in every field marked *.`, "bad"); return false; }
+                    if (!rec[k]) { showDraftErr(`Flag: ${k} — Fill in every field marked *.`, [k]); return false; }
                 }
                 const importLink = wgNormalizeLink(rec.link);
-                if (importLink === null) { status("Please check the link, for example https://yourbusiness.ca", "bad"); return false; }
+                if (importLink === null) { showDraftErr("Flag: Link — Please check the link, for example https://yourbusiness.ca", ["link"]); return false; }
                 rec.link = importLink;
-                if (rec.image_url && !/^https:\/\//i.test(rec.image_url)) { status("The image address must start with https://", "bad"); return false; }
+                if (rec.image_url && !/^https:\/\//i.test(rec.image_url)) { showDraftErr("Flag: Image address — Must start with https://", ["image_url"]); return false; }
                 const isSaleCat = ["retail_sale", "special_sale", "sale"].includes(rec.category);
+                let cleanSummary = rec.summary;
+                let autoAdminNote = "";
+                const boilerplateRe = /\s*(?:The page gives no further details about the activity\.?|No further details (?:are )?provided(?:\s+on the page)?\.?)/gi;
+                if (boilerplateRe.test(cleanSummary)) {
+                    cleanSummary = cleanSummary.replace(boilerplateRe, "").trim();
+                    const stamp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+                    autoAdminNote = `[${stamp}] AI note: The page gives no further details about the activity.`;
+                }
                 const record = {
                     business_name: rec.business_name,
                     submitter_email: rec.submitter_email.toLowerCase(),
@@ -7617,12 +7675,13 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     event_start_date: rec.event_start_date || null,
                     expires_after: rec.expires_after || null,
                     location: wgNormalizeAddress(rec.location, rec.community),
-                    category: isSaleCat ? "special_sale" : rec.category,
+                    category: isSaleCat ? "special_sale" : (rec.category === "eventbrite_meetup" ? "business_event" : rec.category),
                     link: rec.link || "https://welcomeeg.ca",
-                    summary: rec.summary,
+                    summary: cleanSummary || rec.title,
                     image_url: rec.image_url || null,
                     status: (rec.status === "pending" || rec.status === "approved") ? rec.status : importSaveAs()
                 };
+                if (autoAdminNote) record.admin_notes = autoAdminNote;
                 if (isSaleCat) record.sale_category = "Retail";
                 const draft = drafts[Number(form.dataset.index)] || {};
                 if (typeof draft.confidence === "number") {
@@ -7642,13 +7701,21 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 const saveBtn = form.querySelector('button[type="submit"]');
                 saveBtn.disabled = true;
                 let { error } = await client.from("vendor_events").insert([record]);
-                if (error && /data_confidence|confidence_notes/.test(error.message || "")) {
-                    // database not updated yet (migration 20261130): save without the score
-                    delete record.data_confidence; delete record.confidence_notes;
+                if (error && /data_confidence|confidence_notes|admin_notes/.test(error.message || "")) {
+                    // database not updated yet: save without optional columns
+                    delete record.data_confidence; delete record.confidence_notes; delete record.admin_notes;
                     ({ error } = await client.from("vendor_events").insert([record]));
                 }
                 saveBtn.disabled = false;
-                if (error) { status("Could not save: " + error.message, "bad"); return false; }
+                if (error) {
+                    const msg = String(error.message || "");
+                    if (/uq_vendor_events_biz_date_title/i.test(msg)) {
+                        showDraftErr("Flag: Title, Business / host & Start date — A listing with this exact business, date, and title already exists.", ["title", "business_name", "event_start_date"]);
+                    } else {
+                        showDraftErr("Could not save: " + msg);
+                    }
+                    return false;
+                }
                 const draftIdx = Number(form.dataset.index);
                 if (!isNaN(draftIdx) && draftIdx >= 0 && draftIdx < drafts.length) {
                     drafts.splice(draftIdx, 1);
@@ -7669,6 +7736,220 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     window.__wgAdminEmail = (data && data.session && data.session.user && data.session.user.email) || "";
                 } catch (_) {}
             })();
+        })();
+
+        // Mobile Snap & Read Menu / Flyer + Email Inbox (Admin-Gated OCR/AI)
+        (() => {
+            const $ = (id) => document.getElementById(id);
+            let currentMedia = null; // { base64, mime, storagePath, inboxId, previewUrl }
+
+            async function compressToWebP150(file) {
+                if (file.type === "application/pdf") {
+                    const buf = await file.arrayBuffer();
+                    const bytes = new Uint8Array(buf);
+                    let bin = "";
+                    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                    return { base64: btoa(bin), mime: "application/pdf", bytes: file.size, previewUrl: "" };
+                }
+                const bitmap = await createImageBitmap(file);
+                let scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+                const qualities = [0.84, 0.72, 0.6, 0.48, 0.36];
+                let blob = null;
+                for (let pass = 0; pass < 3; pass++) {
+                    const w = Math.max(1, Math.round(bitmap.width * scale));
+                    const h = Math.max(1, Math.round(bitmap.height * scale));
+                    canvas.width = w; canvas.height = h;
+                    ctx.clearRect(0, 0, w, h);
+                    ctx.drawImage(bitmap, 0, 0, w, h);
+                    for (const q of qualities) {
+                        blob = await new Promise((r) => canvas.toBlob(r, "image/webp", q));
+                        if (blob && blob.size <= 150 * 1024) break;
+                    }
+                    if (blob && blob.size <= 150 * 1024) break;
+                    scale *= 0.75;
+                }
+                const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+                return { base64: String(dataUrl).split(",")[1] || "", mime: "image/webp", bytes: blob.size, previewUrl: String(dataUrl) };
+            }
+
+            function setStatus(msg, ok = true) {
+                const el = $("media-extract-status");
+                if (!el) return;
+                el.style.color = ok ? "#065f46" : "#b91c1c";
+                el.textContent = msg;
+            }
+
+            $("media-extract-file")?.addEventListener("change", async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setStatus("Compressing photo to WebP (<150 KB)...", true);
+                try {
+                    const res = await compressToWebP150(file);
+                    currentMedia = { base64: res.base64, mime: res.mime, storagePath: "", inboxId: "", previewUrl: res.previewUrl };
+                    $("media-preview-img").style.display = res.previewUrl ? "block" : "none";
+                    if (res.previewUrl) $("media-preview-img").src = res.previewUrl;
+                    $("media-size-badge").textContent = `${Math.round(res.bytes / 1024)} KB ${res.mime === "application/pdf" ? "PDF" : "WebP"}`;
+                    $("media-preview-card").style.display = "block";
+                    $("media-extract-result").style.display = "none";
+                    setStatus("Ready to preview. Tap 'Read with AI' when ready.", true);
+                } catch (err) {
+                    setStatus("Could not process file: " + (err?.message || err), false);
+                }
+            });
+
+            $("media-clear-btn")?.addEventListener("click", () => {
+                currentMedia = null;
+                $("media-preview-card").style.display = "none";
+                $("media-extract-result").style.display = "none";
+                if ($("media-extract-file")) $("media-extract-file").value = "";
+                setStatus("");
+            });
+
+            window.wgLoadMediaInbox = async function () {
+                const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                const box = $("media-inbox-list");
+                if (!c || !box) return;
+                const { data, error } = await c.from("extraction_inbox").select("*").eq("status", "pending_preview").order("created_at", { ascending: false }).limit(20);
+                if (error) { setStatus("Inbox not ready (run migration 20270115).", false); return; }
+                if (!data || !data.length) { box.innerHTML = '<p style="font-size:13px;color:var(--muted);margin:0;">No pending emailed menus or flyers.</p>'; return; }
+                box.innerHTML = data.map((row) => `
+                    <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div style="min-width:0;">
+                            <div style="font-size:13px;font-weight:800;">${escapeHtml(row.subject || "Emailed Flyer / Menu")}</div>
+                            <div style="font-size:12px;color:var(--muted);">From: ${escapeHtml(row.sender_email || "upload")}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-primary btn-sm" style="min-height:40px;" onclick="window.wgOpenInboxMedia('${row.id}','${escapeHtml(row.storage_path)}','${escapeHtml(row.mime_type)}')">Preview</button>
+                            <button type="button" class="btn btn-danger btn-sm" style="min-height:40px;" onclick="window.wgRejectInboxMedia('${row.id}')">Delete</button>
+                        </div>
+                    </div>
+                `).join("");
+            };
+
+            window.wgOpenInboxMedia = async function (id, path, mime) {
+                const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                if (!c) return;
+                const { data } = await c.storage.from("extraction-inbox").createSignedUrl(path, 600);
+                currentMedia = { base64: "", mime, storagePath: path, inboxId: id, previewUrl: data?.signedUrl || "" };
+                $("media-preview-img").style.display = currentMedia.previewUrl && mime !== "application/pdf" ? "block" : "none";
+                if (currentMedia.previewUrl) $("media-preview-img").src = currentMedia.previewUrl;
+                $("media-size-badge").textContent = mime === "application/pdf" ? "PDF Attachment" : "Emailed Image";
+                $("media-preview-card").style.display = "block";
+                $("media-extract-result").style.display = "none";
+            };
+
+            window.wgRejectInboxMedia = async function (id) {
+                const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                if (!c) return;
+                await c.from("extraction_inbox").update({ status: "rejected" }).eq("id", id);
+                window.wgLoadMediaInbox();
+            };
+
+            $("media-run-ai-btn")?.addEventListener("click", async () => {
+                if (!currentMedia) return;
+                const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                if (!c) return;
+                const targetKind = $("media-target-kind").value;
+                const bizName = $("media-biz-name").value.trim();
+                const btn = $("media-run-ai-btn");
+                btn.disabled = true;
+                setStatus("Reading image with AI...", true);
+                try {
+                    const { data, error } = await c.functions.invoke("admin-extract-media", {
+                        body: {
+                            target_kind: targetKind,
+                            business_name: bizName,
+                            image_base64: currentMedia.base64 || undefined,
+                            storage_path: currentMedia.storagePath || undefined,
+                            mime_type: currentMedia.mime,
+                        },
+                    });
+                    if (error || !data?.ok) throw new Error(data?.error || error?.message || "Extraction failed");
+                    renderMediaResult(targetKind, bizName, data.extracted);
+                    setStatus("Extracted! Review below and tap Save / Publish.", true);
+                } catch (err) {
+                    setStatus("AI read failed: " + (err?.message || err), false);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            function renderMediaResult(kind, bizName, ex) {
+                const box = $("media-extract-result");
+                const toggleImg = currentMedia?.previewUrl
+                    ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0369a1;">View Original Photo</summary><img src="${escapeHtml(currentMedia.previewUrl)}" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid #cbd5e1;"></details>`
+                    : "";
+                if (kind === "menu") {
+                    box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;">
+                        ${toggleImg}
+                        <strong style="display:block;margin-bottom:8px;color:#166534;">Extracted Menu JSON (editable)</strong>
+                        <textarea id="media-menu-json" class="form-control" rows="8" style="font-size:14px;font-family:monospace;">${escapeHtml(JSON.stringify(ex, null, 2))}</textarea>
+                        <button type="button" id="media-save-menu-btn" class="btn btn-primary" style="min-height:44px;width:100%;margin-top:10px;background:#047857;border-color:#065f46;font-size:15px;">Save Menu to Business Page</button>
+                    </div>`;
+                    $("media-save-menu-btn").onclick = async () => {
+                        const c = window.GeorginaStore.getClient();
+                        const targetBiz = $("media-biz-name").value.trim() || bizName;
+                        if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
+                        const parsed = JSON.parse($("media-menu-json").value);
+                        const { error } = await c.from("directory_listings").update({ menu_items: parsed, menu_updated_at: new Date().toISOString() }).ilike("name", targetBiz);
+                        if (error) { setStatus("Save failed: " + error.message, false); return; }
+                        if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                        setStatus(`Saved menu to ${targetBiz}!`, true);
+                    };
+                } else if (kind === "business_info") {
+                    box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
+                        ${toggleImg}
+                        <label style="font-size:13px;font-weight:800;">Public Description<textarea id="media-bi-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.description || "")}</textarea></label>
+                        <label style="font-size:13px;font-weight:800;">Phone<input id="media-bi-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
+                        <button type="button" id="media-save-bi-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Update Business Page</button>
+                    </div>`;
+                    $("media-save-bi-btn").onclick = async () => {
+                        const c = window.GeorginaStore.getClient();
+                        const targetBiz = $("media-biz-name").value.trim() || bizName;
+                        if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
+                        const upd = { notes: $("media-bi-desc").value.trim() || null };
+                        if ($("media-bi-phone").value.trim()) upd.phone = $("media-bi-phone").value.trim();
+                        const { error } = await c.from("directory_listings").update(upd).ilike("name", targetBiz);
+                        if (error) { setStatus("Update failed: " + error.message, false); return; }
+                        setStatus(`Updated ${targetBiz}!`, true);
+                    };
+                } else {
+                    box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
+                        ${toggleImg}
+                        <label style="font-size:13px;font-weight:800;">Title *<input id="media-ev-title" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.title || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Business *<input id="media-ev-biz" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.business_name || bizName || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Date Line *<input id="media-ev-datelabel" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.date_label || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Start Date<input type="date" id="media-ev-start" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.start_date || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.location || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Price / Deal<input id="media-ev-price" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.price_text || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Summary *<textarea id="media-ev-summary" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.summary || "")}</textarea></label>
+                        <button type="button" id="media-save-ev-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Publish Listing Now</button>
+                    </div>`;
+                    $("media-save-ev-btn").onclick = async () => {
+                        const c = window.GeorginaStore.getClient();
+                        const rec = {
+                            title: $("media-ev-title").value.trim(),
+                            business_name: $("media-ev-biz").value.trim(),
+                            event_date_label: $("media-ev-datelabel").value.trim() || "Upcoming",
+                            event_start_date: $("media-ev-start").value || null,
+                            expires_after: ex.end_date || null,
+                            location: $("media-ev-loc").value.trim() || "East Gwillimbury, ON",
+                            price_text: $("media-ev-price").value.trim() || null,
+                            summary: $("media-ev-summary").value.trim(),
+                            category: ex.category || (kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : "community_events"),
+                            submitter_email: window.__wgAdminEmail || "admin@welcomeeg.ca",
+                            status: "approved",
+                        };
+                        const { error } = await c.from("vendor_events").insert([rec]);
+                        if (error) { setStatus("Publish failed: " + error.message, false); return; }
+                        if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                        setStatus(`Published "${rec.title}"!`, true);
+                    };
+                }
+                box.style.display = "block";
+            }
         })();
 </script>
 
@@ -7806,10 +8087,24 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <option value="library_events">East Gwillimbury Public Library • Upcoming Programs &amp; Workshops</option>
                             <option value="upcoming_events">Town of East Gwillimbury • Upcoming Community Events</option>
                             <option value="chamber_events">Central York Chamber of Commerce • Business &amp; Community Events</option>
-                            <option value="eventbrite_meetup">Eventbrite &amp; Meetup • Local &amp; Regional Gatherings</option>
                             <option value="private_business_events">Small Vendors, Local Venues &amp; Private Business Events</option>
-                            <option value="past_events">Past Events</option>
                         </select>
+                    </div>
+                    <div class="form-group" style="padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 14px;">
+                        <label style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px; display: block;">Additional Categories (Manual Admin Override)</label>
+                        <div id="edit-ev-secondary-cats" style="display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px;">
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="community_events"> Community Gathering</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="concerts_shows"> Concerts &amp; Shows</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="workshops"> Workshops &amp; Classes</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="markets"> Markets &amp; Pop-ups</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="sports"> Sports &amp; Recreation</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="fundraisers"> Charity &amp; Fundraisers</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="family"> Kids &amp; Family</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="arts"> Arts &amp; Culture</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="business_event"> Local Business Event &amp; Networking</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="dining"> Local Dining</label>
+                            <label style="margin:0;font-weight:600;"><input type="checkbox" class="ev-sec-cat-chk" value="special_sale"> Local Sales</label>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="add-ev-link">Website Link (optional)</label>

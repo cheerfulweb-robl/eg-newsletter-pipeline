@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>York Region Lights Moderation â€” Welcome East Gwillimbury</title>
+    <title>York Region Lights Moderation — Welcome East Gwillimbury</title>
     <link rel="stylesheet" href="/staff/assets/styles.css?v=70.4">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/shared/config.js?v=70.4"></script>
@@ -14,19 +14,28 @@
         .cm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
         .cm-tab { padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-weight: 800; font-size: 13px; cursor: pointer; color: #334155; }
         .cm-tab.active { background: #00008b; border-color: #00008b; color: #fff; }
-        .cm-pill { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 11px; font-weight: 800; }
+        .cm-pill { display: inline-block; padding: 4px 14px; border-radius: 9999px; font-size: 22px; line-height: 1.25; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
         .cm-pill-pending { background: #fef3c7; color: #92400e; }
         .cm-pill-approved { background: #dcfce7; color: #166534; }
         .cm-pill-hidden { background: #fee2e2; color: #991b1b; }
         .cm-pill-consent { background: #dbeafe; color: #1e40af; }
-        .cm-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-        .cm-thumbs img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+        .cm-bulk-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 12px; }
+        .cm-photo-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px 0; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .cm-thumbs { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+        .cm-photo-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; background: #fff; display: flex; flex-direction: column; gap: 6px; width: 170px; }
+        .cm-photo-card.is-rejected { opacity: 0.65; background: #fef2f2; border-color: #fecaca; }
+        .cm-photo-card.is-approved { border-color: #86efac; background: #f0fdf4; }
+        .cm-photo-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .cm-photo-pill { display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .cm-photo-card img { width: 100%; height: 104px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; display: block; }
+        .cm-photo-actions { display: flex; gap: 6px; }
+        .cm-photo-actions button { flex: 1; padding: 4px 6px; font-size: 12px; }
     </style>
 </head>
 <body>
     <div class="site-announcement-bar">
         <div class="wg-ticker"><span class="wg-ticker-track">
-            Welcome East Gwillimbury Staff Portal â€” York Region Lights Moderation Queue.
+            Welcome East Gwillimbury Staff Portal — York Region Lights Moderation Queue.
         </span></div>
     </div>
 
@@ -34,13 +43,13 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcome-eg-logo.svg';">
+                    <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcomeEG-TRANS2000x400-2.svg';">
                 </a>
             </div>
             <nav class="site-header-nav" id="unverified-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -66,30 +75,39 @@
         <main class="container">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
                 <div>
-                    <h1 style="margin:0; font-size:24px; color:#00008b;">York Region Lights â€” Moderation</h1>
+                    <h1 style="margin:0; font-size:24px; color:#00008b;">York Region Lights — Moderation</h1>
                     <p style="margin:4px 0 0 0; font-size:13px; color:#475569;">Review submitted holiday displays, verify homeowner consent for exact addresses, and manage reports. <a href="/christmas-lights" target="_blank" style="color:#0284c7; font-weight:700;">View Public Map &rarr;</a></p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="reloadAll()">Refresh</button>
+                <button type="button" id="btn-refresh" class="btn btn-secondary btn-sm">Refresh</button>
             </div>
 
             <div id="cm-alert" class="alert" style="display:none; margin-bottom:14px;"></div>
 
             <div class="cm-tabs">
-                <button type="button" class="cm-tab active" id="tab-subs" onclick="switchTab('subs')">Submissions (<span id="count-subs">0</span>)</button>
-                <button type="button" class="cm-tab" id="tab-disps" onclick="switchTab('disps')">Published / Hidden (<span id="count-disps">0</span>)</button>
-                <button type="button" class="cm-tab" id="tab-reps" onclick="switchTab('reps')">Open Reports (<span id="count-reps">0</span>)</button>
+                <button type="button" class="cm-tab active" id="tab-subs">Submissions (<span id="count-subs">0</span>)</button>
+                <button type="button" class="cm-tab" id="tab-disps">Published / Hidden (<span id="count-disps">0</span>)</button>
+                <button type="button" class="cm-tab" id="tab-reps">Open Reports (<span id="count-reps">0</span>)</button>
             </div>
 
             <div id="panel-subs" class="card">
-                <div style="margin-bottom:12px;">
-                    <select id="filter-sub-status" class="form-control" style="width:auto; margin:0;" onchange="renderSubs()">
-                        <option value="pending_review">Pending Review</option>
-                        <option value="pending_consent">Pending Homeowner Consent</option>
-                        <option value="pending_email">Pending Email Verification</option>
-                        <option value="approved">Approved</option>
-                        <option value="rejected">Rejected</option>
-                        <option value="">All Submissions</option>
-                    </select>
+                <div class="cm-bulk-bar">
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <select id="filter-sub-status" class="form-control" style="width:auto; margin:0;">
+                            <option value="pending_review">Pending Review</option>
+                            <option value="pending_consent">Pending Homeowner Consent</option>
+                            <option value="pending_email">Pending Email Verification</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="">All Submissions</option>
+                        </select>
+                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; margin:0;">
+                            <input type="checkbox" id="chk-subs-all"> Select All Submissions
+                        </label>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="btn-bulk-approve-subs" class="btn btn-primary btn-sm" disabled>Approve &amp; Publish Selected (0)</button>
+                        <button type="button" id="btn-bulk-reject-subs" class="btn btn-secondary btn-sm" disabled>Reject Selected (0)</button>
+                    </div>
                 </div>
                 <div id="subs-list"><p style="color:#64748b;">Loading submissions...</p></div>
             </div>
@@ -111,19 +129,19 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcome-eg-logo.svg';">
+                        <img src="/welcomeEG-TRANS2000x400-2.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeEG-TRANS2000x400-2.svg';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
                     </p>
                     <div class="footer-briefing-box">
                         <span class="footer-briefing-title">Weekly Community Briefing</span>
-                        <p class="footer-briefing-desc">Both Monday (Monâ€“Fri) &amp; Thursday (this coming &amp; next weekend, Friâ€“Sun) editions.</p>
+                        <p class="footer-briefing-desc">Both Monday (Mon–Fri) &amp; Thursday (this coming &amp; next weekend, Fri–Sun) editions.</p>
                     </div>
                     <div style="margin-top: 12px;">
                         <a href="/weather" class="footer-weather-btn">
-                            <span>â˜€ï¸ East Gwillimbury Waterfront</span>
-                            <span>â€¢</span>
+                            <span>☀️ East Gwillimbury Waterfront</span>
+                            <span>•</span>
                             <span style="color: #fbbf24;">7-Day Forecast &rarr;</span>
                         </a>
                     </div>
@@ -133,15 +151,15 @@
                 <div class="footer-col">
                     <details class="footer-accordion" open>
                         <summary class="footer-heading">
-                            <span>ðŸ“… Community &amp; Calendars</span>
-                            <span class="footer-accordion-icon">â–¼</span>
+                            <span>📅 Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">▼</span>
                         </summary>
                         <ul class="footer-links">
-                            <li><a href="/events">ðŸ“… 6-Week Events Calendar</a></li>
-                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">ðŸ“° 90-Day Newsroom Calendar &rarr;</a></li>
-                            <li><a href="/weather">â˜€ï¸ 7-Day Community Weather</a></li>
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">📰 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
                             <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">ðŸ“¬ Weekly Briefing &rarr;</a></li>
-                            <li><a href="/newsletter">ðŸ“° Past Newsletter Archive</a></li>
+                            <li><a href="/newsletter">📰 Past Newsletter Archive</a></li>
                         </ul>
                     </details>
                 </div>
@@ -151,11 +169,11 @@
                     <details class="footer-accordion" open>
                         <summary class="footer-heading">
                             <span>ðŸª Submissions</span>
-                            <span class="footer-accordion-icon">â–¼</span>
+                            <span class="footer-accordion-icon">▼</span>
                         </summary>
                         <ul class="footer-links">
                             <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">ðŸª My Submissions &rarr;</a></li>
-                            <li><a href="/submit-event">ðŸ“… Submit an Event</a></li>
+                            <li><a href="/submit-event">📅 Submit an Event</a></li>
                             <li><a href="/submission?tab=dining">ðŸ½ï¸ Submit a Dining Special</a></li>
                             <li><a href="/submission?tab=sales">ðŸ·ï¸ Submit a Sale</a></li>
                             <li><a href="/hamper/">ðŸŽ Welcome Hamper for New Residents</a></li>
@@ -169,7 +187,7 @@
                     <details class="footer-accordion" open>
                         <summary class="footer-heading">
                             <span>ðŸ” Accounts &amp; Legal</span>
-                            <span class="footer-accordion-icon">â–¼</span>
+                            <span class="footer-accordion-icon">▼</span>
                         </summary>
                         <ul class="footer-links">
                             <li><a href="/login" style="color: #60a5fa; font-weight: 800;">ðŸ” All Accounts Sign In &rarr;</a></li>
@@ -191,7 +209,7 @@
                     <a href="/terms">Terms of Service</a>
                     <a href="/privacy">Privacy Policy</a>
                     <a href="/corrections">Corrections</a>
-                    <a href="/directory">Aâ€”Z Directory</a>
+                    <a href="/directory">A—Z Directory</a>
                 </div>
             </div>
         </div>
@@ -210,7 +228,9 @@
                 .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
-        function jsArg(v) { return JSON.stringify(String(v == null ? "" : v)); }
+        function formatPillText(v) {
+            return String(v == null ? "" : v).replace(/_/g, " ").trim().toUpperCase();
+        }
 
         function showAlert(msg, type) {
             var el = document.getElementById("cm-alert");
@@ -241,6 +261,11 @@
         };
 
         window.reloadAll = async function () {
+            var refreshBtn = document.getElementById("btn-refresh");
+            if (refreshBtn) {
+                refreshBtn.disabled = true;
+                refreshBtn.textContent = "Refreshing...";
+            }
             try {
                 var data = await callAdmin({ action: "list" });
                 cachedSubs = data.submissions || [];
@@ -254,34 +279,114 @@
                 renderReps();
             } catch (e) {
                 showAlert(e.message || "Failed to load moderation queue.", "error");
+            } finally {
+                if (refreshBtn) {
+                    refreshBtn.disabled = false;
+                    refreshBtn.textContent = "Refresh";
+                }
             }
         };
+
+        function updateBulkSubButtons() {
+            var allChks = Array.prototype.slice.call(document.querySelectorAll(".cm-sub-chk"));
+            var checked = allChks.filter(function (c) { return c.checked; });
+            var n = checked.length;
+            var btnApprove = document.getElementById("btn-bulk-approve-subs");
+            var btnReject = document.getElementById("btn-bulk-reject-subs");
+            var chkAll = document.getElementById("chk-subs-all");
+            if (btnApprove) {
+                btnApprove.disabled = n === 0;
+                btnApprove.textContent = "Approve & Publish Selected (" + n + ")";
+            }
+            if (btnReject) {
+                btnReject.disabled = n === 0;
+                btnReject.textContent = "Reject Selected (" + n + ")";
+            }
+            if (chkAll) {
+                chkAll.checked = allChks.length > 0 && n === allChks.length;
+                chkAll.indeterminate = n > 0 && n < allChks.length;
+            }
+        }
+
+        function updateBulkPhotoButtons(subId) {
+            var chks = Array.prototype.slice.call(document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]'));
+            var checked = chks.filter(function (c) { return c.checked; });
+            var n = checked.length;
+            var btnApp = document.querySelector('button[data-action="bulk-approve-photos"][data-sub-id="' + subId + '"]');
+            var btnRej = document.querySelector('button[data-action="bulk-reject-photos"][data-sub-id="' + subId + '"]');
+            var chkAll = document.querySelector('.cm-photo-select-all[data-sub-id="' + subId + '"]');
+            if (btnApp) {
+                btnApp.disabled = n === 0;
+                btnApp.textContent = "Approve Selected (" + n + ")";
+            }
+            if (btnRej) {
+                btnRej.disabled = n === 0;
+                btnRej.textContent = "Reject Selected (" + n + ")";
+            }
+            if (chkAll) {
+                chkAll.checked = chks.length > 0 && n === chks.length;
+                chkAll.indeterminate = n > 0 && n < chks.length;
+            }
+        }
 
         window.renderSubs = function () {
             var f = document.getElementById("filter-sub-status").value;
             var list = cachedSubs.filter(function (s) { return !f || s.status === f; });
             var el = document.getElementById("subs-list");
-            if (!list.length) { el.innerHTML = "<p style='color:#64748b;'>No submissions in this view.</p>"; return; }
+            if (!list.length) {
+                el.innerHTML = "<p style='color:#64748b;'>No submissions in this view.</p>";
+                updateBulkSubButtons();
+                return;
+            }
             el.innerHTML = list.map(function (s) {
-                var photos = (s.photos || []).map(function (p) {
+                var subPhotos = Array.isArray(s.photos) ? s.photos : [];
+                var photosHtml = subPhotos.map(function (p) {
                     var src = p.public_url || p.signed_url;
-                    return src ? '<img src="' + esc(src) + '" alt="' + esc(p.alt_text || s.title) + '">' : "";
+                    var pStatus = String(p.status || "pending").toLowerCase();
+                    var pPillCls = pStatus === "approved" ? "cm-pill-approved" : ((pStatus === "rejected" || pStatus === "removed") ? "cm-pill-hidden" : "cm-pill-pending");
+                    var cardCls = pStatus === "approved" ? " is-approved" : ((pStatus === "rejected" || pStatus === "removed") ? " is-rejected" : "");
+                    return '<div class="cm-photo-card' + cardCls + '">' +
+                        '<div class="cm-photo-head">' +
+                        '<label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; cursor:pointer; margin:0;">' +
+                        '<input type="checkbox" class="cm-photo-chk" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '"> Select</label>' +
+                        '<span class="cm-photo-pill ' + pPillCls + '">' + esc(formatPillText(pStatus)) + '</span>' +
+                        '</div>' +
+                        (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(src) + '" alt="' + esc(p.alt_text || s.title) + '"></a>' : '<div style="height:104px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; border-radius:6px; font-size:12px; color:#64748b;">No preview</div>') +
+                        '<div class="cm-photo-actions">' +
+                        '<button type="button" class="btn btn-primary btn-sm" data-action="approve-photo" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '">Approve</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" data-action="reject-photo" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '">Reject</button>' +
+                        '</div></div>';
                 }).join("");
+
+                var photoSection = "";
+                if (subPhotos.length) {
+                    photoSection = '<div class="cm-photo-toolbar">' +
+                        '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; margin:0;">' +
+                        '<input type="checkbox" class="cm-photo-select-all" data-sub-id="' + esc(s.id) + '"> Select All Images (' + subPhotos.length + ')</label>' +
+                        '<button type="button" class="btn btn-primary btn-sm" data-action="bulk-approve-photos" data-sub-id="' + esc(s.id) + '" disabled>Approve Selected (0)</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" data-action="bulk-reject-photos" data-sub-id="' + esc(s.id) + '" disabled>Reject Selected (0)</button>' +
+                        '</div><div class="cm-thumbs">' + photosHtml + '</div>';
+                }
+
                 var pill = s.status === "approved" ? "cm-pill-approved" : (s.status === "rejected" ? "cm-pill-hidden" : "cm-pill-pending");
                 return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; background:#fff;">' +
-                    '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">' +
+                    '<div style="display:flex; align-items:center; gap:8px;">' +
+                    '<input type="checkbox" class="cm-sub-chk" data-sub-id="' + esc(s.id) + '" aria-label="Select submission">' +
                     '<div><strong>' + esc(s.title) + '</strong> &bull; ' + esc(s.community_name) + ' (' + esc(s.municipality) + ')</div>' +
-                    '<div><span class="cm-pill ' + pill + '">' + esc(s.status) + '</span> <span class="cm-pill cm-pill-consent">Consent: ' + esc(s.consent_scope) + '</span></div>' +
+                    '</div>' +
+                    '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><span class="cm-pill ' + pill + '">' + esc(formatPillText(s.status)) + '</span> <span class="cm-pill cm-pill-consent">CONSENT: ' + esc(formatPillText(s.consent_scope)) + '</span></div>' +
                     '</div>' +
                     '<p style="margin:6px 0; font-size:12px; color:#334155;"><strong>Private Address:</strong> ' + esc(s.private_address) + ' (' + esc(Number(s.lat).toFixed(5)) + ', ' + esc(Number(s.lon).toFixed(5)) + ') &bull; <strong>Kind:</strong> ' + esc(s.nomination_kind) + ' &bull; <strong>Site:</strong> ' + esc(s.source_site_id) + '</p>' +
                     (s.description ? '<p style="margin:4px 0; font-size:13px; color:#1e293b;">' + esc(s.description) + '</p>' : '') +
-                    (photos ? '<div class="cm-thumbs">' + photos + '</div>' : '') +
+                    photoSection +
                     '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
-                    '<button type="button" class="btn btn-primary btn-sm" onclick="moderateSub(' + jsArg(s.id) + ', \'approve\')">Approve &amp; Publish</button>' +
-                    '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateSub(' + jsArg(s.id) + ', \'reject\')">Reject</button>' +
-                    '<button type="button" class="btn btn-danger btn-sm" style="background:#dc2626; color:#fff;" onclick="moderateSub(' + jsArg(s.id) + ', \'block_address\')">Reject &amp; Block Address</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" data-action="approve" data-sub-id="' + esc(s.id) + '">Approve &amp; Publish</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" data-action="reject" data-sub-id="' + esc(s.id) + '">Reject</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" style="background:#dc2626; color:#fff;" data-action="block_address" data-sub-id="' + esc(s.id) + '">Reject &amp; Block Address</button>' +
                     '</div></div>';
             }).join("");
+            updateBulkSubButtons();
         };
 
         window.renderDisps = function () {
@@ -290,10 +395,10 @@
             el.innerHTML = cachedDisps.map(function (d) {
                 var pill = d.status === "approved" ? "cm-pill-approved" : "cm-pill-hidden";
                 return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-                    '<div><strong>' + esc(d.title) + '</strong> &bull; ' + esc(d.public_address_label) + ' <span class="cm-pill ' + pill + '">' + esc(d.status) + '</span> <span class="cm-pill cm-pill-consent">' + esc(d.public_precision) + '</span></div>' +
+                    '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><strong>' + esc(d.title) + '</strong> &bull; ' + esc(d.public_address_label) + ' <span class="cm-pill ' + pill + '">' + esc(formatPillText(d.status)) + '</span> <span class="cm-pill cm-pill-consent">' + esc(formatPillText(d.public_precision)) + '</span></div>' +
                     '<div>' + (d.status === "approved"
-                        ? '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateDisp(' + jsArg(d.id) + ', \'hide\')">Hide</button>'
-                        : '<button type="button" class="btn btn-primary btn-sm" onclick="moderateDisp(' + jsArg(d.id) + ', \'unhide\')">Unhide</button>') +
+                        ? '<button type="button" class="btn btn-secondary btn-sm" data-action="hide" data-disp-id="' + esc(d.id) + '">Hide</button>'
+                        : '<button type="button" class="btn btn-primary btn-sm" data-action="unhide" data-disp-id="' + esc(d.id) + '">Unhide</button>') +
                     '</div></div>';
             }).join("");
         };
@@ -306,20 +411,35 @@
                     '<div><strong>' + esc(r.display_title) + '</strong> (' + esc(r.public_address_label) + ') &bull; Reason: <strong>' + esc(r.reason) + '</strong></div>' +
                     (r.private_details ? '<p style="margin:6px 0; font-size:12px; color:#475569;">' + esc(r.private_details) + '</p>' : '') +
                     '<div style="display:flex; gap:8px; margin-top:8px;">' +
-                    '<button type="button" class="btn btn-secondary btn-sm" onclick="moderateDisp(' + jsArg(r.display_id) + ', \'hide\')">Hide Display</button>' +
-                    '<button type="button" class="btn btn-primary btn-sm" onclick="resolveRep(' + jsArg(r.id) + ')">Mark Resolved</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" data-action="hide" data-disp-id="' + esc(r.display_id) + '">Hide Display</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" data-action="resolve_report" data-rep-id="' + esc(r.id) + '">Mark Resolved</button>' +
                     '</div></div>';
             }).join("");
         };
 
-        window.moderateSub = async function (subId, action) {
+        async function runModerateSub(subId, action) {
             var sub = cachedSubs.find(function (s) { return s.id === subId; });
             var approvePhotos = (action === "approve" && sub && Array.isArray(sub.photos))
-                ? sub.photos.map(function (p) { return { id: p.id, private_key: p.private_key }; })
+                ? sub.photos
+                    .filter(function (p) { return String(p.status || "").toLowerCase() !== "rejected" && !p.public_url; })
+                    .map(function (p) { return { id: p.id, private_key: p.private_key, public_url: p.public_url || null }; })
                 : [];
+            await callAdmin({ action: action, submission_id: subId, approve_photos: approvePhotos });
+        }
+
+        window.moderateSub = async function (subId, action) {
             try {
-                await callAdmin({ action: action, submission_id: subId, approve_photos: approvePhotos });
+                await runModerateSub(subId, action);
                 showAlert("Action '" + action + "' completed.", "success");
+                reloadAll();
+            } catch (e) { showAlert(e.message, "error"); }
+        };
+
+        window.moderatePhotos = async function (subId, photoIds, action) {
+            if (!photoIds || !photoIds.length) return;
+            try {
+                await callAdmin({ action: action, submission_id: subId, photo_ids: photoIds });
+                showAlert((action === "approve_photos" ? "Approved " : "Rejected ") + photoIds.length + " image(s).", "success");
                 reloadAll();
             } catch (e) { showAlert(e.message, "error"); }
         };
@@ -341,6 +461,89 @@
         };
 
         document.addEventListener("DOMContentLoaded", async function () {
+            document.getElementById("btn-refresh").addEventListener("click", function () { reloadAll(); });
+            document.getElementById("tab-subs").addEventListener("click", function () { switchTab("subs"); });
+            document.getElementById("tab-disps").addEventListener("click", function () { switchTab("disps"); });
+            document.getElementById("tab-reps").addEventListener("click", function () { switchTab("reps"); });
+            document.getElementById("filter-sub-status").addEventListener("change", function () { renderSubs(); });
+
+            document.getElementById("chk-subs-all").addEventListener("change", function (e) {
+                var checked = e.target.checked;
+                document.querySelectorAll(".cm-sub-chk").forEach(function (c) { c.checked = checked; });
+                updateBulkSubButtons();
+            });
+
+            async function handleBulkSubs(action) {
+                var ids = Array.prototype.slice.call(document.querySelectorAll(".cm-sub-chk:checked"))
+                    .map(function (c) { return c.getAttribute("data-sub-id"); })
+                    .filter(Boolean);
+                if (!ids.length) return;
+                try {
+                    for (var i = 0; i < ids.length; i++) {
+                        await runModerateSub(ids[i], action);
+                    }
+                    showAlert((action === "approve" ? "Approved " : "Rejected ") + ids.length + " submission(s).", "success");
+                    reloadAll();
+                } catch (e) {
+                    showAlert(e.message || "Bulk action failed.", "error");
+                    reloadAll();
+                }
+            }
+
+            document.getElementById("btn-bulk-approve-subs").addEventListener("click", function () { handleBulkSubs("approve"); });
+            document.getElementById("btn-bulk-reject-subs").addEventListener("click", function () { handleBulkSubs("reject"); });
+
+            document.getElementById("subs-list").addEventListener("change", function (e) {
+                var t = e.target;
+                if (t.classList.contains("cm-sub-chk")) {
+                    updateBulkSubButtons();
+                } else if (t.classList.contains("cm-photo-chk")) {
+                    updateBulkPhotoButtons(t.getAttribute("data-sub-id"));
+                } else if (t.classList.contains("cm-photo-select-all")) {
+                    var subId = t.getAttribute("data-sub-id");
+                    var checked = t.checked;
+                    document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]').forEach(function (c) { c.checked = checked; });
+                    updateBulkPhotoButtons(subId);
+                }
+            });
+
+            document.getElementById("subs-list").addEventListener("click", function (e) {
+                var btn = e.target.closest("button[data-action]");
+                if (!btn) return;
+                var action = btn.getAttribute("data-action");
+                var subId = btn.getAttribute("data-sub-id");
+                var photoId = btn.getAttribute("data-photo-id");
+                if (action === "approve" || action === "reject" || action === "block_address") {
+                    moderateSub(subId, action);
+                } else if (action === "approve-photo") {
+                    moderatePhotos(subId, [photoId], "approve_photos");
+                } else if (action === "reject-photo") {
+                    moderatePhotos(subId, [photoId], "reject_photos");
+                } else if (action === "bulk-approve-photos" || action === "bulk-reject-photos") {
+                    var ids = Array.prototype.slice.call(document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]:checked'))
+                        .map(function (c) { return c.getAttribute("data-photo-id"); })
+                        .filter(Boolean);
+                    moderatePhotos(subId, ids, action === "bulk-approve-photos" ? "approve_photos" : "reject_photos");
+                }
+            });
+
+            document.getElementById("disps-list").addEventListener("click", function (e) {
+                var btn = e.target.closest("button[data-action]");
+                if (!btn) return;
+                moderateDisp(btn.getAttribute("data-disp-id"), btn.getAttribute("data-action"));
+            });
+
+            document.getElementById("reps-list").addEventListener("click", function (e) {
+                var btn = e.target.closest("button[data-action]");
+                if (!btn) return;
+                var action = btn.getAttribute("data-action");
+                if (action === "hide") {
+                    moderateDisp(btn.getAttribute("data-disp-id"), "hide");
+                } else if (action === "resolve_report") {
+                    resolveRep(btn.getAttribute("data-rep-id"));
+                }
+            });
+
             sbClient = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
             if (!sbClient) return;
             var sess = await sbClient.auth.getSession();

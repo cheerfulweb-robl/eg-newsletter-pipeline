@@ -52,7 +52,10 @@ Options -Indexes
   # Redirect legacy /admin to staff operations portal
   RewriteRule ^admin/?$ /staff/admin-approvals.html [R=301,L,NC]
 
-  RewriteRule ^events/?$ /index.html [L]
+  # Category head pages: inject page-specific title, OG image, and JSON-LD via api/page_meta.php
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(events|sales|dining|restaurant|restaurants|directory|businesses|this-weekend|weekend|christmas-lights|newsroom|press)/?$ /api/page_meta.php?kind=$1&head=1 [L,QSA]
 
   # Listing pages: same app page, with that listing's title, description, image and address
   # in the share (Open Graph / Twitter) tags, filled in by api/page_meta.php

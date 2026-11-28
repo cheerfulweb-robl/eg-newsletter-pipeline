@@ -87,19 +87,29 @@ function isStaleDisplay(lastConfirmedAt) {
 
 async function stripExifAndResize(file) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-  const w = Math.max(1, Math.round(bitmap.width * scale));
-  const h = Math.max(1, Math.round(bitmap.height * scale));
+  let scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+  const qualities = [0.84, 0.72, 0.6, 0.48, 0.36];
+  let blob = null;
+  for (let pass = 0; pass < 3; pass++) {
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    for (const q of qualities) {
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', q));
+      if (blob && blob.size <= 150 * 1024) break;
+    }
+    if (blob && blob.size <= 150 * 1024) break;
+    scale *= 0.75;
+  }
   const buf = await blob.arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', buf);
   const sha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  return { blob, sha256, ext: 'jpg' };
+  return { blob, sha256, ext: 'webp', mime: 'image/webp' };
 }
 
 export default function ChristmasLights() {
@@ -112,7 +122,7 @@ export default function ChristmasLights() {
   const [tourMinutes, setTourMinutes] = useState(60);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [regionScope, setRegionScope] = useState(routeCommunity ? 'all' : 'local');
+  const [regionScope, setRegionScope] = useState('all');
   const [selectedCommunity, setSelectedCommunity] = useState(routeCommunity || 'all');
   const [selectedFeature, setSelectedFeature] = useState('all');
   const [viewMode, setViewMode] = useState('split');
@@ -133,6 +143,7 @@ export default function ChristmasLights() {
   const [submitSuccess, setSubmitSuccess] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const turnstileRef = useRef(null);
+  const turnstileWidgetIdRef = useRef(null);
   const [form, setForm] = useState({
     nomination_kind: 'homeowner',
     title: '',
@@ -147,6 +158,7 @@ export default function ChristmasLights() {
     pinLon: null,
   });
   const [photoFiles, setPhotoFiles] = useState([]);
+  const [submitPulseDismissed, setSubmitPulseDismissed] = useState(false);
 
   // Report / Takedown modal state
   const [reportTarget, setReportTarget] = useState(null);
@@ -244,14 +256,14 @@ export default function ChristmasLights() {
   // Render Cloudflare Turnstile when Submit modal opens
   useEffect(() => {
     if (!showSubmit || !TURNSTILE_SITE_KEY || !turnstileRef.current) return;
-    let widgetId = null;
     const renderWidget = () => {
       if (window.turnstile && turnstileRef.current) {
         turnstileRef.current.innerHTML = '';
-        widgetId = window.turnstile.render(turnstileRef.current, {
+        turnstileWidgetIdRef.current = window.turnstile.render(turnstileRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           callback: (tok) => setTurnstileToken(tok),
           'expired-callback': () => setTurnstileToken(''),
+          'error-callback': () => setTurnstileToken(''),
         });
       }
     };
@@ -265,7 +277,10 @@ export default function ChristmasLights() {
       document.head.appendChild(s);
     }
     return () => {
-      if (widgetId !== null && window.turnstile?.remove) window.turnstile.remove(widgetId);
+      if (turnstileWidgetIdRef.current !== null && window.turnstile?.remove) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
     };
   }, [showSubmit]);
 
@@ -327,6 +342,10 @@ export default function ChristmasLights() {
 
   async function handleSubmitDisplay(e) {
     e.preventDefault();
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setSubmitError('Please complete the human verification check below before submitting.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError('');
     setSubmitSuccess('');
@@ -372,7 +391,7 @@ export default function ChristmasLights() {
         if (authData?.ok && authData.signed_url) {
           await fetch(authData.signed_url, {
             method: 'PUT',
-            headers: { 'Content-Type': 'image/jpeg' },
+            headers: { 'Content-Type': clean.mime || 'image/webp' },
             body: clean.blob,
           });
         }
@@ -380,12 +399,17 @@ export default function ChristmasLights() {
 
       setShowSubmit(false);
       setPhotoFiles([]);
+      setSubmitPulseDismissed(false);
       setTurnstileToken('');
       setForm((prev) => ({ ...prev, title: '', address: '', description: '', features: [], pinLat: null, pinLon: null }));
       setActionMsg('Submitted! Please check your email and click the verification link within 48 hours.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSubmitError(err.message || 'Could not submit display.');
+      setTurnstileToken('');
+      if (turnstileWidgetIdRef.current !== null && window.turnstile?.reset) {
+        try { window.turnstile.reset(turnstileWidgetIdRef.current); } catch {}
+      }
     } finally {
       setSubmitting(false);
     }
@@ -894,7 +918,11 @@ export default function ChristmasLights() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
-                  onChange={(e) => setPhotoFiles(Array.from(e.target.files || []).slice(0, 3))}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []).slice(0, 3);
+                    setPhotoFiles(files);
+                    if (files.length > 0) setSubmitPulseDismissed(false);
+                  }}
                   className="text-xs"
                 />
               </div>
@@ -913,9 +941,12 @@ export default function ChristmasLights() {
 
               {TURNSTILE_SITE_KEY && <div ref={turnstileRef} />}
 
+              <style>{`@keyframes wg-submit-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }`}</style>
               <button
                 type="submit"
                 disabled={submitting}
+                onClick={() => setSubmitPulseDismissed(true)}
+                style={photoFiles.length > 0 && !submitPulseDismissed && !submitting ? { animation: 'wg-submit-pulse 1.2s ease-in-out infinite' } : undefined}
                 className="w-full py-3 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-50 text-white font-black text-sm"
               >
                 {submitting ? 'Submitting...' : 'Submit Display for Review'}

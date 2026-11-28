@@ -1,12 +1,22 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 /*
- * FOOTER LOCKED DOWN:
- * This 4-column footer is standardized across all public, hamper, news, and staff/admin pages.
- * Do NOT modify this footer unless explicitly requested by the user.
+ * FOOTER:
+ * Standardized 4-column footer across public pages.
+ * Accordions are collapsed by default on mobile & tablet (< 1024px) and open on desktop.
  */
 export default function Footer() {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync);
+    return () => (mq.removeEventListener ? mq.removeEventListener('change', sync) : mq.removeListener(sync));
+  }, []);
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -15,12 +25,12 @@ export default function Footer() {
           <div className="footer-col">
             <Link to="/">
               <img
-                src="/welcome-eg-logo.svg"
+                src="/welcomeEG-TRANS2000x400-2.svg"
                 alt="Welcome East Gwillimbury"
                 className="footer-logo"
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = 'welcome-eg-logo.svg';
+                  e.target.src = 'welcomeEG-TRANS2000x400-2.svg';
                 }}
               />
             </Link>
@@ -44,7 +54,7 @@ export default function Footer() {
 
           {/* Column 2: Community & Calendars */}
           <div className="footer-col">
-            <details className="footer-accordion" open>
+            <details className="footer-accordion" open={isDesktop}>
               <summary className="footer-heading">
                 <span>📅 Community &amp; Calendars</span>
                 <span className="footer-accordion-icon">▼</span>
@@ -61,7 +71,7 @@ export default function Footer() {
 
           {/* Column 3: Submissions */}
           <div className="footer-col">
-            <details className="footer-accordion" open>
+            <details className="footer-accordion" open={isDesktop}>
               <summary className="footer-heading">
                 <span>🏪 Submissions</span>
                 <span className="footer-accordion-icon">▼</span>
@@ -79,7 +89,7 @@ export default function Footer() {
 
           {/* Column 4: Portals & Administration */}
           <div className="footer-col">
-            <details className="footer-accordion" open>
+            <details className="footer-accordion" open={isDesktop}>
               <summary className="footer-heading">
                 <span>🔐 Accounts &amp; Legal</span>
                 <span className="footer-accordion-icon">▼</span>

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
+import { matchEventToCalendarDay } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
 
 // "About the business" + "More from this business" on a listing's detail page (v59).
@@ -13,8 +14,37 @@ function kindOf(item) {
   return listingKind(item);
 }
 
+function nextOccurrenceDate(item) {
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  for (let offset = 0; offset <= 45; offset++) {
+    const d = new Date(todayMid.getTime() + offset * 86400000);
+    if (matchEventToCalendarDay(item, d, offset, todayMid)) {
+      return d;
+    }
+  }
+  return null;
+}
+
 function shortDate(item) {
+  const isRecurring =
+    item.date_type === 'recurring' ||
+    Boolean(item.recurrence_rule) ||
+    /\b(every|weekly|monthly|daily)\b/i.test(item.event_date_label || '');
   const raw = item.event_start_date || item.expires_after;
+  const now = new Date();
+  const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  if (isRecurring || (raw && raw < todayYmd)) {
+    const nextD = nextOccurrenceDate(item);
+    if (nextD) {
+      return nextD.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    }
+    if (isRecurring) {
+      return item.event_date_label || '';
+    }
+  }
+
   if (!raw) return item.event_date_label || '';
   const d = new Date(`${raw}T12:00:00`);
   return isNaN(d) ? (item.event_date_label || '') : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
@@ -29,6 +59,7 @@ const GROUPS = [
 // Used on listing pages (event = the listing being shown) and on the business page
 // (/businesses/<name>: listing passed in directly, page = 'business').
 export default function BusinessPanel({ event, listing: listingProp = null, page = 'event-details' }) {
+  const location = useLocation();
   const [listing, setListing] = useState(listingProp);
   const [related, setRelated] = useState([]);
   const [expandedGroups, setExpandedGroups] = useState({});
@@ -45,26 +76,50 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     (async () => {
       try {
         const pattern = businessName.replace(/[\\%_]/g, '\\$&');
+        const shortBase = businessName.replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
+        const fuzzyBase = (shortBase.length >= 4 ? shortBase : businessName).replace(/[\\%_]/g, '\\$&');
         const today = new Date().toISOString().slice(0, 10);
-        const [dir, more] = await Promise.all([
+        const dirId = listingProp?.id || null;
+        const [dir, more, partnerRes] = await Promise.all([
           listingProp ? Promise.resolve({ data: [listingProp] }) : supabase.from('directory_listings')
             .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
             .eq('status', 'approved').ilike('name', pattern).limit(1),
           (() => {
             let q = supabase.from('vendor_events')
-              .select('id, slug, title, category, event_date_label, event_start_date, expires_after, price_text')
-              .eq('status', 'approved').ilike('business_name', pattern)
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, directory_listing_id')
+              .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
               .limit(24);
+            if (dirId) {
+              q = q.or(`directory_listing_id.eq.${dirId},business_name.ilike.%${fuzzyBase}%`);
+            } else {
+              q = q.ilike('business_name', `%${fuzzyBase}%`);
+            }
             if (excludeId) q = q.neq('id', excludeId);
             return q;
           })(),
+          supabase.from('partners')
+            .select('id, business_name, offer_details, category, location')
+            .eq('status', 'Approved')
+            .ilike('business_name', `%${fuzzyBase}%`)
+            .limit(12),
         ]);
         if (!alive) return;
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
+        const evRows = more.error
+          ? (await supabase.from('vendor_events').select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text').eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).or(`expires_after.is.null,expires_after.gte.${today}`).limit(24)).data || []
+          : (more.data || []);
+        const partnerRows = (partnerRes?.data || []).map((p) => ({
+          id: `partner-${p.id}`,
+          slug: null,
+          title: p.offer_details || `${p.business_name} Special Offer`,
+          category: 'special_sale',
+          event_date_label: 'Ongoing Partner Offer',
+          price_text: p.offer_details || '',
+        }));
         setListing(resolved);
-        setRelated(more.data || []);
+        setRelated([...evRows, ...partnerRows]);
         if (resolved?.id) {
           supabase.rpc('wg_claimed_business_ids').then(({ data: ids }) => {
             if (alive && Array.isArray(ids)) setAlreadyClaimed(ids.includes(resolved.id));
@@ -84,40 +139,56 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     : null;
   const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(georgina|, on)/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
 
+  const eventKind = event ? kindOf(event) : '';
+  const fromState = page !== 'business' ? {
+    from: {
+      path: `${location.pathname}${location.search}`,
+      label: event?.title || businessName || 'Previous page',
+      sectionPath: eventKind === 'dining' ? '/dining' : eventKind === 'sale' ? '/sales' : '/events',
+      sectionLabel: eventKind === 'dining' ? 'Dining' : eventKind === 'sale' ? 'Sales' : 'Events',
+    },
+  } : undefined;
+
+  const featureImg = listing ? (
+    <img
+      src={listing.image_url || '/placeholder-eg-500x500.png'}
+      alt={listing.name || businessName}
+      onError={(e) => {
+        if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
+      }}
+      className={page === 'business'
+        ? 'w-full max-w-[400px] lg:w-[400px] aspect-square object-cover rounded-2xl border border-gray-200 bg-gray-50'
+        : 'w-14 h-14 sm:w-20 sm:h-20 aspect-square object-cover rounded-xl border border-gray-200 bg-gray-50 shrink-0'}
+    />
+  ) : null;
+
   return (
     <section className="mt-8 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6">
-      <div className="flex items-start gap-3 sm:gap-4">
-        {listing ? (
-          <img
-            src={listing.image_url || '/placeholder-eg-500x500.png'}
-            alt={listing.name || businessName}
-            onError={(e) => {
-              if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
-            }}
-            className="w-14 h-14 sm:w-20 sm:h-20 aspect-square object-cover rounded-xl border border-gray-200 bg-gray-50 shrink-0"
-          />
-        ) : (
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00008b] flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5" />
+      <div className={page === 'business' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start gap-6' : 'space-y-6'}>
+        <div className="min-w-0 space-y-4">
+          <div className="flex items-start gap-3 sm:gap-4">
+            {page !== 'business' && (featureImg || (
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00008b] flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+            ))}
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">About the business</p>
+              <h2 className="text-xl font-black text-gray-900 break-words">
+                {listing?.slug && page !== 'business'
+                  ? <Link to={businessPath(listing)} state={fromState} className="hover:text-[#00008b] hover:underline">{listing.name}</Link>
+                  : (listing?.name || businessName)}
+              </h2>
+              {listing?.category && <p className="text-sm text-gray-600">{listing.category}</p>}
+            </div>
           </div>
-        )}
-        <div className="min-w-0">
-          <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">About the business</p>
-          <h2 className="text-xl font-black text-gray-900 break-words">
-            {listing?.slug && page !== 'business'
-              ? <Link to={businessPath(listing)} className="hover:text-[#00008b] hover:underline">{listing.name}</Link>
-              : (listing?.name || businessName)}
-          </h2>
-          {listing?.category && <p className="text-sm text-gray-600">{listing.category}</p>}
-        </div>
-      </div>
 
       {listing?.notes && String(listing.notes).trim() && (
         <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{String(listing.notes).trim()}</p>
       )}
 
       {listing && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+        <div className={page === 'business' ? 'grid gap-3 sm:grid-cols-2 text-sm' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm'}>
           {(listing.location || listing.community) && (
             <div className="flex items-start gap-2 text-gray-700">
               <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -153,10 +224,17 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
       )}
 
       {listing?.slug && page !== 'business' && (
-        <Link to={businessPath(listing)} className="inline-flex items-center gap-1 text-sm font-black text-[#00008b] hover:underline">
+        <Link to={businessPath(listing)} state={fromState} className="inline-flex items-center gap-1 text-sm font-black text-[#00008b] hover:underline">
           See the {listing.name} page <ArrowRight className="w-4 h-4" />
         </Link>
       )}
+        </div>
+        {page === 'business' && featureImg && (
+          <div className="flex justify-start lg:justify-end">
+            {featureImg}
+          </div>
+        )}
+      </div>
 
       {page === 'business' && related.length === 0 && (
         <p className="text-sm text-gray-500">No upcoming events, dining specials or sales right now. Check back soon.</p>
@@ -164,7 +242,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
 
       {related.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wider text-gray-800">More from {listing?.name || businessName}</h3>
+          <h3 className="text-sm font-black uppercase tracking-wider text-gray-800">{page === 'business' ? 'Specials, Events & Offers' : `More from ${listing?.name || businessName}`}</h3>
           {GROUPS.map(({ key, label, Icon }) => {
             const items = related.filter((it) => kindOf(it) === key);
             if (!items.length) return null;
@@ -199,6 +277,71 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               </div>
             );
           })}
+        </div>
+      )}
+
+      {Array.isArray(listing?.gallery_urls) && listing.gallery_urls.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+          {listing.gallery_urls.slice(0, 6).map((src, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
+              className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] transition-colors cursor-pointer"
+              title="Click to view full size"
+            >
+              <img src={src} alt={`${listing.name} photo ${idx + 1}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {Array.isArray(listing?.menu_items?.service_options) && listing.menu_items.service_options.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {listing.menu_items.service_options.map((opt) => (
+            <span key={opt} className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black uppercase tracking-wider">
+              {opt}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {Array.isArray(listing?.menu_items?.sections) && listing.menu_items.sections.length > 0 && (
+        <div className="space-y-4 pt-4 border-t border-gray-100">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-black uppercase tracking-wider text-gray-900 flex items-center gap-2">
+              <Utensils className="w-4 h-4 text-[#00008b]" /> Menu &amp; Price List
+            </h3>
+            {listing.menu_updated_at && (
+              <span className="text-xs font-semibold text-gray-500">
+                Updated {new Date(listing.menu_updated_at).toLocaleDateString('en-CA')}
+              </span>
+            )}
+          </div>
+          <div className="space-y-4">
+            {listing.menu_items.sections.map((sec, sIdx) => (
+              <div key={sIdx} className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 space-y-2.5">
+                {sec.name && (
+                  <h4 className="text-sm font-black uppercase tracking-wider text-[#00008b]">{sec.name}</h4>
+                )}
+                <ul className="divide-y divide-gray-200/80">
+                  {(sec.items || []).map((item, iIdx) => (
+                    <li key={iIdx} className="py-2 first:pt-0 last:pb-0">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-sm font-bold text-gray-900 break-words">{item.name}</span>
+                        {item.price && (
+                          <span className="text-sm font-black text-emerald-800 shrink-0 whitespace-nowrap">{item.price}</span>
+                        )}
+                      </div>
+                      {item.description && (
+                        <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{item.description}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

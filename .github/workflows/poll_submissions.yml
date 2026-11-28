@@ -1,0 +1,27 @@
+name: Poll Submission Email Inbox
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Poll submission@welcomeeg.ca IMAP inbox
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SUBMISSION_IMAP_HOST: ${{ secrets.SUBMISSION_IMAP_HOST }}
+          SUBMISSION_IMAP_PORT: ${{ secrets.SUBMISSION_IMAP_PORT }}
+          SUBMISSION_IMAP_USER: ${{ secrets.SUBMISSION_IMAP_USER }}
+          SUBMISSION_IMAP_PASSWORD: ${{ secrets.SUBMISSION_IMAP_PASSWORD }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          ADMIN_ALERT_EMAIL: ${{ secrets.ADMIN_ALERT_EMAIL || secrets.TEST_RECIPIENT }}
+        run: python scripts/poll_submission_inbox.py

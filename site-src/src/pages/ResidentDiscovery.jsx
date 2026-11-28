@@ -374,7 +374,7 @@ export default function ResidentDiscovery() {
 
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('cat') || 'All');
 
-  const [includePast, setIncludePast] = useState(searchParams.get('past') === '1');
+  const includePast = false;
 
 
 
@@ -2340,7 +2340,15 @@ export default function ResidentDiscovery() {
 
   const filteredNews = useMemo(() => {
     if (!debouncedSearch.trim()) return [];
-    return filterByQuery(newsList, debouncedSearch, n => `${n.title} ${n.business_name} ${n.summary} ${n.category}`);
+    const cutoff = getTorontoTodayMidnight();
+    cutoff.setDate(cutoff.getDate() - 30);
+    const freshNews = newsList.filter(n => {
+      if (isListingExpired(n)) return false;
+      const d = parseToMidnight(n.event_start_date || n.published_at || n.date);
+      if (d && d.getTime() < cutoff.getTime()) return false;
+      return true;
+    });
+    return filterByQuery(freshNews, debouncedSearch, n => `${n.title} ${n.business_name} ${n.summary} ${n.category}`);
   }, [newsList, debouncedSearch]);
 
 
@@ -3940,19 +3948,9 @@ export default function ResidentDiscovery() {
 
               </h2>
 
-              <p className="text-xs text-gray-500 font-bold mt-1">
-
+              <p className="text-base text-gray-500 font-bold mt-1">
                 Found {totalMatches} matching result{totalMatches === 1 ? '' : 's'} across businesses, events, dining, sales, and community news
               </p>
-              <label className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-800 cursor-pointer select-none hover:border-[#00008b]">
-                <input
-                  type="checkbox"
-                  checked={includePast}
-                  onChange={e => setIncludePast(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 text-[#00008b] focus:ring-[#00008b]"
-                />
-                <span>Include past listings</span>
-              </label>
 
             </div>
 
@@ -4022,7 +4020,7 @@ export default function ResidentDiscovery() {
 
                       <div className="flex items-start justify-between gap-2 mb-2">
 
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-blue-50 text-[#00008b] border border-blue-200">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-blue-50 text-[#00008b] border border-blue-200">
 
                           {b.category}
 
@@ -4030,7 +4028,7 @@ export default function ResidentDiscovery() {
 
                         {b.community && (
 
-                          <span className="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
 
                             {b.community}
 
@@ -4211,22 +4209,6 @@ export default function ResidentDiscovery() {
 
                           </div>
 
-                          <button
-
-                            type="button"
-
-                            onClick={() => handleToggleBookmark(evt)}
-
-                            className="p-1.5 hover:bg-gray-100 rounded-full text-gray-400 hover:text-rose-500 transition-colors"
-
-                            title={saved ? 'Remove from saved' : 'Save event'}
-
-                          >
-
-                            <Bookmark className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
-
-                          </button>
-
                         </div>
 
                         <h4 className="text-lg font-black text-gray-900 group-hover:text-[#00008b] transition-colors line-clamp-2 mb-2">
@@ -4364,7 +4346,7 @@ export default function ResidentDiscovery() {
 
                         {d.event_date_label && (
 
-                          <span className="text-[11px] font-bold text-gray-500">
+                          <span className="text-xs font-bold text-gray-500">
 
                             {d.event_date_label}
 
@@ -4499,22 +4481,6 @@ export default function ResidentDiscovery() {
 
                           </span>
 
-                          <button
-
-                            type="button"
-
-                            onClick={() => handleToggleBookmark(sale)}
-
-                            className="p-1.5 hover:bg-gray-100 rounded-full text-gray-400 hover:text-rose-500 transition-colors"
-
-                            title={saved ? 'Remove from saved' : 'Save deal'}
-
-                          >
-
-                            <Bookmark className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
-
-                          </button>
-
                         </div>
 
                         <h4 className="text-lg font-black text-gray-900 group-hover:text-[#00008b] transition-colors line-clamp-2 mb-2">
@@ -4630,7 +4596,7 @@ export default function ResidentDiscovery() {
 
                       <div className="flex items-start justify-between gap-2 mb-2">
 
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-200">
 
                           <Newspaper className="w-3 h-3 text-rose-600" />
 
@@ -4640,7 +4606,7 @@ export default function ResidentDiscovery() {
 
                         {n.event_date_label && (
 
-                          <span className="text-[11px] font-bold text-gray-500">
+                          <span className="text-xs font-bold text-gray-500">
 
                             {n.event_date_label}
 
@@ -5050,94 +5016,6 @@ export default function ResidentDiscovery() {
 
 
                             </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                            <button
-
-
-
-
-
-
-
-                              type="button"
-
-
-
-
-
-
-
-                              onClick={() => handleToggleBookmark(evt)}
-
-
-
-
-
-
-
-                              className={`p-2 rounded-xl transition-colors ${
-
-
-
-
-
-
-
-                                saved ? 'bg-amber-100 text-amber-900' : 'bg-gray-50 text-gray-400 hover:text-gray-900 hover:bg-gray-100'
-
-
-
-
-
-
-
-                              }`}
-
-
-
-
-
-
-
-                              title={saved ? 'Saved' : 'Save for Later'}
-
-
-
-
-
-
-
-                            >
-
-
-
-
-
-
-
-                              <Bookmark className="w-4 h-4 fill-current" />
-
-
-
-
-
-
-
-                            </button>
 
 
 
@@ -6050,7 +5928,7 @@ export default function ResidentDiscovery() {
 
 
 
-                          <p className="text-[11px] text-gray-600">{formatDDMonthYYYY(evt.event_date_label)}</p>
+                          <p className="text-xs text-gray-600">{formatDDMonthYYYY(evt.event_date_label)}</p>
 
 
 
@@ -6058,7 +5936,7 @@ export default function ResidentDiscovery() {
 
 
 
-                          <p className="text-[10px] text-gray-500">{evt.location}</p>
+                          <p className="text-xs text-gray-500">{evt.location}</p>
 
 
 
@@ -6596,7 +6474,7 @@ export default function ResidentDiscovery() {
 
 
 
-                          <span className="text-[11px] font-medium uppercase tracking-wider text-blue-900 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                          <span className="text-xs font-medium uppercase tracking-wider text-blue-900 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
 
 
 
@@ -6628,7 +6506,7 @@ export default function ResidentDiscovery() {
 
 
 
-                            <span className="text-[10px] font-medium uppercase tracking-wider bg-rose-50 text-rose-700 px-2 py-0.5 rounded-md border border-rose-200">
+                            <span className="text-xs font-medium uppercase tracking-wider bg-rose-50 text-rose-700 px-2 py-0.5 rounded-md border border-rose-200">
 
 
 
@@ -6701,94 +6579,6 @@ export default function ResidentDiscovery() {
 
 
                         </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        <button
-
-
-
-
-
-
-
-                          type="button"
-
-
-
-
-
-
-
-                          onClick={() => handleToggleBookmark(sale)}
-
-
-
-
-
-
-
-                          className={`p-2 rounded-xl transition-colors ${
-
-
-
-
-
-
-
-                            saved ? 'bg-amber-100 text-amber-900' : 'bg-gray-50 text-gray-400 hover:text-gray-900 hover:bg-gray-100'
-
-
-
-
-
-
-
-                          }`}
-
-
-
-
-
-
-
-                          title={saved ? 'Saved' : 'Save Deal for Later'}
-
-
-
-
-
-
-
-                        >
-
-
-
-
-
-
-
-                          <Bookmark className="w-4 h-4 fill-current" />
-
-
-
-
-
-
-
-                        </button>
 
 
 
@@ -7679,7 +7469,7 @@ export default function ResidentDiscovery() {
 
 
 
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                  <span className="text-xs font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
 
 
 
@@ -8007,7 +7797,7 @@ export default function ResidentDiscovery() {
 
 
 
-                        <div className="flex items-center justify-between text-[11px] font-black uppercase mb-2">
+                        <div className="flex items-center justify-between text-xs font-black uppercase mb-2">
 
 
 
@@ -8039,7 +7829,7 @@ export default function ResidentDiscovery() {
 
 
 
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
+                          <span className={`px-2 py-0.5 rounded text-xs ${
 
 
 
@@ -8191,7 +7981,7 @@ export default function ResidentDiscovery() {
 
 
 
-                        <span className="text-[10px] text-gray-500 font-bold">
+                        <span className="text-xs text-gray-500 font-bold">
 
 
 
@@ -8463,7 +8253,7 @@ export default function ResidentDiscovery() {
 
 
 
-            <span className="text-[10px] font-black uppercase tracking-wider bg-blue-50 text-[#00008b] px-3 py-1 rounded-full border border-blue-200 inline-block">
+            <span className="text-xs font-black uppercase tracking-wider bg-blue-50 text-[#00008b] px-3 py-1 rounded-full border border-blue-200 inline-block">
 
 
 
@@ -8623,7 +8413,7 @@ export default function ResidentDiscovery() {
 
 
 
-            <p className="text-[11px] text-gray-500 font-bold">
+            <p className="text-xs text-gray-500 font-bold">
 
 
 

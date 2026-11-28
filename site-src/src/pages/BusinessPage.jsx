@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
@@ -12,7 +12,9 @@ import { isUuid, slugOrAliasFilter } from '../utils/links';
 
 export default function BusinessPage() {
   const { slug } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  const from = location.state?.from || null;
   const [listing, setListing] = useState(null);
   const [state, setState] = useState('loading'); // loading | ok | missing
 
@@ -20,11 +22,22 @@ export default function BusinessPage() {
     let alive = true;
     setState('loading');
     (async () => {
-      let q = supabase.from('directory_listings')
-        .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-        .eq('status', 'approved');
-      q = isUuid(slug) ? q.eq('id', slug) : q.or(slugOrAliasFilter(slug));
-      const { data } = await q.limit(1);
+      const baseCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url';
+      const optCols = ['gallery_urls', 'menu_items', 'menu_updated_at'];
+      const runSelect = (cols) => {
+        let q = supabase.from('directory_listings').select(cols).eq('status', 'approved');
+        q = isUuid(slug) ? q.eq('id', slug) : q.or(slugOrAliasFilter(slug));
+        return q.limit(1);
+      };
+      let { data, error } = await runSelect(`${baseCols}, ${optCols.join(', ')}`);
+      if (error && /menu_items|menu_updated_at|gallery_urls/.test(error.message || '')) {
+        const remaining = optCols.filter((c) => !String(error.message || '').includes(c));
+        const res = await runSelect(remaining.length ? `${baseCols}, ${remaining.join(', ')}` : baseCols);
+        data = res.data;
+        if (res.error && remaining.length) {
+          ({ data } = await runSelect(baseCols));
+        }
+      }
       if (!alive) return;
       const row = data && data[0];
       if (!row) { setState('missing'); return; }
@@ -39,9 +52,47 @@ export default function BusinessPage() {
   return (
     <div className="max-w-[1440px] mx-auto w-full px-4 md:px-8 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <Link to="/directory" className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-[#00008b]">
-          <ArrowLeft className="w-3.5 h-3.5" /> All businesses
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {from?.path ? (
+            <Link
+              to={from.path}
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all min-h-[44px]"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-[240px] sm:max-w-[360px]">Back to {from.label || 'previous page'}</span>
+            </Link>
+          ) : (
+            <Link
+              to="/directory"
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all min-h-[44px]"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>All businesses</span>
+            </Link>
+          )}
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
+            <Link to="/" className="hover:text-blue-900 shrink-0">Home</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            {from?.path ? (
+              <>
+                {from.sectionPath && from.sectionLabel && (
+                  <>
+                    <Link to={from.sectionPath} className="hover:text-blue-900 shrink-0">{from.sectionLabel}</Link>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </>
+                )}
+                <Link to={from.path} className="hover:text-blue-900 min-w-0 max-w-[200px] truncate">{from.label}</Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </>
+            ) : (
+              <>
+                <Link to="/directory" className="hover:text-blue-900 shrink-0">Businesses</Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </>
+            )}
+            <span className="text-slate-800 font-bold min-w-0 max-w-full break-words">{listing?.name || 'Business'}</span>
+          </nav>
+        </div>
         {state === 'ok' && listing && (
           <SomethingChangedButton
             itemTitle={listing.name}

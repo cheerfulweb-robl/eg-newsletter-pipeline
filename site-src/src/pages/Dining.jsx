@@ -1502,25 +1502,27 @@ export default function Dining() {
 
                   </div>
 
-                  {/* Bottom Action Links: Directions & Description Button */}
-                  <div className="mt-6 px-6 py-3.5 -mx-6 -mb-6 bg-coral-50/50 border-t border-lake-100 flex items-center justify-between gap-2">
+                  {/* Bottom Action Links: Directions & Description Button (own row right-aligned so "Description" never wraps) */}
+                  <div className="mt-6 px-6 py-3.5 -mx-6 -mb-6 bg-coral-50/50 border-t border-lake-100 flex flex-col gap-2">
                     <a
                       href={gmapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-bold text-green-800 hover:text-green-900 flex items-center gap-1 py-2 px-1"
+                      className="text-xs font-bold text-green-800 hover:text-green-900 flex items-center gap-1 py-1 px-1"
                     >
-                      <MapPin className="w-3.5 h-3.5 text-green-800" />
+                      <MapPin className="w-3.5 h-3.5 text-green-800 shrink-0" />
                       <span>Directions &amp; Reviews</span>
                     </a>
 
-                    <Link
-                      to={`/dining/${restaurant.slug || restaurant.id}`}
-                      className="px-4 py-2 rounded-full bg-lake-800 hover:bg-coral-600 text-white text-[13px] font-black uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-xs"
-                    >
-                      <span>Description</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex justify-end">
+                      <Link
+                        to={`/dining/${restaurant.slug || restaurant.id}`}
+                        className="px-4 py-2 rounded-full bg-lake-800 hover:bg-coral-600 text-white text-[13px] font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap shrink-0"
+                      >
+                        <span>Description</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </Link>
+                    </div>
                   </div>
                   </div>
                 </div>

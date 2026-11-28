@@ -20,10 +20,16 @@ import requests
 
 DEFAULT_SUPABASE_URL = "https://cyxomkhydsmttefanalx.supabase.co"
 DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_o21_dFCXCHW2fvVJNS45Tw_sFVcprqw"
+EXPECTED_SUPABASE_HOST = "cyxomkhydsmttefanalx.supabase.co"
 
 
 def _get_supabase_config() -> Dict[str, Any]:
     url = (os.environ.get("SUPABASE_URL") or DEFAULT_SUPABASE_URL).strip().rstrip("/")
+    parsed_host = (urlparse(url).hostname or "").lower()
+    if parsed_host != EXPECTED_SUPABASE_HOST:
+        raise RuntimeError(
+            f"SAFETY LOCK: SUPABASE_URL host '{parsed_host}' does not match Welcome East Gwillimbury ({EXPECTED_SUPABASE_HOST}). Aborting to prevent cross-site newsletter/autopost duplication."
+        )
     key = (
         os.environ.get("SUPABASE_SERVICE_KEY")
         or os.environ.get("SUPABASE_KEY")

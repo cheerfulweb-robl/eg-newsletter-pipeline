@@ -516,9 +516,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     const WG_STAFF_MENU = [
         { title: "Review & Approvals", items: [
             ["/staff/admin-approvals.html", "Approvals Queue", "&#128203;", "editorial"],
+            ["/staff/snap-read.html", "Snap & Read Menu / Flyer", "&#128248;", "editorial"],
             ["/staff/admin-approvals.html?view=import", "Import from URL", "&#11015;&#65039;", "editorial"],
             ["/staff/unverified.html", "Unverified Submissions", "&#9993;&#65039;", "editorial"],
-            ["/staff/corrections.html", "Statements of Correction", "&#9878;&#65039;", "editorial"],
             ["/staff/ask-wg.html", "Ask WG Chats & Leads", "&#128172;", "admin"],
             ["/staff/maps.html", "York Region Lights", "&#127876;", "admin"],
             ["/submit-event", "Submit / Add Event", "&#128197;", "editorial"]
@@ -546,6 +546,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/press", "Public Pressroom", "&#128240;", "editorial"]
         ] },
         { title: "Reports & Tools", items: [
+            ["/staff/corrections.html", "Statements of Correction", "&#9878;&#65039;", "editorial"],
             ["/staff/clicks.html", "Click Report", "&#128200;", "admin"],
             ["/business/index.html", "Business & Admin Stats Portal", "&#128202;", "admin"],
             ["/staff/audit.html", "Crawl Audit & Pipeline Runner", "&#9881;&#65039;", "admin"],
@@ -561,8 +562,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function buildStaffMenuHtml(role) {
         const isAdminTier = role === "admin" || role === "super_admin";
-        const linkStyle = "display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:12px;font-weight:700;color:#1f2937;text-decoration:none;";
-        const headStyle = "list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:9px 16px;font-size:10px;font-weight:900;text-transform:uppercase;color:#1e3a8a;letter-spacing:0.06em;user-select:none;";
+        const linkStyle = "display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;font-size:16px;font-weight:700;color:#1f2937;text-decoration:none;";
+        const headStyle = "list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 16px;font-size:16px;font-weight:900;text-transform:uppercase;color:#1e3a8a;letter-spacing:0.06em;user-select:none;";
         return WG_STAFF_MENU.map(function (g) {
             let hasCurrent = false;
             const rows = g.items.filter(function (it) { return it[3] === "editorial" || isAdminTier; }).map(function (it) {
@@ -652,7 +653,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         const staffSectionHtml = showStaff
-            ? buildStaffMenuHtml(staffRole)
+            ? ""
             : `
                 <div style="padding: 8px 16px; border-bottom: 1px solid #f1f5f9;">
                     <a href="/submit-event" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;background:#eff6ff;color:#00008b;font-size:12px;font-weight:800;text-decoration:none;">
@@ -661,6 +662,94 @@ document.addEventListener("DOMContentLoaded", async function () {
                     </a>
                 </div>
             `;
+
+        function renderAdminMenuBar(isStaffUser, role) {
+            const existingBar = document.getElementById("wg-admin-bar");
+            if (!isStaffUser) {
+                if (existingBar) existingBar.remove();
+                return;
+            }
+            const header = document.querySelector(".site-header");
+            if (!header) return;
+            const isAdminTier = role === "admin" || role === "super_admin";
+            const groups = WG_STAFF_MENU.map(function (g) {
+                return {
+                    title: g.title,
+                    items: g.items.filter(function (it) { return it[3] === "editorial" || isAdminTier; })
+                };
+            }).filter(function (g) { return g.items.length > 0; });
+
+            const bar = existingBar || document.createElement("div");
+            bar.id = "wg-admin-bar";
+            bar.className = "wg-admin-bar";
+            bar.setAttribute("role", "navigation");
+            bar.setAttribute("aria-label", "Staff operations");
+
+            let activeGroup = null;
+            const buttonsHtml = groups.map(function (g, idx) {
+                return `<button type="button" class="wg-admin-bar-btn" data-wg-group="${idx}" aria-expanded="false"><span>${g.title.replace(/&/g, "&amp;")}</span><span aria-hidden="true" style="font-size:11px;opacity:0.8;">&#9662;</span></button>`;
+            }).join("");
+
+            bar.innerHTML = `
+                <div class="wg-admin-bar-row">
+                    <a href="/staff/admin-approvals.html" class="wg-admin-bar-approvals">Approvals</a>
+                    ${buttonsHtml}
+                </div>
+                <div id="wg-admin-bar-panel" class="wg-admin-bar-panel" style="display:none;"></div>
+            `;
+
+            if (!existingBar) {
+                header.appendChild(bar);
+            }
+
+            const panel = bar.querySelector("#wg-admin-bar-panel");
+            const btns = Array.from(bar.querySelectorAll(".wg-admin-bar-btn"));
+            const closePanel = function () {
+                activeGroup = null;
+                panel.style.display = "none";
+                panel.innerHTML = "";
+                btns.forEach(function (b) {
+                    b.classList.remove("active");
+                    b.setAttribute("aria-expanded", "false");
+                });
+            };
+
+            btns.forEach(function (btn) {
+                btn.onclick = function (ev) {
+                    ev.stopPropagation();
+                    const idx = Number(btn.getAttribute("data-wg-group"));
+                    if (activeGroup === idx) {
+                        closePanel();
+                        return;
+                    }
+                    activeGroup = idx;
+                    btns.forEach(function (b) {
+                        const isThis = b === btn;
+                        b.classList.toggle("active", isThis);
+                        b.setAttribute("aria-expanded", isThis ? "true" : "false");
+                    });
+                    const grp = groups[idx];
+                    const q = window.location.search || "";
+                    panel.innerHTML = `<div class="wg-admin-bar-grid">${grp.items.map(function (it) {
+                        const parts = it[0].split("?");
+                        const current = window.location.pathname === parts[0] && (parts[1] ? q.indexOf(parts[1]) !== -1 : q.indexOf("view=import") === -1);
+                        const onclick = it[0].indexOf("view=import") !== -1
+                            ? " onclick=\"if (window.switchApprovalsView && /admin-approvals\\.html$/.test(location.pathname)) { event.preventDefault(); switchApprovalsView('import'); }\""
+                            : "";
+                        return `<a href="${it[0]}" class="wg-admin-bar-link${current ? " current" : ""}"${current ? ' aria-current="page"' : ""}${onclick}>${it[2]} ${it[1].replace(/&/g, "&amp;")}</a>`;
+                    }).join("")}</div>`;
+                    panel.style.display = "block";
+                };
+            });
+
+            if (!bar._wgOutsideBound) {
+                bar._wgOutsideBound = true;
+                document.addEventListener("click", function (ev) {
+                    if (!bar.contains(ev.target)) closePanel();
+                });
+            }
+        }
+        renderAdminMenuBar(showStaff, staffRole);
 
         popover.innerHTML = `
             <div style="padding: 0 16px 10px; border-bottom: 1px solid #f1f5f9;">

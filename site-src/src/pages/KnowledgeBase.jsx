@@ -12,6 +12,7 @@ import {
   Megaphone,
   ShieldCheck,
   Utensils,
+  Mail,
 } from 'lucide-react';
 
 const SITE_OFFERINGS = [
@@ -37,8 +38,8 @@ const SITE_OFFERINGS = [
   },
   {
     icon: Store,
-    title: 'Business Directory & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category. Owners can claim their listing to manage details and view click stats.',
+    title: 'Business Directory, Menus & Owner Portal',
+    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to manage details and view click stats.',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },
@@ -68,6 +69,12 @@ const SITE_OFFERINGS = [
     title: 'Advertising & Sponsorships',
     desc: 'Promote your business with Quick Search Sponsored pills, Sitewide Photo Gallery spots, Newsletter Ads, or Sponsored Press Releases.',
     links: [{ label: 'View Ad Options', to: '/advertise' }],
+  },
+  {
+    icon: MapPin,
+    title: 'York Region Lights — Holiday Map',
+    desc: 'Explore community-submitted holiday light displays and neighbourhood driving tours, or submit a display with homeowner privacy consent.',
+    links: [{ label: 'View Holiday Map', to: '/christmas-lights' }],
   },
 ];
 
@@ -204,7 +211,7 @@ export default function KnowledgeBase() {
                   Ask WEG — Local Discovery Chatbot
                 </h2>
                 <p className="text-sm text-gray-600 mt-1 max-w-3xl leading-relaxed">
-                  Click the floating <strong>Ask WEG</strong> button in the bottom-right corner of any page to search events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally.
+                  Click the <strong>Ask WEG</strong> button fixed at the bottom-right corner of any page (80px above the bottom nav bar on mobile) to search current events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally. Search automatically filters out past events and stale news older than 30 days, and all site text is locked at a 16px minimum for readability.
                 </p>
               </div>
             </div>
@@ -338,6 +345,26 @@ export default function KnowledgeBase() {
                   </li>
                 </ul>
               </div>
+            </div>
+
+            <div className="mt-6 p-5 sm:p-6 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3 text-sm">
+              <h3 className="font-black text-[#00008b] text-base flex items-center gap-2">
+                <Mail className="w-4 h-4 shrink-0" />
+                <span>Send Menus, Event Flyers &amp; Sales by Email (Images or PDFs)</span>
+              </h3>
+              <p className="text-gray-700 leading-relaxed">
+                Prefer to send a photo or PDF instead of filling out the web form? Email clear images (<strong>JPG, PNG, WebP</strong>) or <strong>PDF</strong> files of your restaurant menus, event posters, or store sale flyers directly to{' '}
+                <a href="mailto:submission@welcomeeg.ca" className="font-black text-[#00008b] underline">submission@welcomeeg.ca</a>{' '}
+                (for East Gwillimbury) or{' '}
+                <a href="mailto:submission@welcomegeorgina.ca" className="font-black text-[#00008b] underline">submission@welcomegeorgina.ca</a>{' '}
+                (for Georgina).
+              </p>
+              <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-gray-700 font-medium">
+                <li><strong>Subject Line:</strong> Include your <strong>Business / Organization Name</strong> and what you are sending (e.g., <em>&ldquo;Breakfast &amp; Dinner Menu&rdquo;</em>, <em>&ldquo;Sunday Brunch Event Flyer&rdquo;</em>, or <em>&ldquo;Weekend Store Sale&rdquo;</em>).</li>
+                <li><strong>Attach Clear Files:</strong> Attach sharp, well-lit photos or PDFs (multi-page menus can be multiple images or a single PDF).</li>
+                <li><strong>Include Key Details in the Body:</strong> Mention your business address/community, dates &amp; times (for events/sales), and whether you offer <strong>Dine-In, Take-Out, or Delivery</strong> (for menus).</li>
+                <li><strong>Review &amp; Publish:</strong> Our staff reviews and publishes emailed submissions to your Business Page, Events Calendar, Dining Guide, or Sales page.</li>
+              </ol>
             </div>
           </div>
         </div>

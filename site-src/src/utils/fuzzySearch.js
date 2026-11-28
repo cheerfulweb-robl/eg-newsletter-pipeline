@@ -51,8 +51,8 @@ export function editDistance(a, b, max) {
 }
 
 function allowedEdits(len) {
-  if (len < 4) return 0; // short words (<=3 chars) must match closely to avoid noise
-  return len <= 7 ? 1 : 2;
+  if (len < 5) return 0; // short words (<5 chars) must match without typo noise
+  return 1;
 }
 
 function queryTokens(query) {
@@ -69,16 +69,15 @@ export function searchScore(text, query) {
   const norm = normalizeText(text);
   const words = norm.split(' ').filter(Boolean);
   const stemmedWords = words.map(stem);
-  const stemmedText = stemmedWords.join(' ');
 
   let matched = 0;
   let score = 0;
   for (const token of tokens) {
     const st = stem(token);
-    if (norm.includes(token)) {
+    if (words.some((w) => w === token || (token.length >= 3 && w.startsWith(token)))) {
       matched += 1;
       score += 3;
-    } else if (stemmedText.includes(st)) {
+    } else if (stemmedWords.some((w) => w === st || (st.length >= 3 && w.startsWith(st)))) {
       matched += 1;
       score += 2;
     } else {
@@ -116,7 +115,6 @@ export function filterByQuery(items, query, getText) {
     if (res.matched > 0) scored.push({ item, idx, ...res });
   }
   const full = scored.filter((s) => s.matched === s.total);
-  const chosen = full.length > 0 ? full : scored;
-  chosen.sort((a, b) => (b.matched - a.matched) || (b.score - a.score) || (a.idx - b.idx));
-  return chosen.map((s) => s.item);
+  full.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+  return full.map((s) => s.item);
 }

@@ -62,6 +62,55 @@ const Dining = React.lazy(() => import('./pages/Dining.jsx'));
 const DiningDetails = React.lazy(() => import('./pages/DiningDetails.jsx'));
 const CommunityWeather = React.lazy(() => import('./pages/CommunityWeather.jsx'));
 const ChristmasLights = React.lazy(() => import('./pages/ChristmasLights.jsx'));
+const ClaimBenefits = React.lazy(() => import('./pages/ClaimBenefits.jsx'));
+
+const ROUTE_META = [
+  { match: /^\/$/, title: 'Welcome East Gwillimbury | Community Events, Arts & Local Directory', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/dining/, title: 'Local Dining & Restaurants | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/eatlocal-WelcomeEG.png' },
+  { match: /^\/restaurant/, title: 'Local Dining & Restaurants | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/eatlocal-WelcomeEG.png' },
+  { match: /^\/sales/, title: 'Local Sales & Store Deals | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/shoplocal-WelcomeEG.png' },
+  { match: /^\/offers/, title: 'All Local Offers & Perks | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/shoplocal-WelcomeEG.png' },
+  { match: /^\/directory/, title: 'Business Directory | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/business-spotlight-WelcomeEG.png' },
+  { match: /^\/businesses/, title: 'Local Businesses | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/business-spotlight-WelcomeEG.png' },
+  { match: /^\/events/, title: 'Events Calendar | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/calendar/, title: 'Events Calendar | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/(this-weekend|weekend)/, title: 'This Weekend in East Gwillimbury | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/christmas-lights/, title: 'York Region Lights — Holiday Map | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/(discovery|explore)/, title: 'Ask WEG Local Discovery | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/(newsletter|editions)/, title: 'Newsletter Archive | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/subscribe/, title: 'Subscribe to Newsletter | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/newsroom/, title: 'Local Newsroom | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/press/, title: 'Pressroom | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/press-release-og.jpg' },
+  { match: /^\/weather/, title: '7-Day Community Weather | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/knowledge-base/, title: 'Help Center | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/advertise/, title: 'Advertise & Sponsor | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/submission/, title: 'Submit a Listing | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/claim-benefits/, title: 'Free Business & Listing Benefits | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/business-spotlight-WelcomeEG.png' },
+  { match: /^\/contact/, title: 'Contact Us | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/privacy/, title: 'Privacy Policy | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+  { match: /^\/terms/, title: 'Terms of Use | Welcome East Gwillimbury', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },
+];
+
+function RouteMetaHandler() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    const path = (pathname || '/').toLowerCase();
+    const matched = ROUTE_META.find((r) => r.match.test(path));
+    const title = matched ? matched.title : 'Welcome East Gwillimbury | Community Events, Arts & Local Directory';
+    const ogImage = matched ? matched.ogImage : 'https://welcomeeg.ca/default-welcome-eg-og.jpg';
+    document.title = title;
+    const setMeta = (attr, key, val) => {
+      const el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (el) el.setAttribute('content', val);
+    };
+    setMeta('property', 'og:title', title);
+    setMeta('name', 'twitter:title', title);
+    setMeta('property', 'og:image', ogImage);
+    setMeta('name', 'twitter:image', ogImage);
+    setMeta('property', 'og:url', `https://welcomeeg.ca${pathname || '/'}`);
+  }, [pathname]);
+  return null;
+}
 
 function RouteFallback() {
   return (
@@ -150,6 +199,7 @@ function App() {
 
     <Router>
       <ScrollToTop />
+      <RouteMetaHandler />
       <div className="min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip pb-16 lg:pb-0">
 
         <Navbar />
@@ -170,9 +220,11 @@ function App() {
             <Route path="/weekend" element={<WeekendPlanner />} />
             <Route path="/christmas-lights" element={<ChristmasLights />} />
             <Route path="/christmas-lights/:community" element={<ChristmasLights />} />
-            <Route path="/spotlight" element={<FeaturedEvents />} />
-            <Route path="/featured" element={<FeaturedEvents />} />
-            <Route path="/featured-events" element={<FeaturedEvents />} />
+            <Route path="/spotlight" element={<Navigate to="/" replace />} />
+            <Route path="/featured" element={<Navigate to="/" replace />} />
+            <Route path="/featured-events" element={<Navigate to="/" replace />} />
+            <Route path="/past-spotlights" element={<Navigate to="/" replace />} />
+            <Route path="/claim-benefits" element={<ClaimBenefits />} />
 
             <Route path="/offers" element={<AllOffers />} />
 

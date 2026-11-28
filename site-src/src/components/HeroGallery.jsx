@@ -82,7 +82,7 @@ function Viewer({ photos, index, onClose, onMove }) {
             <ChevronLeft className="w-6 h-6" aria-hidden="true" />
           </button>
         )}
-        <img src={p.image_url} alt={text} className="max-w-full max-h-full object-contain rounded-md shadow-2xl" />
+        <img src={p.image_url} alt={text} className="max-w-[80%] max-h-[58vh] sm:max-w-full sm:max-h-full object-contain rounded-md shadow-2xl" />
         {many && (
           <button type="button" onClick={() => onMove(1)} aria-label="Next photo" className="hidden sm:inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 shrink-0">
             <ChevronRight className="w-6 h-6" aria-hidden="true" />
@@ -90,7 +90,7 @@ function Viewer({ photos, index, onClose, onMove }) {
         )}
       </div>
       <div className="text-center flex flex-col items-center gap-3 max-w-3xl mx-auto pt-2">
-        <p className="font-black text-2xl sm:text-3xl text-white tracking-tight leading-tight">{text}</p>
+        <p className="font-black text-3xl sm:text-3xl text-white tracking-tight leading-tight">{text}</p>
         {p.link_url && (isInternal(p.link_url) ? (
           <Link to={p.link_url} onClick={onClose} className="inline-flex items-center justify-center gap-2 min-h-[52px] px-7 py-3 rounded-full bg-sun-400 hover:bg-sun-300 text-lake-950 font-black text-lg sm:text-xl shadow-lg transition-transform active:scale-95">
             {p.link_label ? `See ${p.link_label}` : 'See the listing'} &rarr;
@@ -100,7 +100,7 @@ function Viewer({ photos, index, onClose, onMove }) {
             {p.link_label ? `Visit ${p.link_label}` : 'Visit the website'} &#8599;
           </a>
         ))}
-        {many && <p className="text-xs text-lake-300 sm:hidden">Swipe for more photos</p>}
+        {many && <p className="text-base sm:text-xs text-lake-300 sm:hidden font-semibold">Swipe for more photos</p>}
       </div>
     </div>,
     document.body,

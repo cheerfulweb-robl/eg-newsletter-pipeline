@@ -300,9 +300,9 @@ export default function Navbar() {
             className="flex items-center shrink-0"
           >
             <img
-              src="/welcome-eg-logo.svg"
+              src="/welcomeEG-TRANS2000x400-2.svg"
               alt="Welcome East Gwillimbury"
-              className="h-8 sm:h-9 md:h-10 lg:h-11 w-auto"
+              className="h-11 sm:h-12 md:h-14 w-auto"
               onError={(e) => {
                 e.target.style.display = 'none';
               }}
@@ -397,7 +397,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-[#00008b] group-hover:underline">
                         The Welcome Hamper &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         New resident program &amp; application
                       </span>
                     </a>
@@ -412,7 +412,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Resident Digital Wallet &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         View coupons, QR codes &amp; 6-digit codes
                       </span>
                     </a>
@@ -427,7 +427,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Redemptions &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Redeem Welcome Hamper coupon codes
                       </span>
                     </a>
@@ -442,7 +442,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Business Hamper Application &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Submit your business info &amp; newcomer offer
                       </span>
                     </a>
@@ -457,7 +457,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Advertise here &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Sponsor Quick Search keywords on Welcome East Gwillimbury
                       </span>
                     </Link>
@@ -496,7 +496,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-[#00008b] group-hover:underline">
                         Community Newsroom &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Local community news &amp; announcements
                       </span>
                     </a>
@@ -511,7 +511,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Press Releases &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Verified local business citations &amp; pressroom
                       </span>
                     </Link>
@@ -526,7 +526,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Subscribe to Newsletter &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Weekly local updates direct to your inbox
                       </span>
                     </Link>
@@ -541,7 +541,7 @@ export default function Navbar() {
                       <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
                         Past Editions &amp; Archives &rarr;
                       </span>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="text-xs text-gray-500 font-medium">
                         Read previous weekly community issues
                       </span>
                     </Link>
@@ -593,70 +593,14 @@ export default function Navbar() {
                   <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 py-3 z-40 text-left animate-in fade-in zoom-in-95">
                     {/* Account Header */}
                     <div className="px-4 pb-3 border-b border-slate-100">
-                      <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Signed In Account</p>
+                      <p className="text-xs font-black uppercase text-slate-400 tracking-wider">Signed In Account</p>
                       <p className="text-xs font-black text-slate-900 truncate mt-0.5" title={loginEmail}>{loginEmail}</p>
                       <div className="mt-2">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${roleInfo.badgeClass}`}>
+                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${roleInfo.badgeClass}`}>
                           {roleInfo.label}
                         </span>
                       </div>
                     </div>
-
-                    {/* STAFF MENU: one link per destination (see utils/staffMenu.js) */}
-                    {isStaff && (
-                      <div className="max-h-[70vh] overflow-y-auto border-b border-slate-100">
-                        <div className="px-4 pt-2 pb-1 text-[10.5px] font-black uppercase tracking-wider text-blue-900 flex items-center justify-between">
-                          <span className="flex items-center gap-1.5">
-                            <Shield className="w-3.5 h-3.5 text-blue-700" />
-                            Staff Operations &amp; Queues
-                          </span>
-                          <span className="bg-blue-100 text-blue-900 text-[9px] px-1.5 py-0.5 rounded font-black">
-                            {roleDisplay.shortLabel.toUpperCase()}
-                          </span>
-                        </div>
-                        {staffMenuFor(isSysAdmin).map((group) => {
-                          const isGroupOpen = expandedAdminGroup === group.title;
-                          return (
-                            <div key={group.title} className="border-t border-slate-100">
-                              <button
-                                type="button"
-                                onClick={() => setExpandedAdminGroup(isGroupOpen ? null : group.title)}
-                                aria-expanded={isGroupOpen}
-                                className="w-full flex items-center justify-between px-4 py-2.5 text-[10px] font-black uppercase tracking-wider text-blue-900 hover:bg-slate-50 transition-colors cursor-pointer"
-                              >
-                                <span>{group.title}</span>
-                                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isGroupOpen ? 'rotate-180' : ''}`} />
-                              </button>
-                              {isGroupOpen && (
-                                <div className="pb-1">
-                                  {group.items.map((item) => (
-                                    isStaticStaffHref(item.href) ? (
-                                      <a
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={() => setAccountMenuOpen(false)}
-                                        className="flex items-center min-h-[34px] px-4 py-1.5 text-xs font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] transition-colors"
-                                      >
-                                        {item.label}
-                                      </a>
-                                    ) : (
-                                      <Link
-                                        key={item.href}
-                                        to={item.href}
-                                        onClick={() => setAccountMenuOpen(false)}
-                                        className="flex items-center min-h-[34px] px-4 py-1.5 text-xs font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] transition-colors"
-                                      >
-                                        {item.label}
-                                      </Link>
-                                    )
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
 
                     {/* Member Portal Shortcuts for non-staff roles */}
                     {!isStaff && (
@@ -687,14 +631,14 @@ export default function Navbar() {
                         <Link
                           to="/login"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="text-[11px] font-bold text-slate-500 hover:text-slate-900"
+                          className="text-xs font-bold text-slate-500 hover:text-slate-900"
                         >
                           Switch Account
                         </Link>
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="text-[11px] font-black text-rose-600 hover:text-rose-800 cursor-pointer"
+                          className="text-xs font-black text-rose-600 hover:text-rose-800 cursor-pointer"
                         >
                           Log Out
                         </button>
@@ -721,7 +665,7 @@ export default function Navbar() {
           {!isLoggedOut && isStaff && (
             <a
               href="/staff/admin-approvals.html"
-              className="bg-blue-50 text-[#00008b] border border-blue-200 font-black text-[11px] uppercase px-2.5 py-1 rounded-lg shadow-xs"
+              className="bg-blue-50 text-[#00008b] border border-blue-200 font-black text-xs uppercase px-2.5 py-1 rounded-lg shadow-xs"
             >
               Approvals
             </a>
@@ -758,9 +702,9 @@ export default function Navbar() {
               <div className="p-4 border-b-4 border-coral-500 flex items-center justify-between bg-lake-50">
                 <Link to="/" onClick={() => setMobileMenuOpen(false)} className="inline-block hover:opacity-90 transition-opacity">
                   <img
-                    src="/welcome-eg-logo.svg"
+                    src="/welcomeEG-TRANS2000x400-2.svg"
                     alt="Welcome East Gwillimbury"
-                    className="h-8 w-auto"
+                    className="h-10 w-auto"
                   />
                 </Link>
                 <button
@@ -780,7 +724,7 @@ export default function Navbar() {
                     {loginEmail && roleInfo && (
                       <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${roleInfo.badgeClass}`}>
+                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border ${roleInfo.badgeClass}`}>
                             {roleInfo.label}
                           </span>
                         </div>
@@ -1005,67 +949,80 @@ export default function Navbar() {
                   )}
                 </div>
               </div>
-
-              <div className="p-3 space-y-1">
-                {isStaff && (
-                  <div className="mt-1 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200 space-y-2">
-                    <div className="text-[11px] font-black uppercase tracking-wider text-blue-950 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5 text-blue-700" />
-                        Staff Operations &amp; Tools
-                      </span>
-                      <span className="bg-blue-200 text-blue-950 text-[10px] px-2 py-0.5 rounded-full font-black">
-                        {roleDisplay.shortLabel.toUpperCase()}
-                      </span>
-                    </div>
-                    {staffMenuFor(isSysAdmin).map((group) => {
-                      const isGroupOpen = expandedAdminGroup === group.title;
-                      return (
-                        <div key={group.title} className="rounded-xl border border-blue-200/80 bg-white overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedAdminGroup(isGroupOpen ? null : group.title)}
-                            aria-expanded={isGroupOpen}
-                            className="w-full flex items-center justify-between px-3 py-2.5 text-[11px] font-black uppercase tracking-wider text-blue-950 hover:bg-blue-50/70 transition-colors cursor-pointer"
-                          >
-                            <span>{group.title}</span>
-                            <ChevronDown className={`w-4 h-4 text-blue-700 transition-transform ${isGroupOpen ? 'rotate-180' : ''}`} />
-                          </button>
-                          {isGroupOpen && (
-                            <div className="p-2 pt-0 space-y-1 border-t border-blue-100">
-                              {group.items.map((item) => (
-                                isStaticStaffHref(item.href) ? (
-                                  <a
-                                    key={item.href}
-                                    href={item.href}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center min-h-[40px] px-2.5 py-2 rounded-lg font-bold text-xs text-gray-900 hover:bg-blue-50 hover:text-[#00008b] transition-all"
-                                  >
-                                    {item.label}
-                                  </a>
-                                ) : (
-                                  <Link
-                                    key={item.href}
-                                    to={item.href}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center min-h-[40px] px-2.5 py-2 rounded-lg font-bold text-xs text-gray-900 hover:bg-blue-50 hover:text-[#00008b] transition-all"
-                                  >
-                                    {item.label}
-                                  </Link>
-                                )
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </div>,
         document.body
+      )}
+
+      {/* ========================================================================= */}
+      {/* 2. ADMIN OPERATIONS BAR (ROW 2 BELOW MAIN NAV — VISIBLE ONLY WHEN STAFF)  */}
+      {/* ========================================================================= */}
+      {!isLoggedOut && isStaff && (
+        <div
+          aria-label="Staff operations"
+          className="relative bg-[#0b3b5c] text-white border-t border-white/15"
+        >
+          {expandedAdminGroup && (
+            <div className="fixed inset-0 z-30" onClick={() => setExpandedAdminGroup(null)} />
+          )}
+          <div className="max-w-[1440px] w-full mx-auto px-3 md:px-6 lg:px-6 xl:px-10 2xl:px-12 py-1.5 flex items-center min-[1025px]:justify-center gap-1.5 overflow-x-auto no-scrollbar min-h-[44px]">
+            <a
+              href="/staff/admin-approvals.html"
+              className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-amber-300 text-[#051b2e] font-black text-base hover:bg-amber-200 transition-colors whitespace-nowrap"
+            >
+              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Approvals</span>
+            </a>
+            {staffMenuFor(isSysAdmin).map((group) => {
+              const isGroupOpen = expandedAdminGroup === group.title;
+              return (
+                <div key={group.title} className="relative shrink-0 z-40">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedAdminGroup(isGroupOpen ? null : group.title)}
+                    aria-expanded={isGroupOpen}
+                    className={`inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-full text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      isGroupOpen
+                        ? 'bg-white text-[#0b3b5c]'
+                        : 'text-white/95 hover:bg-white/15'
+                    }`}
+                  >
+                    <span>{group.title}</span>
+                    <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${isGroupOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {expandedAdminGroup && (
+            <div className="relative z-40 bg-white text-slate-900 border-t border-slate-200 shadow-xl">
+              <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 xl:px-10 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {(staffMenuFor(isSysAdmin).find((g) => g.title === expandedAdminGroup)?.items || []).map((item) => (
+                  isStaticStaffHref(item.href) ? (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setExpandedAdminGroup(null)}
+                      className="flex items-center min-h-[44px] px-3.5 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] border border-slate-100 transition-colors"
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      onClick={() => setExpandedAdminGroup(null)}
+                      className="flex items-center min-h-[44px] px-3.5 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] border border-slate-100 transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  )
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </nav>
     </header>

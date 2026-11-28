@@ -1081,53 +1081,7 @@ export default function WeekendPlanner() {
 
                       </div>
 
-
-
-
-
-
-
-                      <button
-
-
-
-                        type="button"
-
-
-
-                        onClick={() => toggleSaveItem(event)}
-
-
-
-                        className={`p-2 rounded-xl transition-colors ${
-
-
-
-                          saved ? 'bg-amber-100 text-amber-900' : 'bg-gray-50 text-gray-400 hover:text-gray-900 hover:bg-gray-100'
-
-
-
-                        }`}
-
-
-
-                        title={saved ? 'Remove from Saved' : 'Save for Later'}
-
-
-
-                      >
-
-
-
-                        <Bookmark className="w-4 h-4 fill-current" />
-
-
-
-                      </button>
-
-
-
-                    </div>
+                      </div>
 
 
 

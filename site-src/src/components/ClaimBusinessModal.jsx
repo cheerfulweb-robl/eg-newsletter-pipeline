@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, ShieldCheck, CheckCircle2, AlertCircle, Upload, Phone, Globe } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { compressImageToWebP } from '../utils/imageCompress';
 
 function extractHost(url) {
   const u = String(url || '').trim();
@@ -14,6 +16,7 @@ function extractHost(url) {
 }
 
 export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = false, onClose }) {
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [role, setRole] = useState('Owner');
   const [email, setEmail] = useState('');
@@ -72,18 +75,23 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
     try {
       let proofPath = null;
       if (method === 'document_upload' && proofFile) {
-        if (proofFile.size > 5 * 1024 * 1024) {
+        let uploadFile = proofFile;
+        if (proofFile.type && proofFile.type.startsWith('image/')) {
+          const compressed = await compressImageToWebP(proofFile, { maxBytes: 150 * 1024, maxWidth: 1200 });
+          uploadFile = compressed.file;
+        }
+        if (uploadFile.size > 5 * 1024 * 1024) {
           throw new Error('Verification document must be 5 MB or smaller.');
         }
         const ALLOWED_MIME = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
         const ALLOWED_EXT = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
-        const ext = (proofFile.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (!ALLOWED_EXT.has(ext) || (proofFile.type && !ALLOWED_MIME.has(proofFile.type))) {
+        const ext = (uploadFile.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!ALLOWED_EXT.has(ext) || (uploadFile.type && !ALLOWED_MIME.has(uploadFile.type))) {
           throw new Error('Please upload a PDF, JPG, PNG, or WebP file.');
         }
         const path = `claims/${business.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from('claim-proofs').upload(path, proofFile, {
-          contentType: proofFile.type || (ext === 'pdf' ? 'application/pdf' : `image/${ext === 'jpg' ? 'jpeg' : ext}`),
+        const { error: upErr } = await supabase.storage.from('claim-proofs').upload(path, uploadFile, {
+          contentType: uploadFile.type || (ext === 'pdf' ? 'application/pdf' : `image/${ext === 'jpg' ? 'jpeg' : ext}`),
           upsert: false,
         });
         if (upErr) throw new Error('Could not upload verification document: ' + upErr.message);
@@ -153,26 +161,26 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
         </div>
 
         {done ? (
-          <div className="py-4 text-center space-y-3">
+          <div className="py-4 text-center space-y-4">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-black text-gray-900">Check Your Email to Confirm</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <h3 className="text-2xl sm:text-lg font-black text-gray-900">Check Your Email to Confirm</h3>
+            <p className="text-base sm:text-xs text-gray-600 leading-relaxed">
               We sent a 1-time confirmation link to <strong>{email}</strong>. Your claim will enter our verification queue as soon as you click that link. An admin will review and approve your access before anything changes.
             </p>
             <button
               type="button"
-              onClick={onClose}
-              className="mt-2 px-6 py-2.5 rounded-full bg-lake-800 hover:bg-lake-700 text-white text-xs font-black uppercase tracking-wider"
+              onClick={() => { onClose(); navigate('/claim-benefits'); }}
+              className="mt-2 px-7 py-3 rounded-full bg-lake-800 hover:bg-lake-700 text-white text-base sm:text-xs font-black uppercase tracking-wider"
             >
               Done
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 text-base sm:text-sm">
             {alreadyClaimed && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-base sm:text-xs text-amber-900 font-semibold">
                 This business already has a verified account. Submitting this form creates a manual co-manager / ownership transfer review for our admins.
               </div>
             )}
@@ -189,12 +197,12 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="claim-name" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Full Name *</label>
-                <input id="claim-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold" />
+                <label htmlFor="claim-name" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Full Name *</label>
+                <input id="claim-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
               </div>
               <div>
-                <label htmlFor="claim-role" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Your Role *</label>
-                <select id="claim-role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold bg-white">
+                <label htmlFor="claim-role" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Your Role *</label>
+                <select id="claim-role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white">
                   <option value="Owner">Owner</option>
                   <option value="General Manager">General Manager</option>
                   <option value="Marketing / Authorized Rep">Marketing / Authorized Rep</option>
@@ -204,37 +212,37 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="claim-email" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Business Email *</label>
-                <input id="claim-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bizHost ? `you@${bizHost}` : 'you@business.ca'} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold" />
+                <label htmlFor="claim-email" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Business Email *</label>
+                <input id="claim-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bizHost ? `you@${bizHost}` : 'you@business.ca'} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
                 {domainMatches && (
-                  <p className="text-[11px] font-bold text-emerald-700 mt-1 flex items-center gap-1">
+                  <p className="text-sm sm:text-[11px] font-bold text-emerald-700 mt-1 flex items-center gap-1">
                     <Globe className="w-3.5 h-3.5" /> Matches {bizHost} domain
                   </p>
                 )}
               </div>
               <div>
-                <label htmlFor="claim-phone" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Phone Number</label>
-                <input id="claim-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(905) 555-0123" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold" />
+                <label htmlFor="claim-phone" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Phone Number</label>
+                <input id="claim-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(905) 555-0123" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
               </div>
             </div>
 
             {!domainMatches && (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <p className="text-xs font-black uppercase tracking-wider text-gray-700">Verification Method *</p>
-                <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-                  <input type="radio" name="claim-method" value="phone_call" checked={method === 'phone_call'} onChange={() => setMethod('phone_call')} className="mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <p className="text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700">Verification Method *</p>
+                <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
+                  <input type="radio" name="claim-method" value="phone_call" checked={method === 'phone_call'} onChange={() => setMethod('phone_call')} className="mt-1 sm:mt-0.5 w-4 h-4 shrink-0" />
                   <span>
-                    <strong className="inline-flex items-center gap-1 text-gray-900"><Phone className="w-3.5 h-3.5 text-lake-800" /> Phone Callback Verification</strong>
-                    <span className="block text-[11px] text-gray-500">
+                    <strong className="inline-flex items-center gap-1 text-gray-900"><Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-lake-800" /> Phone Callback Verification</strong>
+                    <span className="block text-sm sm:text-[11px] text-gray-500 mt-0.5">
                       {business.phone ? `Our team will confirm by calling the published number (${business.phone}).` : 'Our team will verify your business phone number.'}
                     </span>
                   </span>
                 </label>
-                <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-                  <input type="radio" name="claim-method" value="document_upload" checked={method === 'document_upload'} onChange={() => setMethod('document_upload')} className="mt-0.5" />
+                <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
+                  <input type="radio" name="claim-method" value="document_upload" checked={method === 'document_upload'} onChange={() => setMethod('document_upload')} className="mt-1 sm:mt-0.5 w-4 h-4 shrink-0" />
                   <span>
-                    <strong className="inline-flex items-center gap-1 text-gray-900"><Upload className="w-3.5 h-3.5 text-lake-800" /> Upload Proof Document</strong>
-                    <span className="block text-[11px] text-gray-500">Business license, HST registration, utility bill, or storefront photo (private, admins only).</span>
+                    <strong className="inline-flex items-center gap-1 text-gray-900"><Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-lake-800" /> Upload Proof Document</strong>
+                    <span className="block text-sm sm:text-[11px] text-gray-500 mt-0.5">Business license, HST registration, utility bill, or storefront photo (private, admins only).</span>
                   </span>
                 </label>
                 {method === 'document_upload' && (
@@ -242,32 +250,32 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
                     type="file"
                     accept="image/*,.pdf"
                     onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs text-gray-700 pt-1"
+                    className="w-full text-sm sm:text-xs text-gray-700 pt-1"
                   />
                 )}
               </div>
             )}
 
             <div>
-              <label htmlFor="claim-notes" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Additional Notes (Optional)</label>
-              <textarea id="claim-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Best time to call or any details to help verify ownership..." className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm" />
+              <label htmlFor="claim-notes" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Additional Notes (Optional)</label>
+              <textarea id="claim-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Best time to call or any details to help verify ownership..." className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-base sm:text-sm" />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 rounded" />
+            <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 sm:mt-0.5 w-5 h-5 sm:w-4 sm:h-4 rounded shrink-0" />
               <span>I confirm that I am an authorized representative of <strong>{business.name}</strong> and understand an admin must approve this claim before access is granted.</span>
             </label>
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-start gap-2" role="alert">
+              <div className="p-3 rounded-xl bg-rose-600 text-white text-base sm:text-xs font-bold flex items-start gap-2" role="alert">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">Cancel</button>
-              <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full bg-lake-800 hover:bg-coral-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-colors">
+              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-base sm:text-xs font-bold">Cancel</button>
+              <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full bg-lake-800 hover:bg-coral-600 disabled:opacity-50 text-white text-base sm:text-xs font-black uppercase tracking-wider transition-colors">
                 {submitting ? 'Submitting...' : 'Submit Claim'}
               </button>
             </div>

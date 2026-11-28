@@ -8,12 +8,12 @@ A full-stack community hub featuring an Event/Dining/Sales Calendar, Business Di
 
 | Folder | Purpose |
 |---|---|
-| `site-src/` | React 19 + Vite + Tailwind CSS SPA (lazy-loaded routes, Vite `manualChunks`, `siteConfig.js`) |
+| `site-src/` | React 19 + Vite + Tailwind CSS SPA (lazy-loaded routes, Vite `manualChunks`, `siteConfig.js`, `/christmas-lights`) |
 | `site.config.json` & `website/site.config.json` | Single town configuration (`siteName`, `domain`, `municipality`, `geo`, `communities`, `outOfAreaTowns`, `sweepPlazas`, `brand`) |
-| `website/` | Static HTML/JS admin & staff portals (`/staff/*`, `/hamper/*`, `/business/*`, `/news/*`, `/shared/config.js`) |
-| `src/` & `main.py` | Python web crawler, RapidFuzz deduplication, `src/enrichment/` (`ENABLE_ENRICHMENT=true`), confidence scorer, HTML newsletter compiler, and `post_facebook.py` |
-| `supabase/migrations/` | Unified idempotent bootstrap `000_init_town.sql` + incremental migrations, RLS policies, RPCs, and storage buckets |
-| `supabase/functions/` | Deno Edge Functions (`admin-extract-listing`, `admin-press-release`, `send-email`, `stripe-webhook`, `discovery-chat`, `discovery-lead`, `discovery-reply`) |
+| `website/` | Static HTML/JS admin & staff portals (`/staff/*`, `/staff/maps.html`, `/hamper/*`, `/business/*`, `/news/*`, `/shared/config.js`) |
+| `src/` & `main.py` | Python web crawler, RapidFuzz deduplication, `src/enrichment/` (`ENABLE_ENRICHMENT=true`), confidence scorer, Community Maps clustering/publishing, HTML newsletter compiler, and `post_facebook.py` |
+| `supabase/migrations/` | Unified idempotent bootstrap `000_init_town.sql` + incremental migrations (`20270108`–`20270112` for Community Maps / York Region Lights), RLS policies, RPCs, and storage buckets |
+| `supabase/functions/` | Deno Edge Functions (`admin-extract-listing`, `admin-press-release`, `send-email`, `stripe-webhook`, `discovery-chat`, `discovery-lead`, `discovery-reply`, `maps-submit`, `maps-admin`) |
 | `.github/workflows/` | Automated Monday/Thursday newsletter pipeline (`run_pipeline.yml`), 6x/day Facebook Autoposter (`facebook_autopost.yml`), and weekly/on-demand backups (`backup_database.yml`) |
 
 ---
@@ -36,12 +36,17 @@ A full-stack community hub featuring an Event/Dining/Sales Calendar, Business Di
    - `BREVO_API_KEY` (for transactional & newsletter emails)
    - `STRIPE_SECRET_KEY` & `STRIPE_WEBHOOK_SECRET` (for self-serve ad checkout)
    - `ADMIN_ALERT_EMAIL` (receives purchase alerts)
-3. Deploy all 4 Edge Functions:
+3. Deploy the Edge Functions:
    ```bash
    npx supabase functions deploy admin-extract-listing --project-ref YOUR_PROJECT_REF
    npx supabase functions deploy admin-press-release --project-ref YOUR_PROJECT_REF
    npx supabase functions deploy send-email --project-ref YOUR_PROJECT_REF
    npx supabase functions deploy stripe-webhook --no-verify-jwt --project-ref YOUR_PROJECT_REF
+   npx supabase functions deploy discovery-chat --no-verify-jwt --project-ref YOUR_PROJECT_REF
+   npx supabase functions deploy discovery-lead --no-verify-jwt --project-ref YOUR_PROJECT_REF
+   npx supabase functions deploy discovery-reply --project-ref YOUR_PROJECT_REF
+   npx supabase functions deploy maps-submit --no-verify-jwt --project-ref YOUR_PROJECT_REF
+   npx supabase functions deploy maps-admin --no-verify-jwt --project-ref YOUR_PROJECT_REF
    ```
 
 ### Step 3 — Configure Stripe Payment Links & Webhook
@@ -88,3 +93,10 @@ python -m unittest tests/test_editions.py tests/test_navigation_order.py tests/t
 - **On-Demand Data Export:** Signed-in Admins can download a full `.json` snapshot of all 12 core tables from `/staff/backup.html`.
 - **Automated Cloud Backups:** `.github/workflows/backup_database.yml` runs weekly (Sundays at 06:00 UTC) and on demand via **Run workflow**, saving `supabase_data_backup.json` (and `supabase_pg_dump.sql.gz` if `SUPABASE_DB_URL` is set) as a 90-day GitHub Actions artifact.
 - **Full Restore Procedure:** See [RESTORE_RUNBOOK.md](RESTORE_RUNBOOK.md) for step-by-step instructions on recreating the Supabase schema from `supabase/migrations/`, restoring table data from `.json` or `.sql.gz`, re-deploying Edge Functions & secrets, and re-uploading the cPanel production zip.
+
+
+## 5. Rules & Guardrails
+- **Incremental Production Versioning:** Always increment `VERSION` in `_work/build_production.py` before building a new production deploy `.zip`.
+- **Always Provide Full Paths:** When instructing the site owner to open, edit, or upload any file, always provide the full Windows path (e.g., `C:\Users\robel\WebProjects\welcomegeorgina-redesign\...` vs `C:\Users\robel\WebProjects\welcome-eg\...`) so files between websites are never mixed up.
+- **Locked Minimum Sizing:** Minimum font size is locked at **16px** across mobile, tablet, and desktop (`>= 16px` text & inputs, `>= 44px` touch targets) in `site-src/src/index.css`, `website/staff/assets/styles.css`, and `site-src/tests/mobile_sizing_lock.test.js`. Do not lower them without explicit permission.
+- **Security Pentest Cadence:** Run a full security pentest every **2 restarts**, or **sooner** after major feature, Edge Function, auth, or SQL RPC changes.

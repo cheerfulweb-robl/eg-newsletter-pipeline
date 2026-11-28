@@ -1,0 +1,15 @@
+{
+  "name": "welcome-eg-qa",
+  "private": true,
+  "type": "module",
+  "description": "Automated responsive layout, accessibility, and regression testing for WelcomeEG.ca",
+  "scripts": {
+    "test:responsive": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1"
+  }
+}

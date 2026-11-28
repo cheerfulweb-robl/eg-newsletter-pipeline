@@ -115,7 +115,7 @@ def _build_tracked_url(
 
     if platform == "facebook":
         sep_utm = "&" if "?" in clean_url else "?"
-        clean_url = f"{clean_url}{sep_utm}utm_source=facebook&utm_medium=social&utm_campaign=welcome_georgina"
+        clean_url = f"{clean_url}{sep_utm}utm_source=facebook&utm_medium=social&utm_campaign=welcome_eg"
         source_label = f"{source} [Facebook]"
         query_dict = {
             "u": clean_url,
@@ -258,16 +258,16 @@ def to_facebook_bold(text: str) -> str:
 
 
 FACEBOOK_SECTION_HEADERS = {
-    "partner_deals": "⭐ 🎁 WELCOME GEORGINA • FEATURED LOCAL PERKS",
+    "partner_deals": "⭐ 🎁 WELCOME EAST GWILLIMBURY • FEATURED LOCAL PERKS",
     "private_business_events": "🛍️ 🏪 1. SMALL VENDORS, LOCAL VENUES & PRIVATE BUSINESS EVENTS",
-    "library_events": "📚 📖 2. GEORGINA PUBLIC LIBRARY • UPCOMING PROGRAMS & WORKSHOPS",
-    "upcoming_events": "🏛️ 🎈 3. TOWN OF GEORGINA • UPCOMING COMMUNITY EVENTS",
+    "library_events": "📚 📖 2. EAST GWILLIMBURY PUBLIC LIBRARY • UPCOMING PROGRAMS & WORKSHOPS",
+    "upcoming_events": "🏛️ 🎈 3. TOWN OF EAST GWILLIMBURY • UPCOMING COMMUNITY EVENTS",
     "theatre_events": "🎭 🎟️ 4. STEPHEN LEACOCK THEATRE • UPCOMING SHOWS & CONCERTS",
     "concerts_shows": "🎵 🎤 4b. CONCERTS & SHOWS • LOCAL LIVE MUSIC & PERFORMANCES",
-    "chamber_events": "🤝 💼 5. GEORGINA CHAMBER OF COMMERCE • BUSINESS & COMMUNITY EVENTS",
+    "chamber_events": "🤝 💼 5. CENTRAL YORK CHAMBER OF COMMERCE • BUSINESS & COMMUNITY EVENTS",
     "eventbrite_meetup": "👥 🗓️ 6. EVENTBRITE & MEETUP • LOCAL & REGIONAL GATHERINGS",
     "past_events": "📜 ✨ 7. RECENT & PAST COMMUNITY EVENTS",
-    "municipal_news": "📰 🏛️ 8. TOWN OF GEORGINA • NEWSROOM, COUNCIL & PUBLIC NOTICES",
+    "municipal_news": "📰 🏛️ 8. TOWN OF EAST GWILLIMBURY • NEWSROOM, COUNCIL & PUBLIC NOTICES",
     "news": "🌲 ⛵ 9. LOCAL JOURNALISM, TOURISM & ECONOMIC DEVELOPMENT",
 }
 
@@ -298,7 +298,7 @@ def build_newsletter_facebook_digest(
         grouped.setdefault(c, []).append(a)
 
     blocks: List[str] = []
-    blocks.append("🌟 WELCOME GEORGINA • COMMUNITY DIGEST 🌟")
+    blocks.append("🌟 WELCOME EAST GWILLIMBURY • COMMUNITY DIGEST 🌟")
     blocks.append(f"📅 Week of {issue_date} | Local Events, News & Exclusive Perks")
     blocks.append(
         "Here is everything happening across East Gwillimbury this week! Share with family and friends to shop local and support our community. 👇"
@@ -364,7 +364,7 @@ def build_newsletter_facebook_digest(
         "🛍️ Local business owners & organizers: Submit your events and sales free at https://welcomeeg.ca/events"
     )
     blocks.append(
-        "#East Gwillimbury #Holland Landing #Mount Albert #Queensville #LakeSimcoe #WelcomeEG #ShopLocalGeorgina"
+        "#EastGwillimbury #HollandLanding #MountAlbert #Queensville #Sharon #WelcomeEG #ShopLocalEG"
     )
 
     return "\r\n\r\n".join(blocks) + "\r\n"

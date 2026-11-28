@@ -1149,7 +1149,7 @@ table.data-table th {
 }
 
 .site-header-logo {
-    height: 36px !important;
+    height: 44px !important;
     width: auto !important;
     max-width: none !important;
     display: block !important;
@@ -1162,7 +1162,7 @@ table.data-table th {
     }
 
     .site-header-logo {
-        height: 40px !important;
+        height: 48px !important;
     }
 }
 
@@ -1711,7 +1711,7 @@ table.data-table th {
 }
 
 .footer-logo {
-    height: 30px;
+    height: 44px;
     width: auto;
     filter: brightness(0) invert(1);
     display: block;
@@ -2135,4 +2135,209 @@ main .btn, .biz-wrap .btn {
     margin: 8px 0 0 0;
     padding-left: 20px;
     line-height: 1.65;
+}
+
+
+/* MOBILE TEXT & TOUCH TARGETS LOCKED: Do not modify or override below-minimum sizes without explicit permission from the user. */
+@media (max-width: 768px) {
+    .btn,
+    .btn-sm,
+    a.btn,
+    .view-tab-btn,
+    .mobile-nav-toggle-btn,
+    .mobile-quick-approvals-badge,
+    .drawer-close-btn,
+    button.drawer-close-btn,
+    .nav-newsletter-btn,
+    #user-badge,
+    .site-header-nav .nav-login-btn,
+    .site-account-popover a,
+    .site-account-popover summary,
+    .site-account-popover button,
+    .footer-weather-btn,
+    .footer-accordion > summary.footer-heading,
+    .footer-links li a,
+    .footer-bottom-row a,
+    select,
+    input:not([type="checkbox"]):not([type="radio"]) {
+        min-height: 44px !important;
+        box-sizing: border-box;
+    }
+    .mobile-nav-toggle-btn,
+    .drawer-close-btn,
+    button.drawer-close-btn,
+    .mobile-quick-approvals-badge {
+        min-width: 44px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    .mobile-quick-approvals-badge {
+        padding: 0 12px !important;
+        font-size: 16px !important;
+    }
+    .btn,
+    .btn-sm,
+    a.btn,
+    .nav-newsletter-btn,
+    #user-badge,
+    .footer-weather-btn,
+    .footer-links li a,
+    .footer-bottom-row a {
+        display: inline-flex !important;
+        align-items: center !important;
+    }
+    .footer-links li a {
+        display: flex !important;
+        width: 100%;
+        font-size: 16px !important;
+    }
+    .footer-desc,
+    .footer-bottom-row,
+    .footer-bottom-row a {
+        font-size: 16px !important;
+        line-height: 1.5 !important;
+    }
+    .footer-bottom-row a {
+        padding: 0 8px !important;
+    }
+    .site-account-popover a,
+    .site-account-popover summary,
+    .site-account-popover button {
+        font-size: 16px !important;
+    }
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .site-header-inner {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+    }
+    .site-header-brand {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+    }
+    .site-header-logo {
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: 32px !important;
+    }
+    .mobile-quick-approvals-badge {
+        margin-right: 4px !important;
+        padding: 0 8px !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+/* Row 2 Admin Operations Bar (rendered below main header only when staff is signed in) */
+.wg-admin-bar {
+    background: #0b3b5c;
+    color: #ffffff;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    width: 100%;
+    max-width: 100%;
+}
+.wg-admin-bar-row {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 1025px) {
+    .wg-admin-bar-row {
+        justify-content: center;
+    }
+}
+.wg-admin-bar-approvals {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: #fcd34d;
+    color: #051b2e !important;
+    font-size: max(16px, 1rem);
+    font-weight: 900;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.wg-admin-bar-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: max(16px, 1rem);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.wg-admin-bar-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+.wg-admin-bar-btn.active {
+    background: #ffffff;
+    color: #0b3b5c;
+}
+.wg-admin-bar-panel {
+    background: #ffffff;
+    color: #0f172a;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 12px 24px -10px rgba(8, 43, 69, 0.25);
+}
+.wg-admin-bar-grid {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 8px;
+}
+.wg-admin-bar-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #f1f5f9;
+    font-size: max(16px, 1rem);
+    font-weight: 700;
+    color: #1f2937;
+    text-decoration: none !important;
+}
+.wg-admin-bar-link:hover,
+.wg-admin-bar-link.current {
+    background: #eff6ff;
+    color: #00008b;
+    border-color: #bfdbfe;
+}
+
+/* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. Do not lower without explicit permission. */
+body,
+.site-account-popover a,
+.site-account-popover summary,
+.site-account-popover button,
+.site-account-popover-group a,
+.footer-links li a,
+.footer-desc,
+.footer-bottom-row,
+.footer-bottom-row a {
+    font-size: max(16px, 1rem) !important;
 }

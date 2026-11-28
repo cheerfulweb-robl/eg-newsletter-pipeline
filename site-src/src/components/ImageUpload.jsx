@@ -1,15 +1,25 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink } from 'lucide-react';
+import { compressImageToWebP } from '../utils/imageCompress';
 
-export default function ImageUpload({ value, onChange, label = "Listing Image (Optional)", disabled = false }) {
+export default function ImageUpload({
+  value,
+  onChange,
+  label = "Listing Image (Optional)",
+  disabled = false,
+  galleryValue = [],
+  onGalleryChange = null,
+  maxGallery = 5,
+}) {
   const fileInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB raw phone photo (auto-resized to 400px WebP)
 
-  // Resize image client-side to fit 400px wide and auto-compress to WebP
-  const handleFileChange = (e) => {
+  // Resize image client-side and auto-compress to WebP (< 150 KB target)
+  const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -27,53 +37,49 @@ export default function ImageUpload({ value, onChange, label = "Listing Image (O
 
     setLoading(true);
     setError(null);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const TARGET_WIDTH = 400;
-        let width = img.width;
-        let height = img.height;
-
-        // Scale to 400px width preserving aspect ratio
-        if (width !== TARGET_WIDTH) {
-          const ratio = TARGET_WIDTH / width;
-          width = TARGET_WIDTH;
-          height = Math.round(height * ratio);
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Auto-compress to WebP (85% quality), falling back to JPEG only if WebP encoding is unsupported
-        let dataUrl = canvas.toDataURL('image/webp', 0.85);
-        if (!dataUrl.startsWith('data:image/webp')) {
-          dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        }
-        onChange(dataUrl);
-        setLoading(false);
-      };
-      img.onerror = () => {
-        setError('Failed to process image file.');
-        setLoading(false);
-      };
-      img.src = event.target.result;
-    };
-    reader.onerror = () => {
-      setError('Failed to read image file.');
+    try {
+      const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
+      onChange(dataUrl);
+    } catch (err) {
+      setError(err?.message || 'Failed to process image file.');
+    } finally {
       setLoading(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleRemove = () => {
     onChange('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleGalleryChange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !onGalleryChange) return;
+    const current = Array.isArray(galleryValue) ? galleryValue : [];
+    const remaining = Math.max(0, maxGallery - current.length);
+    if (remaining <= 0) {
+      setError(`Maximum ${maxGallery} additional gallery images allowed.`);
+      e.target.value = '';
+      return;
+    }
+    const picked = files.slice(0, remaining);
+    setLoading(true);
+    setError(null);
+    try {
+      const added = [];
+      for (const file of picked) {
+        if (!file.type.startsWith('image/') || file.size > MAX_FILE_BYTES) continue;
+        const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
+        if (dataUrl) added.push(dataUrl);
+      }
+      if (added.length) onGalleryChange([...current, ...added]);
+    } catch (err) {
+      setError(err?.message || 'Failed to process gallery image.');
+    } finally {
+      setLoading(false);
+      e.target.value = '';
     }
   };
 
@@ -173,7 +179,7 @@ export default function ImageUpload({ value, onChange, label = "Listing Image (O
         >
           <div className="relative shrink-0">
             <img
-              src="/placeholder-eg-500x500.png"
+              src="/placeholder-500x500.jpg"
               alt="Default listing preview"
               className="w-20 h-20 sm:w-24 sm:h-24 aspect-square object-cover rounded-xl border border-gray-200 shadow-sm"
             />
@@ -193,6 +199,50 @@ export default function ImageUpload({ value, onChange, label = "Listing Image (O
               JPG, PNG, or WEBP up to 15 MB. Auto-resized &amp; compressed to WebP.
             </p>
           </div>
+        </div>
+      )}
+
+      {onGalleryChange && (
+        <div className="pt-2 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-gray-700">
+              Additional Gallery Photos ({Array.isArray(galleryValue) ? galleryValue.length : 0}/{maxGallery} &mdash; max {maxGallery + 1} total)
+            </span>
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current?.click()}
+              disabled={disabled || loading || (Array.isArray(galleryValue) && galleryValue.length >= maxGallery)}
+              className="px-3 py-1.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs font-bold hover:bg-gray-100 disabled:opacity-50"
+            >
+              + Add Gallery Photos
+            </button>
+            <input
+              type="file"
+              ref={galleryInputRef}
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleGalleryChange}
+              disabled={disabled || loading}
+              className="hidden"
+            />
+          </div>
+          {Array.isArray(galleryValue) && galleryValue.length > 0 && (
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {galleryValue.map((src, idx) => (
+                <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-200 bg-gray-100 aspect-square">
+                  <img src={src} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => onGalleryChange(galleryValue.filter((_, i) => i !== idx))}
+                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black"
+                    aria-label="Remove gallery photo"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

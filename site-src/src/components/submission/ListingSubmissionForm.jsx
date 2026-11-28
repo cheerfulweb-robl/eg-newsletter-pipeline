@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Utensils,
@@ -181,6 +181,7 @@ function CheckRow({ checked, onChange, title, children }) {
  * kind: 'event' | 'dining' | 'sale'
  */
 export default function ListingSubmissionForm({ kind = 'event' }) {
+  const navigate = useNavigate();
   const k = KINDS[kind] || KINDS.event;
   const [f, setF] = useState(emptyFields);
   const [schedule, setSchedule] = useState(() => emptySchedule(kind));
@@ -265,7 +266,11 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
     setSubmitting(true);
     try {
       // Direct insert with return=minimal (avoids RLS SELECT restriction on pending records)
-      const { error: insertError } = await supabase.from('vendor_events').insert([payload]);
+      let { error: insertError } = await supabase.from('vendor_events').insert([payload]);
+      if (insertError && /gallery_urls/.test(insertError.message || '')) {
+        const { gallery_urls: _drop, ...fallbackPayload } = payload;
+        ({ error: insertError } = await supabase.from('vendor_events').insert([fallbackPayload]));
+      }
       if (insertError) throw insertError;
 
       // Newsletter sign-up: always registers for BOTH Monday and Thursday editions
@@ -295,7 +300,7 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
       }
 
       setSubmittedData(payload);
-      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigate('/claim-benefits');
     } catch (err) {
       console.error(`${kind} submission error:`, err);
       fail(err.message || k.errorFallback);
@@ -352,6 +357,9 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
       const id = newId();
       const status = await getInitialSubmissionStatus(f.email);
       const payload = buildPayload({ kind, id, status, slug, fields: f, schedule: sched });
+      if (Array.isArray(f.galleryUrls) && f.galleryUrls.length) {
+        payload.gallery_urls = f.galleryUrls.slice(0, 5);
+      }
 
       // Duplicate pre-flight check
       try {
@@ -690,8 +698,15 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
               <FieldError show={errField === 'summary'} message={error && error.message} />
             </div>
 
-            {/* 8. Photo */}
-            <ImageUpload value={f.imageUrl} onChange={set('imageUrl')} label={k.photoLabel} />
+            {/* 8. Photo + Gallery */}
+            <ImageUpload
+              value={f.imageUrl}
+              onChange={set('imageUrl')}
+              label={k.photoLabel}
+              galleryValue={f.galleryUrls || []}
+              onGalleryChange={set('galleryUrls')}
+              maxGallery={5}
+            />
 
             {/* 9 + 10. Newsletters and Welcome Hamper */}
             <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3.5 text-left">
@@ -791,7 +806,9 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
               <div className="p-4 rounded-xl bg-[#dc2626] border-2 border-[#b91c1c] text-white text-sm font-bold flex items-start gap-3 text-left shadow-md" role="alert">
                 <AlertCircle className="w-5 h-5 text-white shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="font-black text-white uppercase tracking-wider text-xs">Submission Incomplete</p>
+                  <p className="font-black text-white uppercase tracking-wider text-xs">
+                    {error.field ? `Flag: ${error.field} — Submission Incomplete` : 'Submission Incomplete'}
+                  </p>
                   <p className="text-xs font-semibold text-white/95 mt-0.5 break-words">{error.message}</p>
                 </div>
               </div>
