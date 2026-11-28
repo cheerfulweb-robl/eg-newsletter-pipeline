@@ -19,7 +19,7 @@ const SITE_OFFERINGS = [
   {
     icon: Calendar,
     title: '45-Day Events Calendar & Weekend Planner',
-    desc: 'Browse verified community events, concerts, markets, library programs, and family activities across East Gwillimbury.',
+    desc: 'Browse verified community events, concerts, markets, library programs, and family activities across East Gwillimbury with Today, This Weekend, Next 2 Weeks, and 45 Days views (recurring events automatically show their next upcoming date).',
     links: [
       { label: 'Events Calendar', to: '/events' },
       { label: 'This Weekend', to: '/this-weekend' },
@@ -73,7 +73,7 @@ const SITE_OFFERINGS = [
   {
     icon: MapPin,
     title: 'York Region Lights — Holiday Map',
-    desc: 'Explore community-submitted holiday light displays and neighbourhood driving tours, or submit a display with homeowner privacy consent.',
+    desc: 'Explore community-submitted holiday light displays and neighbourhood driving tours across All of York Region (or filter to your local town), or submit a display with homeowner privacy consent.',
     links: [{ label: 'View Holiday Map', to: '/christmas-lights' }],
   },
 ];
