@@ -300,7 +300,7 @@ export default function Navbar() {
             className="flex items-center shrink-0"
           >
             <img
-              src="/welcomeEG-TRANS2000x400-2.svg"
+              src="/welcomeEGlogo3.png"
               alt="Welcome East Gwillimbury"
               className="h-11 sm:h-12 md:h-14 w-auto"
               onError={(e) => {
@@ -702,7 +702,7 @@ export default function Navbar() {
               <div className="p-4 border-b-4 border-coral-500 flex items-center justify-between bg-lake-50">
                 <Link to="/" onClick={() => setMobileMenuOpen(false)} className="inline-block hover:opacity-90 transition-opacity">
                   <img
-                    src="/welcomeEG-TRANS2000x400-2.svg"
+                    src="/welcomeEGlogo3.png"
                     alt="Welcome East Gwillimbury"
                     className="h-10 w-auto"
                   />

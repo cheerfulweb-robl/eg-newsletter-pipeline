@@ -25,12 +25,12 @@ export default function Footer() {
           <div className="footer-col">
             <Link to="/">
               <img
-                src="/welcomeEG-TRANS2000x400-2.svg"
+                src="/welcomeEGlogo3.png"
                 alt="Welcome East Gwillimbury"
                 className="footer-logo"
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = 'welcomeEG-TRANS2000x400-2.svg';
+                  e.target.src = 'welcomeEGlogo3.png';
                 }}
               />
             </Link>
