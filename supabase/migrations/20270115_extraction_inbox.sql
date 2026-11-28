@@ -33,6 +33,7 @@ create index if not exists idx_extraction_inbox_status
 alter table public.extraction_inbox enable row level security;
 revoke all on public.extraction_inbox from anon, public;
 grant select, insert, update, delete on public.extraction_inbox to authenticated;
+grant all on public.extraction_inbox to service_role;
 
 drop policy if exists "Admins only can manage extraction_inbox" on public.extraction_inbox;
 create policy "Admins only can manage extraction_inbox"
