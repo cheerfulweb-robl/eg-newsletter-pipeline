@@ -19,7 +19,8 @@ where lower(u.email) in (
   'cheerfulweb@gmail.com',
   'stillcheerful@gmail.com',
   'admin@welcomegeorgina.ca',
-  'admin@welcomeeg.ca'
+  'admin@welcomeeg.ca',
+  'contact@welcomeeg.ca'
 )
 on conflict (id) do update
   set role = 'super_admin',

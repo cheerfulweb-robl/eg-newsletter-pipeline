@@ -23,6 +23,7 @@ export const KNOWN_SUPER_ADMIN_EMAILS = [
   'cheerfulweb@gmail.com',
   'stillcheerful@gmail.com',
   'admin@welcomeeg.ca',
+  'contact@welcomeeg.ca',
 ];
 
 export const KNOWN_EDITORIAL_EMAILS = [

@@ -505,7 +505,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     let isVerifiedStaff = false;
     // staffRole: "super_admin" | "admin" | "editorial" (drives the account button label and which menu links show)
     let staffRole = "admin";
-    const SUPER_ADMIN_EMAILS = ["cheerfulweb@gmail.com", "stillcheerful@gmail.com", "admin@welcomeeg.ca"];
+    const SUPER_ADMIN_EMAILS = ["cheerfulweb@gmail.com", "stillcheerful@gmail.com", "admin@welcomeeg.ca", "contact@welcomeeg.ca"];
 
     // ------------------------------------------------------------------------
     // Staff menu: ONE entry per destination. The link name comes from the

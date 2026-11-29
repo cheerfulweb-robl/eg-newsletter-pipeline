@@ -203,7 +203,8 @@
 
             const { data: prof } = await sbClient.from("user_profiles").select("role, active").eq("id", user.id).maybeSingle();
             const role = prof && prof.role ? String(prof.role).toLowerCase().trim() : "";
-            const isSuper = Boolean(prof && prof.active && role === "super_admin");
+            const ownerEmail = ["cheerfulweb@gmail.com", "stillcheerful@gmail.com", "admin@welcomeeg.ca", "contact@welcomeeg.ca"].includes(String(user.email || "").toLowerCase().trim());
+            const isSuper = Boolean((prof && prof.active && role === "super_admin") || ownerEmail);
             if (!isSuper) {
                 document.getElementById("super-admin-only-gate").style.display = "block";
                 return;
