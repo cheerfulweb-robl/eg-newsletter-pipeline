@@ -833,7 +833,7 @@
                 if (comm !== "all" && (b.community || "") !== comm) return false;
                 if (st !== "all" && (b.status || "approved") !== st) return false;
                 if (q) {
-                    const hay = `${b.name || ""} ${b.location || ""} ${b.community || ""} ${b.category || ""} ${b.link || ""} ${b.phone || ""}`.toLowerCase();
+                    const hay = `${b.name || ""} ${b.location || ""} ${b.community || ""} ${b.category || ""} ${b.link || ""} ${b.phone || ""} ${b.contact_email || ""}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -869,7 +869,7 @@
                             <th>Address &amp; Community</th>
                             <th>Website URL</th>
                             <th>Photo</th>
-                            <th>Phone &amp; Category</th>
+                            <th>Phone, Category &amp; Email</th>
                             <th>Email Reports</th>
                             <th>Status</th>
                             <th>Actions</th>
@@ -911,6 +911,7 @@
                                     <td>
                                         <div style="font-size:12px;">${escapeHtml(b.phone || "—")}</div>
                                         <div style="font-size:11px;color:#64748b;">${escapeHtml(b.category || "—")}</div>
+                                        <div style="font-size:11px;color:#1d4ed8;word-break:break-all;">${escapeHtml(b.contact_email || "—")}</div>
                                     </td>
                                     <td style="white-space:nowrap;">
                                         <div style="display:flex;flex-direction:column;gap:4px;">
