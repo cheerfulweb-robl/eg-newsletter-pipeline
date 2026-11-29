@@ -145,6 +145,17 @@
                 </div>
             </details>
 
+            <details class="wg-admin-guide">
+                <summary>&#128260; Beginner's Guide: Weekly Business Dining / Events / Sales Sync</summary>
+                <div class="wg-admin-guide-body">
+                    <ol>
+                        <li><strong>Automatic Weekly Sync + Manual Batch Button:</strong> Every Monday morning (<code>weekly_business_sync.yml</code>) or whenever you click <strong>&#128260; Sync Dining / Events / Sales</strong> in the top toolbar, all approved <code>directory_listings</code> are synced and classified into <strong>Dining</strong> (<code>&#9733; Special Offer</code> vs. <code>Regular Menu &bull; No Current Special</code>), dated <strong>Events</strong>, and <strong>Sales</strong>.</li>
+                        <li><strong>Smart Specials Grouping &amp; Ordering:</strong> Restaurants with active special offers sort to the top of <code>/dining</code> ahead of regular menu listings, and all active specials for a restaurant are grouped together at the top of <code>/dining</code> cards, <code>/dining/:slug</code> detail pages, and <code>/businesses/:slug</code> profiles (with automatic fallbacks to the directory listing's phone, community, address, photo, and external website).</li>
+                        <li><strong>Consistent Breadcrumb Hierarchy:</strong> Detail pages always follow <code>Home &gt; Dining (or Events / Sales) &gt; Business Name &gt; Special Offer / Title</code>, with automatic cross-route redirects if a visitor opens a business slug under <code>/dining/</code> or an offer slug under <code>/businesses/</code>.</li>
+                    </ol>
+                </div>
+            </details>
+
             <!-- Summary Filter Pills -->
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
                 <button type="button" class="btn btn-primary btn-sm" id="pill-all" onclick="setReviewFilter('all')">All Businesses (<span id="cnt-all">0</span>)</button>

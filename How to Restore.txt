@@ -1,0 +1,13 @@
+How to Restore (v2.88 — 2026-11-29):
+1. Quick Web Rollback:
+   - Welcome Georgina: Upload C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_2.88.zip to public_html/wg/, extract, and delete the .zip.
+   - Welcome East Gwillimbury: Upload C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_2.88.zip to public_html/eg/, extract, and delete the .zip.
+2. Full Source Restore from Snapshot:
+   - Welcome Georgina: Extract C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\backups\WelcomeGeorgina_Snapshot_2026-11-29_v2.88.zip into a clean folder, restore site-src/.env from your password manager, run pnpm install inside site-src/, then run python _work/build_production.py to rebuild.
+   - Welcome East Gwillimbury: Extract C:\Users\robel\WebProjects\welcome-eg\_work\backups\WelcomeEG_Snapshot_2026-11-29_v2.88.zip into a clean folder, restore site-src/.env from your password manager, run pnpm install inside site-src/, then run python _work/build_production.py to rebuild.
+3. Database & Storage Restore:
+   - Follow RESTORE_RUNBOOK.md using your GitHub Actions backup_database.yml artifacts (supabase_pg_dump.sql.gz or scripts/restore_from_backup.py).
+4. Edge Functions (if needed):
+   - npx supabase functions deploy send-email --project-ref <PROJECT_REF> --yes
+   - npx supabase functions deploy admin-extract-media --no-verify-jwt --project-ref <PROJECT_REF> --yes
+   (dtyyptbqbwvwxvtexenr for Welcome Georgina, cyxomkhydsmttefanalx for Welcome East Gwillimbury).

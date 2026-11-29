@@ -29,7 +29,7 @@ const SITE_OFFERINGS = [
   {
     icon: Utensils,
     title: 'Local Dining & Retail Sales',
-    desc: 'Discover daily restaurant specials, eat-in/take-out options, and current local store sales and deals.',
+    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, and current local store sales and deals.',
     links: [
       { label: 'Local Dining', to: '/dining' },
       { label: 'Sales & Deals', to: '/sales' },
@@ -39,7 +39,7 @@ const SITE_OFFERINGS = [
   {
     icon: Store,
     title: 'Business Directory, Menus & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to update your details, photos, gallery & menu (moderated) and receive free weekly & monthly view & click reports (subject to account verification).',
+    desc: 'Search local East Gwillimbury businesses by community or category, view current dining specials, sales, and events right at the top of each business profile, browse published menus & price lists, or claim your listing to update your details, photos, gallery & menu (moderated) and receive free weekly & monthly view & click reports (subject to account verification).',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },
@@ -341,7 +341,7 @@ export default function KnowledgeBase() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
-                    <span><strong>Auto-Crawl Sources:</strong> Approved public calendars and feeds are synced automatically and deduplicated before publication.</span>
+                    <span><strong>Auto-Crawl &amp; Weekly Business Sync:</strong> Approved public calendars and directory business websites are synced automatically (including Monday morning dining specials, dated events, and retail sales syncs) and deduplicated before publication.</span>
                   </li>
                 </ul>
               </div>

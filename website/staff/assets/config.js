@@ -1131,3 +1131,107 @@ document.addEventListener("DOMContentLoaded", async function () {
         initAskWegStatic();
     }
 })();
+
+// Admin Beginner's Guide Magnifier Modal (shared across /staff/*.html)
+(function initAdminBeginnerGuideModal() {
+    function setup() {
+        var guides = document.querySelectorAll(".wg-admin-guide");
+        if (!guides || !guides.length) return;
+
+        var backdrop = document.createElement("div");
+        backdrop.className = "wg-guide-modal-backdrop";
+        backdrop.setAttribute("role", "dialog");
+        backdrop.setAttribute("aria-modal", "true");
+        backdrop.setAttribute("aria-labelledby", "wg-guide-modal-title");
+
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "wg-guide-modal-close";
+        closeBtn.setAttribute("aria-label", "Close Beginner's Guide");
+        closeBtn.title = "Close (Esc)";
+        closeBtn.innerHTML = "&times;";
+
+        var card = document.createElement("div");
+        card.className = "wg-guide-modal-card";
+
+        var titleEl = document.createElement("h2");
+        titleEl.id = "wg-guide-modal-title";
+        titleEl.className = "wg-guide-modal-title";
+
+        var bodyEl = document.createElement("div");
+        bodyEl.className = "wg-guide-modal-body";
+
+        card.appendChild(titleEl);
+        card.appendChild(bodyEl);
+        backdrop.appendChild(closeBtn);
+        backdrop.appendChild(card);
+        document.body.appendChild(backdrop);
+
+        function closeModal() {
+            backdrop.classList.remove("is-open");
+            bodyEl.innerHTML = "";
+        }
+
+        function openGuideModal(titleText, guideEl) {
+            titleEl.textContent = titleText || "Beginner's Guide";
+            bodyEl.innerHTML = "";
+            Array.prototype.forEach.call(guideEl.children, function (child) {
+                if (child.tagName && child.tagName.toLowerCase() === "summary") return;
+                var clone = child.cloneNode(true);
+                clone.style.display = "";
+                bodyEl.appendChild(clone);
+            });
+            backdrop.classList.add("is-open");
+            closeBtn.focus();
+        }
+
+        closeBtn.addEventListener("click", closeModal);
+        backdrop.addEventListener("click", function (e) {
+            if (!card.contains(e.target)) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
+                closeModal();
+            }
+        });
+
+        Array.prototype.forEach.call(guides, function (guide) {
+            if (guide.dataset.wgGuideModalInit) return;
+            guide.dataset.wgGuideModalInit = "1";
+            guide.removeAttribute("open");
+
+            var summary = guide.querySelector("summary");
+            if (!summary) return;
+
+            Array.prototype.forEach.call(summary.querySelectorAll("span"), function (sp) {
+                if (/click to (hide|show|expand)/i.test(sp.textContent || "")) {
+                    sp.remove();
+                }
+            });
+
+            var titleText = (summary.textContent || "").trim();
+            summary.addEventListener("click", function (e) {
+                e.preventDefault();
+            });
+
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wg-guide-magnifier-btn";
+            btn.setAttribute("aria-label", "Open " + titleText);
+            btn.title = "Open Beginner's Guide";
+            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                openGuideModal(titleText, guide);
+            });
+            summary.appendChild(btn);
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setup);
+    } else {
+        setup();
+    }
+})();

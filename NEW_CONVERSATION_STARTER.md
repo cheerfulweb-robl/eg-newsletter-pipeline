@@ -1,34 +1,37 @@
-# Welcome Georgina & Welcome EG — Tomorrow's Pickup Guide (2026-11-24)
+# New Conversation Starter Prompt (`v2.88`, `2026-11-29`)
 
-Use this guide when you open your **`welcomegeorgina.ca`** session (`C:\Users\robel\WebProjects\welcomegeorgina-redesign`) tomorrow.
-
----
-
-### Exact Order of Steps Tomorrow
-
-1. **Open a new chat in `C:\Users\robel\WebProjects\welcomegeorgina-redesign`** and paste the prompt below.
-2. **Stage 0 — Parity (`v72.41`):** Apply all shared fixes from `WELCOME_GEORGINA_PARITY_PORT_2026-11-24.md` so `welcomegeorgina.ca` matches `welcomeeg.ca`.
-3. **Stage 1 — Site Architecture Upgrades (`welcomegeorgina.ca` first):**
-   - Add `React.lazy()` route splitting in `App.jsx` (`1.42 MB` → `~200 KB` initial load).
-   - Extract `site.config.json` (town name, communities, geo, plazas, GA4, logos/watermarks).
-   - Create `000_init_town.sql` (unified DB schema + RLS + `service_role` grants).
-4. **Stage 3 — Text Recognition, Extraction & Image Processing (`src/enrichment/`):**
-   - Build `text_processor.py` (JSON-LD / OpenGraph / `<time>` extraction, boilerplate cleanup, date/recurrence normalization, `RapidFuzz` dedup) and `image_processor.py` (copyright-safe `og:image`, Pillow validation/compression, watermark/placeholder fallback, Supabase Storage caching).
-5. **Stage 2 — Mirror back to `welcomeeg.ca`:** Once tested and deployed on `welcomegeorgina.ca`, copy the modular core into `welcome-eg` (keeping EG's `site.config.json`, `.env`, `images/`, and EG scraper).
-
----
-
-### Copy & Paste Prompt for Tomorrow's `welcomegeorgina.ca` Chat
+Copy and paste the prompt below to start your next session in this project:
 
 ```text
-Please read:
-1. C:\Users\robel\WebProjects\welcomegeorgina-redesign\HANDOVER_2026-11-24.md
-2. C:\Users\robel\WebProjects\welcome-eg\docs\WELCOME_GEORGINA_PARITY_PORT_2026-11-24.md
-3. C:\Users\robel\WebProjects\welcome-eg\docs\PLATFORM_MODULARIZATION_PROJECT_PLAN.md
+We are maintaining two sister community portals at strict feature parity on Windows:
 
-Today's goal on welcomegeorgina.ca (starting from v72.40, main at e6eb761):
-1. First bring welcomegeorgina.ca to 100% parity with welcomeeg.ca (v72.41) per WELCOME_GEORGINA_PARITY_PORT_2026-11-24.md (excluding EG-only customizations).
-2. Then execute the site architecture upgrades (React.lazy() route splitting, single site.config.json, and 000_init_town.sql) plus the secondary scraper text recognition/extraction and image processing module (src/enrichment/) per PLATFORM_MODULARIZATION_PROJECT_PLAN.md.
+1. Welcome Georgina (welcomegeorgina.ca)
+   - Repo: C:\Users\robel\WebProjects\welcomegeorgina-redesign (GitHub: cheerfulweb-robl/georgina-newsletter-pipeline, branch: main)
+   - Supabase project ref: dtyyptbqbwvwxvtexenr
+   - Super Admin login: cheerfulweb@gmail.com
+   - Build command: python _work/build_production.py -> C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_<VERSION>.zip
 
-Do not make unrequested cosmetic changes, and do not modify welcome-eg in this session. Confirm you have read all three files and present your Stage 0 (v72.41) plan for my approval.
+2. Welcome East Gwillimbury (welcomeeg.ca)
+   - Repo: C:\Users\robel\WebProjects\welcome-eg (GitHub: cheerfulweb-robl/eg-newsletter-pipeline, branch: main)
+   - Supabase project ref: cyxomkhydsmttefanalx
+   - Super Admin login: contact@welcomeeg.ca (plus cheerfulweb@gmail.com)
+   - SQL migrations folder: C:\Users\robel\WebProjects\welcome-eg\supabase\migrations\SQL Fixes\
+   - Build command: python _work/build_production.py -> C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_<VERSION>.zip
+
+Hard Rules & Guardrails (Mandatory Every Turn):
+1. Always update production file packages with incremental VERSION numbers in `_work/build_production.py` before building `.zip` packages.
+2. Always provide the full Windows path to any file I need to work with (SQL files, production zips, backups, configs) so I do not make a mistake acting with files across the two websites.
+3. Header (`Navbar.jsx`), site-wide photo gallery (`HeroGallery.jsx`), and footer (`Footer.jsx`) are LOCKED — do not modify them unless explicitly asked.
+4. Keep both sites at strict feature parity, preserve locked >=16px text/inputs/footer and >=44px touch targets, and run a security pentest every 2 restarts (or sooner if a lot of features have changed and a lot of code has been updated; last completed 2026-11-29 at v2.88).
+5. Access rule: Only Super Admins use password sign-in (`/staff/login.html`); all other admin/staff roles (2nd Admin, Content Admin, Viewer) use Email Magic Link.
+
+Current State (v2.88, 2026-11-29):
+- Both repos are at parity on `main`, pushed to GitHub, with `v2.88` production deploy zips (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_2.88.zip` and `C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_2.88.zip`), `v2.88` snapshot backups, Beginner's Guides, Knowledge Base, Pre-Build Checklist (`v2.88`), and sanitized community package (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\community_package\community_platform_template_2026-11-29_2.88.zip`) updated.
+- Latest updates (`v2.61`–`v2.88`):
+  - Staff roles & Super Admin SQL (`20270122_staff_roles_and_super_admin.sql`) + `send-email` Edge Function deployed on both projects; Beginner's Guides open in a 22px/18px popup modal via top-right magnifier icon across `/staff/*.html`; `staff/gallery.html` opens newly uploaded photo cards directly under the upload area.
+  - Weekly Business Sync & Classifier (`20270123_weekly_business_sync.sql`, `scripts/weekly_business_sync.py`, `.github/workflows/weekly_business_sync.yml`, and "Sync Dining / Events / Sales" + "Auto-Fill Missing Descriptions" batch runners in `website/staff/businesses.html`).
+  - Breadcrumb hierarchy & cross-route redirects (`Home > Dining|Events|Sales > Business Name > Special Offer/Title` on detail pages; `Home > Dining|Businesses > Business Name` on `/businesses/:slug`).
+  - Dining special consolidation & directory fallbacks (`v2.86`–`v2.88`): `/dining` sorts restaurants with `★ Special Offer` first and groups all active specials onto each card; `DiningDetails.jsx` displays all other active specials for the restaurant inside the top card right under the description, suppresses duplicate dining specials in `<BusinessPanel>` at the bottom, and falls back to `directory_listings` for phone, community, address, photo, and external website; `BusinessPanel.jsx` on `/businesses/:slug` places `Current Specials, Events & Offers` at the top with full special descriptions and removes the duplicate `ABOUT THE BUSINESS` title block.
+
+Please read C:\Users\robel\WebProjects\welcomegeorgina-redesign\HANDOVER_2026-11-29.md and wait for my first task before making changes.
 ```

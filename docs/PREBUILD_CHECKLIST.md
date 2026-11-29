@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.60`)
+# Community Platform — Pre-Build Setup Checklist (`v2.88`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -23,9 +23,9 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 ## Phase 2: Supabase Backend, Migrations & Edge Functions
 3. **Supabase Project & Schema**
    - [ ] Create Supabase project (`YOUR_SUPABASE_PROJECT_REF`)
-   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql`, `20270116_gallery_urls.sql`, `20270118_daily_views_gallery_stats_weekly_reports.sql`, `20270119_press_release_reporting.sql`, `20270120_publish_reporting_press_release.sql`, and `20270121_business_owner_profile_edits.sql`)
+   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql`, `20270116_gallery_urls.sql`, `20270118_daily_views_gallery_stats_weekly_reports.sql`, `20270119_press_release_reporting.sql`, `20270120_publish_reporting_press_release.sql`, `20270121_business_owner_profile_edits.sql`, `20270122_staff_roles_and_super_admin.sql`, and `20270123_weekly_business_sync.sql`)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
-   - [ ] Create initial Admin user in Supabase Auth and promote in `user_profiles`
+   - [ ] Create initial Super Admin user in Supabase Auth and promote in `user_profiles` (`role = 'super_admin'`; only Super Admins use password sign-in on `/staff/login.html` while 2nd Admin, Content Admin, and Viewer roles use Email Magic Link)
 4. **Edge Function Secrets & Deployment**
    - [ ] Set secrets in Supabase Dashboard → **Edge Functions → Secrets**:
      - `ANTHROPIC_API_KEY` (AI URL extraction, Pressroom AI writer, Snap & Read OCR)
@@ -57,7 +57,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 
 ## Phase 4: GitHub Actions Automation & Security
 8. **GitHub Secrets**
-   - [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `SUPABASE_DB_URL`
+   - [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `SUPABASE_DB_URL` (used by `weekly_business_sync.yml` Monday morning directory business dining/events/sales sync and `backup_database.yml`)
    - [ ] `BREVO_API_KEY`, `TEST_RECIPIENT` (used by newsletters, alerts, and `weekly_advertiser_report.yml` Tue–Mon weekly + 1st-of-month advertiser reports)
    - [ ] `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` (never-expiring Page token)
    - [ ] `SUBMISSION_IMAP_HOST`, `SUBMISSION_IMAP_PORT` (`993`), `SUBMISSION_IMAP_USER`, `SUBMISSION_IMAP_PASSWORD`, `ADMIN_ALERT_EMAIL` (for `poll_submissions.yml` 15-min IMAP poller + Brevo alerts)
