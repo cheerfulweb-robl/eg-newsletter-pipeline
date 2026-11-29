@@ -7,9 +7,10 @@
 -- Existing listing/business submitter roles (submitter, vendor, merchant, merchant_staff, resident) remain unchanged.
 
 -- 1. Ensure Robert Lee's owner/admin accounts are boosted to super_admin
-insert into public.user_profiles (id, role, active, full_name)
+insert into public.user_profiles (id, email, role, active, full_name)
 select
   u.id,
+  lower(u.email),
   'super_admin',
   true,
   coalesce(nullif(trim(u.raw_user_meta_data->>'full_name'), ''), 'Robert Lee')
@@ -22,7 +23,8 @@ where lower(u.email) in (
   'contact@welcomeeg.ca'
 )
 on conflict (id) do update
-  set role = 'super_admin',
+  set email = excluded.email,
+      role = 'super_admin',
       active = true;
 
 -- 2. Helper: return normalized active staff role for current authenticated user

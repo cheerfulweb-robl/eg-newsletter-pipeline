@@ -713,6 +713,7 @@ serve(async (req) => {
         headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({
           id: userId,
+          email,
           role: staffRole,
           active: true,
           ...(fullName ? { full_name: fullName } : {}),
