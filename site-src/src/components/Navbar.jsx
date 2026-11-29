@@ -989,7 +989,7 @@ export default function Navbar() {
               <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Approvals</span>
             </a>
-            {staffMenuFor(isSysAdmin).map((group) => {
+            {staffMenuFor(currentRole).map((group) => {
               const isGroupOpen = expandedAdminGroup === group.title;
               return (
                 <div key={group.title} className="relative shrink-0 z-40">
@@ -1013,7 +1013,7 @@ export default function Navbar() {
           {expandedAdminGroup && (
             <div className="relative z-40 bg-white text-slate-900 border-t border-slate-200 shadow-xl">
               <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 xl:px-10 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {(staffMenuFor(isSysAdmin).find((g) => g.title === expandedAdminGroup)?.items || []).map((item) => (
+                {(staffMenuFor(currentRole).find((g) => g.title === expandedAdminGroup)?.items || []).map((item) => (
                   isStaticStaffHref(item.href) ? (
                     <a
                       key={item.href}

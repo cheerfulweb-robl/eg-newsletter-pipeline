@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Admin Account — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/x-icon" href="favicon.png">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.0">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+    <script src="/shared/config.js?v=73.0"></script>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Welcome East Gwillimbury Staff Operations &bull; Super Admin Account Management
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/">
+                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                </a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/">
+                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    </a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none !important;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-size: 12px; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+                <div>
+                    <h1 style="margin:0;">&#128100; Create Staff / Admin Account</h1>
+                    <p style="margin:6px 0 0;">Super Admins only. Invite new admin or staff members and manage role permissions.</p>
+                </div>
+                <a href="/staff/admin-approvals.html" class="btn btn-secondary">&larr; Approvals Queue</a>
+            </div>
+
+            <div id="page-alert" class="alert" style="display:none;margin-bottom:16px;"></div>
+
+            <div id="super-admin-only-gate" class="card" style="display:none;margin-bottom:20px;border-left:4px solid #dc2626;">
+                <h3 style="margin:0 0 6px 0;color:#991b1b;">Super Admin Access Required</h3>
+                <p style="margin:0;">Only <strong>Super Admin</strong> accounts can create or modify staff/admin accounts. 2nd Admins, Content Admins, and Viewers cannot access this tool.</p>
+            </div>
+
+            <div id="super-admin-workspace" style="display:none;">
+                <section class="card" style="margin-bottom:20px;">
+                    <h2 style="margin:0 0 8px 0;">Invite New Staff / Admin Member</h2>
+                    <p style="margin:0 0 16px 0;color:var(--muted);">Creates the Supabase Auth login, assigns their role in <code>user_profiles</code>, and emails a one-time set-password link.</p>
+                    <form id="create-staff-form" autocomplete="off" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:end;">
+                        <div class="form-group" style="margin:0;">
+                            <label for="staff-email">Email Address *</label>
+                            <input type="email" id="staff-email" class="form-control" required placeholder="teammate@welcomeeg.ca">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label for="staff-name">Full Name</label>
+                            <input type="text" id="staff-name" class="form-control" placeholder="Jane Doe">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label for="staff-role">Role *</label>
+                            <select id="staff-role" class="form-control" required>
+                                <option value="viewer">Viewer — View admin only, make no changes</option>
+                                <option value="content_admin">Content Admin — Review &amp; approve all content types</option>
+                                <option value="second_admin">2nd Admin — Full access except creating admins</option>
+                                <option value="super_admin">Super Admin — Full access to everything</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button type="submit" id="btn-create-staff" class="btn btn-primary" style="width:100%;">Create Account &amp; Send Invite</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                        <div>
+                            <h2 style="margin:0;">Existing Staff &amp; Admin Accounts</h2>
+                            <p style="margin:4px 0 0;color:var(--muted);">Update roles or disable access immediately.</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="loadStaffAccounts()">Refresh</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Email</th>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staff-tbody">
+                                <tr><td colspan="5">Loading staff accounts...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    (function () {
+        let sbClient = null;
+        let currentUserId = "";
+
+        function showAlert(msg, type) {
+            const el = document.getElementById("page-alert");
+            if (!el) return;
+            el.className = "alert " + (type === "error" ? "alert-error" : "alert-success");
+            el.textContent = msg;
+            el.style.display = "block";
+        }
+
+        function escapeHtml(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        window.loadStaffAccounts = async function () {
+            const tbody = document.getElementById("staff-tbody");
+            if (!sbClient || !tbody) return;
+            const { data, error } = await sbClient.rpc("wg_list_staff_accounts");
+            if (error || !data || !data.ok) {
+                tbody.innerHTML = '<tr><td colspan="5">Could not load staff accounts: ' + escapeHtml((error && error.message) || (data && data.error) || "Run 20270122_staff_roles_and_super_admin.sql in Supabase SQL Editor.") + "</td></tr>";
+                return;
+            }
+            const rows = Array.isArray(data.accounts) ? data.accounts : [];
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="5">No staff accounts found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(function (row) {
+                const isSelf = row.id === currentUserId;
+                const role = row.role || "viewer";
+                const opts = [
+                    ["viewer", "Viewer"],
+                    ["content_admin", "Content Admin"],
+                    ["second_admin", "2nd Admin"],
+                    ["super_admin", "Super Admin"]
+                ].map(function (o) {
+                    return '<option value="' + o[0] + '"' + (role === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+                }).join("");
+                return '<tr>' +
+                    '<td><strong>' + escapeHtml(row.email || "(no email)") + '</strong>' + (isSelf ? ' <span style="font-size:12px;color:#0284c7;">(You)</span>' : '') + '</td>' +
+                    '<td>' + escapeHtml(row.full_name || "—") + '</td>' +
+                    '<td><select id="role-' + escapeHtml(row.id) + '" class="form-control" style="min-width:170px;"' + (isSelf ? ' disabled' : '') + '>' + opts + '</select></td>' +
+                    '<td>' + (row.active ? '<span style="color:#047857;font-weight:700;">Active</span>' : '<span style="color:#b91c1c;font-weight:700;">Disabled</span>') + '</td>' +
+                    '<td style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                        (isSelf ? '<span style="color:var(--muted);">Locked (self)</span>' :
+                        '<button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(\'' + escapeHtml(row.id) + '\', true)">Save Role</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" onclick="saveStaffRow(\'' + escapeHtml(row.id) + '\', ' + (!row.active ? 'true' : 'false') + ')">' + (row.active ? 'Disable' : 'Enable') + '</button>') +
+                    '</td>' +
+                '</tr>';
+            }).join("");
+        };
+
+        window.saveStaffRow = async function (userId, activeFlag) {
+            const sel = document.getElementById("role-" + userId);
+            const newRole = sel ? sel.value : "viewer";
+            const { data, error } = await sbClient.rpc("wg_set_staff_role", {
+                target_user_id: userId,
+                new_role: newRole,
+                is_active: activeFlag
+            });
+            if (error || !data || !data.ok) {
+                showAlert((error && error.message) || (data && data.error) || "Update failed.", "error");
+                return;
+            }
+            showAlert("Updated staff account role to " + newRole + ".", "success");
+            loadStaffAccounts();
+        };
+
+        document.addEventListener("DOMContentLoaded", async function () {
+            if (!window.GeorginaStore) return;
+            sbClient = window.GeorginaStore.getClient();
+            const { data: sess } = await sbClient.auth.getSession();
+            const user = sess && sess.session ? sess.session.user : null;
+            if (!user) return;
+            currentUserId = user.id;
+
+            const { data: prof } = await sbClient.from("user_profiles").select("role, active").eq("id", user.id).maybeSingle();
+            const role = prof && prof.role ? String(prof.role).toLowerCase().trim() : "";
+            const isSuper = Boolean(prof && prof.active && role === "super_admin");
+            if (!isSuper) {
+                document.getElementById("super-admin-only-gate").style.display = "block";
+                return;
+            }
+            document.getElementById("super-admin-workspace").style.display = "block";
+            await loadStaffAccounts();
+
+            document.getElementById("create-staff-form").addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const btn = document.getElementById("btn-create-staff");
+                const email = document.getElementById("staff-email").value.trim();
+                const fullName = document.getElementById("staff-name").value.trim();
+                const staffRole = document.getElementById("staff-role").value;
+                btn.disabled = true;
+                btn.textContent = "Sending invite...";
+                try {
+                    const { data: s } = await sbClient.auth.getSession();
+                    const token = s && s.session ? s.session.access_token : "";
+                    const cfg = window.WG_CONFIG || {};
+                    const res = await fetch(cfg.SUPABASE_URL + "/functions/v1/send-email", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "apikey": cfg.SUPABASE_ANON_KEY,
+                            "Authorization": "Bearer " + token
+                        },
+                        body: JSON.stringify({
+                            formType: "staff_account_invite",
+                            record: { email: email, full_name: fullName, role: staffRole }
+                        })
+                    });
+                    const out = await res.json().catch(function () { return {}; });
+                    if (!res.ok || !out.success) {
+                        throw new Error(out.error || ("HTTP " + res.status));
+                    }
+                    showAlert("Account created and set-password invite sent to " + email + " (" + staffRole + ").", "success");
+                    document.getElementById("create-staff-form").reset();
+                    await loadStaffAccounts();
+                } catch (err) {
+                    showAlert("Could not create staff account: " + (err.message || err), "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "Create Account & Send Invite";
+                }
+            });
+        });
+    })();
+    </script>
+
+    <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="/">
+                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    </a>
+                    <p class="footer-desc">
+                        Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
+                    </p>
+                    <div class="footer-briefing-box">
+                        <span class="footer-briefing-title">Weekly Community Briefing</span>
+                        <p class="footer-briefing-desc">Both Monday (Mon–Fri) &amp; Thursday (this coming &amp; next weekend, Fri–Sun) editions.</p>
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <a href="/weather" class="footer-weather-btn">
+                            <span>☀️ East Gwillimbury</span>
+                            <span>•</span>
+                            <span style="color: #fbbf24;">7-Day Forecast &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>📅 Community &amp; Calendars</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html" style="color: #93c5fd; font-weight: 700;">📰 90-Day Newsroom Calendar &rarr;</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe" style="color: #fde047; font-weight: 800;">📬 Weekly Briefing &rarr;</a></li>
+                            <li><a href="/newsletter">📰 Past Newsletter Archive</a></li>
+                        </ul>
+                    </details>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🏪 Submissions</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/my-submissions" style="color: #fde047; font-weight: 800;">🏪 My Submissions &rarr;</a></li>
+                            <li><a href="/submit-event">📅 Submit an Event</a></li>
+                            <li><a href="/submission?tab=dining">🍽️ Submit a Dining Special</a></li>
+                            <li><a href="/submission?tab=sales">🏷️ Submit a Sale</a></li>
+                            <li><a href="/hamper/">🎁 Welcome Hamper for New Residents</a></li>
+                            <li><a href="/directory">🏢 Business Directory</a></li>
+                        </ul>
+                    </details>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading">
+                            <span>🔐 Accounts &amp; Legal</span>
+                            <span class="footer-accordion-icon">▼</span>
+                        </summary>
+                        <ul class="footer-links">
+                            <li><a href="/login" style="color: #60a5fa; font-weight: 800;">🔐 All Accounts Sign In &rarr;</a></li>
+                            <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/knowledge-base">❓ Help Center &amp; FAQ</a></li>
+                            <li><a href="/terms">📜 Terms of Service</a></li>
+                            <li><a href="/privacy">🔒 Privacy Policy</a></li>
+                            <li><a href="/corrections">⚖️ Statement of Corrections</a></li>
+                            <li><a href="/press">📢 Pressroom &amp; Citations</a></li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+            <div class="footer-bottom-row">
+                <div>&copy; 2026 Welcome East Gwillimbury. Verified community events, independent dining, store deals, and resident digital perks. We are not responsible for errors or omissions.</div>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <a href="/terms">Terms of Service</a>
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/corrections">Corrections</a>
+                    <a href="/directory">A—Z Directory</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

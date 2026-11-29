@@ -15,12 +15,12 @@ NO_FOOTER_REQUIRED = {"index.html", "login.html", "admin-dining.html", "admin-ev
 
 def static_items():
     block = CONFIG[CONFIG.index("const WG_STAFF_MENU"):CONFIG.index("function buildStaffMenuHtml")]
-    return re.findall(r'\["([^"]+)", "([^"]+)", "[^"]*", "(editorial|admin)"\]', block)
+    return re.findall(r'\["([^"]+)", "([^"]+)", "[^"]*", "(editorial|admin|super_admin)"\]', block)
 
 
 def spa_items():
     return [(h, l.replace("&amp;", "&"), t) for h, l, t in
-            re.findall(r"href: '([^']+)', label: '([^']+)', tier: '(editorial|admin)'", SPA)]
+            re.findall(r"href: '([^']+)', label: '([^']+)', tier: '(editorial|admin|super_admin)'", SPA)]
 
 
 class TestStaffMenu(unittest.TestCase):

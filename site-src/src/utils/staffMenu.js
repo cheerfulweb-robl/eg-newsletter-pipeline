@@ -43,6 +43,7 @@ export const STAFF_MENU = [
     { href: '/staff/audit.html', label: 'Crawl Audit & Pipeline Runner', tier: 'admin' },
     { href: '/staff/blacklist.html', label: 'URL Blacklist Manager', tier: 'admin' },
     { href: '/staff/backup.html', label: 'Full Backup & Recovery', tier: 'admin' },
+    { href: '/staff/create-account.html', label: 'Create Account (Admins)', tier: 'super_admin' },
   ] },
   { title: 'Shortcuts', items: [
     { href: '/my-submissions', label: 'My Submissions', tier: 'editorial' },
@@ -52,9 +53,15 @@ export const STAFF_MENU = [
 ];
 
 /** Groups/items the given role may see (empty groups are dropped). */
-export function staffMenuFor(isSysAdmin) {
+export function staffMenuFor(roleOrBool) {
+  const role = typeof roleOrBool === 'string' ? roleOrBool.toLowerCase().trim() : '';
+  const isSuper = role === 'super_admin';
+  const isAdminTier = isSuper || role === 'second_admin' || role === 'admin' || role === 'viewer' || roleOrBool === true;
   return STAFF_MENU
-    .map((g) => ({ title: g.title, items: g.items.filter((i) => i.tier === 'editorial' || isSysAdmin) }))
+    .map((g) => ({
+      title: g.title,
+      items: g.items.filter((i) => i.tier === 'editorial' || (i.tier === 'admin' && isAdminTier) || (i.tier === 'super_admin' && isSuper)),
+    }))
     .filter((g) => g.items.length > 0);
 }
 

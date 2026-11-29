@@ -11,7 +11,10 @@ export const ROLES = {
   MERCHANT: 'merchant',
   MERCHANT_STAFF: 'merchant_staff',
   SALES_REP: 'sales_rep',
+  VIEWER: 'viewer',
+  CONTENT_ADMIN: 'content_admin',
   EDITORIAL: 'editorial',
+  SECOND_ADMIN: 'second_admin',
   ADMIN: 'admin',
   SUPER_ADMIN: 'super_admin',
 };
@@ -64,8 +67,11 @@ export function resolveUserRole(email, profileRole, portalRole, hasVerifiedSessi
   const roleCandidate = (profileRole || portalRole || '').toLowerCase().trim();
 
   if (roleCandidate === 'super_admin' || roleCandidate === 'superadmin') return ROLES.SUPER_ADMIN;
+  if (roleCandidate === 'second_admin' || roleCandidate === '2nd_admin' || roleCandidate === '2nd admin') return ROLES.SECOND_ADMIN;
   if (roleCandidate === 'admin') return ROLES.ADMIN;
+  if (roleCandidate === 'content_admin' || roleCandidate === 'content admin') return ROLES.CONTENT_ADMIN;
   if (roleCandidate === 'editorial' || roleCandidate === 'editor') return ROLES.EDITORIAL;
+  if (roleCandidate === 'viewer') return ROLES.VIEWER;
   if (roleCandidate === 'sales_rep' || roleCandidate === 'sales' || roleCandidate === 'rep') return ROLES.SALES_REP;
   if (roleCandidate === 'merchant_staff' || roleCandidate === 'staff') return ROLES.MERCHANT_STAFF;
   if (roleCandidate === 'merchant') return ROLES.MERCHANT;
@@ -88,7 +94,9 @@ export function canAccessSubmit(role) {
   return [
     ROLES.SUBMITTER,
     ROLES.VENDOR,
+    ROLES.CONTENT_ADMIN,
     ROLES.EDITORIAL,
+    ROLES.SECOND_ADMIN,
     ROLES.ADMIN,
     ROLES.SUPER_ADMIN,
   ].includes(role);
@@ -100,6 +108,7 @@ export function canAccessSubmit(role) {
 export function canAccessWallet(role) {
   return [
     ROLES.RESIDENT,
+    ROLES.SECOND_ADMIN,
     ROLES.ADMIN,
     ROLES.SUPER_ADMIN,
   ].includes(role);
@@ -112,27 +121,33 @@ export function canAccessRedemption(role) {
   return [
     ROLES.MERCHANT,
     ROLES.MERCHANT_STAFF,
+    ROLES.SECOND_ADMIN,
     ROLES.ADMIN,
     ROLES.SUPER_ADMIN,
   ].includes(role);
 }
 
 /**
- * Staff Tools & Approvals Hub: Editorial, Admin, Super Admin
+ * Staff Tools & Approvals Hub: Viewer (read-only), Content Admin, Editorial, 2nd Admin, Admin, Super Admin
  */
 export function canAccessStaffTools(role) {
   return [
+    ROLES.VIEWER,
+    ROLES.CONTENT_ADMIN,
     ROLES.EDITORIAL,
+    ROLES.SECOND_ADMIN,
     ROLES.ADMIN,
     ROLES.SUPER_ADMIN,
   ].includes(role);
 }
 
 /**
- * System Admin Utilities (Audit Log, Blacklist, Test runner): Admin, Super Admin
+ * System Admin Utilities (Audit Log, Blacklist, Test runner): Viewer (read-only), 2nd Admin, Admin, Super Admin
  */
 export function canAccessAdminTools(role) {
   return [
+    ROLES.VIEWER,
+    ROLES.SECOND_ADMIN,
     ROLES.ADMIN,
     ROLES.SUPER_ADMIN,
   ].includes(role);
@@ -149,8 +164,11 @@ export function getRoleHome(role) {
     case ROLES.MERCHANT_STAFF:
       return '/my-submissions';
     case ROLES.SALES_REP:
+    case ROLES.VIEWER:
+    case ROLES.CONTENT_ADMIN:
     case ROLES.EDITORIAL:
       return '/staff/admin-approvals.html';
+    case ROLES.SECOND_ADMIN:
     case ROLES.ADMIN:
     case ROLES.SUPER_ADMIN:
       return '/admin';
@@ -173,12 +191,33 @@ export function getRoleDisplay(role) {
         badgeClass: 'bg-purple-100 text-purple-950 border-purple-300 font-black',
         dotClass: 'bg-purple-600',
       };
+    case ROLES.SECOND_ADMIN:
+      return {
+        label: '2nd Admin',
+        shortLabel: '2nd Admin',
+        badgeClass: 'bg-amber-100 text-amber-950 border-amber-300 font-black',
+        dotClass: 'bg-amber-500',
+      };
     case ROLES.ADMIN:
       return {
         label: 'Staff Administrator',
         shortLabel: 'Admin',
         badgeClass: 'bg-amber-100 text-amber-950 border-amber-300 font-black',
         dotClass: 'bg-amber-500',
+      };
+    case ROLES.CONTENT_ADMIN:
+      return {
+        label: 'Content Admin',
+        shortLabel: 'Content Admin',
+        badgeClass: 'bg-indigo-100 text-indigo-950 border-indigo-300 font-black',
+        dotClass: 'bg-indigo-600',
+      };
+    case ROLES.VIEWER:
+      return {
+        label: 'Viewer (Read-Only)',
+        shortLabel: 'Viewer',
+        badgeClass: 'bg-slate-100 text-slate-900 border-slate-300 font-black',
+        dotClass: 'bg-slate-500',
       };
     case ROLES.EDITORIAL:
       return {

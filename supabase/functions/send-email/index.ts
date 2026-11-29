@@ -143,14 +143,15 @@ async function issueUnsubscribeToken(email: string): Promise<string> {
 }
 
 // Who is calling: the service key, a signed-in staff member, a signed-in visitor, or nobody.
-async function getCaller(req: Request): Promise<{ service: boolean; staff: boolean; email: string; userId: string }> {
-  const out = { service: false, staff: false, email: '', userId: '' };
+async function getCaller(req: Request): Promise<{ service: boolean; staff: boolean; superAdmin: boolean; email: string; userId: string }> {
+  const out = { service: false, staff: false, superAdmin: false, email: '', userId: '' };
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return out;
   const svc = serviceKey();
   if (svc && token === svc) {
     out.service = true;
     out.staff = true;
+    out.superAdmin = true;
     return out;
   }
   if (token === anonKey()) return out;
@@ -165,7 +166,9 @@ async function getCaller(req: Request): Promise<{ service: boolean; staff: boole
     if (out.userId && svc) {
       // Staff = an active user_profiles row that is not a read-only "viewer".
       const rows = await adminRest(`/rest/v1/user_profiles?select=id,role&id=eq.${encodeURIComponent(out.userId)}&active=is.true&limit=1`);
-      out.staff = Array.isArray(rows) && rows.length > 0 && String(rows[0].role || '').toLowerCase() !== 'viewer';
+      const r = Array.isArray(rows) && rows.length > 0 ? String(rows[0].role || '').toLowerCase().trim() : '';
+      out.staff = Boolean(r) && r !== 'viewer';
+      out.superAdmin = r === 'super_admin';
     }
   } catch (e) {
     console.warn('Caller lookup failed:', e);
@@ -677,6 +680,66 @@ serve(async (req) => {
     // Staff create (or reuse) a login for the owner's email, link it to a directory business and
     // email a one-time "set your password" link. Staff never see or set passwords. The link step
     // (wg_admin_set_business_account) refuses staff emails: sponsors must never become staff.
+    if (payload.formType === 'staff_account_invite' && payload.record) {
+      if (!caller.superAdmin) return json({ error: 'Only Super Admins can create staff or admin accounts.' }, 403);
+      const email = String(payload.record.email || '').trim().toLowerCase();
+      const fullName = String(payload.record.full_name || '').trim().slice(0, 120);
+      const staffRole = String(payload.record.role || '').trim().toLowerCase();
+      if (!isValidEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
+      if (!['viewer', 'content_admin', 'second_admin', 'super_admin'].includes(staffRole)) {
+        return json({ error: 'Pick a valid staff role (viewer, content_admin, second_admin, super_admin).' }, 400);
+      }
+
+      let userId = '';
+      try {
+        const created = await adminRest('/auth/v1/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({ email, email_confirm: true, user_metadata: fullName ? { full_name: fullName } : {} }),
+        });
+        userId = String(created?.id || created?.user?.id || '');
+      } catch (e) {
+        if (!/already|exists|registered/i.test(String(e))) throw e;
+      }
+
+      const gen = await adminRest('/auth/v1/admin/generate_link', {
+        method: 'POST',
+        body: JSON.stringify({ type: 'recovery', email, options: { redirect_to: `${SITE_ORIGIN}/staff/login.html` } }),
+      });
+      if (!userId) userId = String(gen?.user?.id || gen?.id || '');
+      if (!userId) return json({ error: 'Could not resolve user ID for that email.' }, 500);
+
+      await adminRest('/rest/v1/user_profiles?on_conflict=id', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          id: userId,
+          role: staffRole,
+          active: true,
+          is_admin: staffRole === 'super_admin' || staffRole === 'second_admin',
+          ...(fullName ? { full_name: fullName } : {}),
+        }),
+      });
+
+      const setLink = gen && typeof gen.action_link === 'string' && gen.action_link.startsWith('https://') ? gen.action_link : '';
+      if (!setLink) return json({ error: 'Account saved, but the set-password link could not be generated.' }, 500);
+
+      const roleLabelMap: Record<string, string> = {
+        viewer: 'Viewer (Read-Only)',
+        content_admin: 'Content Admin',
+        second_admin: '2nd Admin',
+        super_admin: 'Super Admin',
+      };
+      const roleLabel = roleLabelMap[staffRole] || staffRole;
+      const body = `
+        <p style="text-align: center; margin: 0 0 12px 0;">You have been granted <strong>${escapeHtml(roleLabel)}</strong> access on Welcome East Gwillimbury.</p>
+        <p style="text-align: center; margin: 0 0 12px 0;">Choose your password using the button below, then sign in at <a href="${SITE_ORIGIN}/staff/login.html">${SITE_ORIGIN}/staff/login.html</a>.</p>
+        ${hamperButton(setLink, 'Set password & sign in')}
+        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need a new link.</p>`;
+      await sendEmail(email, `Welcome East Gwillimbury: Your ${roleLabel} account is ready`,
+        hamperEmail('Staff account', 'Your admin portal access is ready', body, email));
+      return json({ success: true, email, role: staffRole });
+    }
+
     if (payload.formType === 'business_account_invite' && payload.record) {
       if (!caller.staff) return json({ error: 'Only signed-in staff can create business accounts.' }, 403);
       const email = String(payload.record.email || '').trim().toLowerCase();

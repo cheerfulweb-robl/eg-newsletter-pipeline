@@ -551,7 +551,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/business/index.html", "Business & Admin Stats Portal", "&#128202;", "admin"],
             ["/staff/audit.html", "Crawl Audit & Pipeline Runner", "&#9881;&#65039;", "admin"],
             ["/staff/blacklist.html", "URL Blacklist Manager", "&#128683;", "admin"],
-            ["/staff/backup.html", "Full Backup & Recovery", "&#128190;", "admin"]
+            ["/staff/backup.html", "Full Backup & Recovery", "&#128190;", "admin"],
+            ["/staff/create-account.html", "Create Account (Admins)", "&#128100;", "super_admin"]
         ] },
         { title: "Shortcuts", items: [
             ["/my-submissions", "My Submissions", "&#127978;", "editorial"],
@@ -560,13 +561,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         ] }
     ];
 
+    function staffTierAllowed(tier, role) {
+        const r = String(role || "").toLowerCase().trim();
+        if (tier === "editorial") return true;
+        if (tier === "admin") return r === "super_admin" || r === "second_admin" || r === "admin" || r === "viewer";
+        if (tier === "super_admin") return r === "super_admin";
+        return false;
+    }
+
     function buildStaffMenuHtml(role) {
-        const isAdminTier = role === "admin" || role === "super_admin";
         const linkStyle = "display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;font-size:16px;font-weight:700;color:#1f2937;text-decoration:none;";
         const headStyle = "list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 16px;font-size:16px;font-weight:900;text-transform:uppercase;color:#1e3a8a;letter-spacing:0.06em;user-select:none;";
         return WG_STAFF_MENU.map(function (g) {
             let hasCurrent = false;
-            const rows = g.items.filter(function (it) { return it[3] === "editorial" || isAdminTier; }).map(function (it) {
+            const rows = g.items.filter(function (it) { return staffTierAllowed(it[3], role); }).map(function (it) {
                 const parts = it[0].split("?");
                 const q = window.location.search || "";
                 const current = window.location.pathname === parts[0] && (parts[1] ? q.indexOf(parts[1]) !== -1 : q.indexOf("view=import") === -1);
@@ -591,7 +599,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         else if (cleanCheck.startsWith("editorial@")) staffRole = "editorial";
         const showStaff = typeof verifiedStaffFlag === "boolean" ? verifiedStaffFlag : isVerifiedStaff;
 
-        badgeEl.innerHTML = `${SVG_USER} <span style="overflow:hidden;text-overflow:ellipsis;max-width:140px;display:inline-block;vertical-align:middle;">${showStaff ? (staffRole === 'super_admin' ? 'Super Admin' : (staffRole === 'editorial' ? 'Editorial' : 'Admin')) : safeEmailHtml}</span> ${SVG_CHEVRON_DOWN}`;
+        const roleLabels = { super_admin: "Super Admin", second_admin: "2nd Admin", admin: "Admin", content_admin: "Content Admin", editorial: "Editorial", viewer: "Viewer" };
+        badgeEl.innerHTML = `${SVG_USER} <span style="overflow:hidden;text-overflow:ellipsis;max-width:140px;display:inline-block;vertical-align:middle;">${showStaff ? (roleLabels[staffRole] || 'Admin') : safeEmailHtml}</span> ${SVG_CHEVRON_DOWN}`;
         badgeEl.style.display = "inline-flex";
         badgeEl.style.alignItems = "center";
         badgeEl.style.gap = "6px";
@@ -685,11 +694,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
             const header = document.querySelector(".site-header");
             if (!header) return;
-            const isAdminTier = role === "admin" || role === "super_admin";
             const groups = WG_STAFF_MENU.map(function (g) {
                 return {
                     title: g.title,
-                    items: g.items.filter(function (it) { return it[3] === "editorial" || isAdminTier; })
+                    items: g.items.filter(function (it) { return staffTierAllowed(it[3], role); })
                 };
             }).filter(function (g) { return g.items.length > 0; });
 
@@ -802,10 +810,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                             .select("role")
                             .eq("id", data.session.user.id)
                             .maybeSingle();
-                        const r = (prof && prof.role ? prof.role : "").toLowerCase();
-                        if (r === "admin" || r === "super_admin" || r === "staff" || r === "editorial") {
+                        const r = (prof && prof.role ? prof.role : "").toLowerCase().trim();
+                        if (["admin", "super_admin", "second_admin", "staff", "content_admin", "editorial", "viewer"].includes(r)) {
                             isVerifiedStaff = true;
-                            staffRole = r === "super_admin" ? "super_admin" : (r === "admin" ? "admin" : "editorial");
+                            staffRole = r === "staff" ? "content_admin" : r;
                         }
                     } catch (_) {}
                 }
@@ -916,6 +924,38 @@ document.addEventListener("DOMContentLoaded", async function () {
         window.location.replace("/");
     }
 
+    function applyViewerReadOnlyMode() {
+        window.__WG_READ_ONLY_VIEWER__ = true;
+        var main = document.querySelector("main") || document.body;
+        if (main && !document.getElementById("wg-viewer-readonly-banner")) {
+            var banner = document.createElement("div");
+            banner.id = "wg-viewer-readonly-banner";
+            banner.style.cssText = "background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;margin:12px auto 16px;max-width:1280px;font-size:16px;font-weight:700;";
+            banner.textContent = "Viewer Mode (Read-Only): You can view admin pages, but making changes, approving, or saving is disabled.";
+            main.insertBefore(banner, main.firstChild);
+        }
+        function lockControls() {
+            document.querySelectorAll("main form").forEach(function (f) {
+                if (!f.__wgViewerLocked) {
+                    f.__wgViewerLocked = true;
+                    f.addEventListener("submit", function (ev) { ev.preventDefault(); ev.stopPropagation(); }, true);
+                }
+            });
+            document.querySelectorAll("main button, main input[type='submit']").forEach(function (btn) {
+                var txt = (btn.textContent || btn.value || "").toLowerCase();
+                if (/^(filter|search|reset|close|refresh|print|export)/.test(txt.trim())) return;
+                if (btn.closest(".site-header, #wg-admin-bar, .site-footer")) return;
+                btn.disabled = true;
+                btn.style.opacity = "0.55";
+                btn.style.cursor = "not-allowed";
+                btn.title = "Viewer role is read-only";
+            });
+        }
+        lockControls();
+        setTimeout(lockControls, 600);
+        setTimeout(lockControls, 1500);
+    }
+
     async function verifyStaff() {
         try {
             var client = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
@@ -926,9 +966,13 @@ document.addEventListener("DOMContentLoaded", async function () {
             var profRes = await client.from("user_profiles").select("role, active").eq("id", user.id).maybeSingle();
             if (profRes && profRes.error) return toLogin();
             var prof = profRes ? profRes.data : null;
-            var staffRoles = ["admin", "super_admin", "staff", "editorial", "sales_rep", "viewer"];
+            var staffRoles = ["admin", "super_admin", "second_admin", "staff", "content_admin", "editorial", "sales_rep", "viewer"];
             var role = prof && prof.role ? String(prof.role).toLowerCase().trim() : "";
-            if (prof && prof.active === true && staffRoles.indexOf(role) !== -1) return reveal();
+            if (prof && prof.active === true && staffRoles.indexOf(role) !== -1) {
+                reveal();
+                if (role === "viewer") applyViewerReadOnlyMode();
+                return;
+            }
             return toHome();
         } catch (_) {
             return toLogin();
