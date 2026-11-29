@@ -192,7 +192,13 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
         "directory_listings",
         {"select": "id,name,category,community,location,link,phone,notes,status", "status": "eq.approved", "order": "name.asc"},
     )
-    states = {s["directory_listing_id"]: s for s in db.get("business_scrape_state", {"select": "*"})}
+    has_state_table = True
+    try:
+        states = {s["directory_listing_id"]: s for s in db.get("business_scrape_state", {"select": "*"})}
+    except Exception as exc:
+        print(f"Warning: could not read business_scrape_state ({exc}). Continuing without state cache; run 20270123_weekly_business_sync.sql and verify SUPABASE_SERVICE_KEY is a service_role key.")
+        states = {}
+        has_state_table = False
     now_iso = datetime.now(timezone.utc).isoformat()
 
     counts = {"new": 0, "same": 0, "updated": 0, "removed": 0, "skipped": 0}
@@ -220,11 +226,12 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
         content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         prev = states.get(biz["id"])
         if prev and prev.get("content_hash") == content_hash and not force:
-            db.upsert(
-                "business_scrape_state",
-                {"directory_listing_id": biz["id"], "change_status": "same", "last_checked_at": now_iso},
-                "directory_listing_id",
-            )
+            if has_state_table:
+                db.upsert(
+                    "business_scrape_state",
+                    {"directory_listing_id": biz["id"], "change_status": "same", "last_checked_at": now_iso},
+                    "directory_listing_id",
+                )
             counts["same"] += 1
             continue
 
@@ -314,23 +321,24 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
 
         status_label = "removed" if removed_anything else ("updated" if prev else "new")
         counts[status_label] += 1
-        db.upsert(
-            "business_scrape_state",
-            {
-                "directory_listing_id": biz["id"],
-                "source_url": url,
-                "content_hash": content_hash,
-                "classification": "dining" if is_dining else "other",
-                "has_special_offer": has_offer,
-                "last_offer_text": offer_text or None,
-                "last_events": events,
-                "last_sales": sales,
-                "change_status": status_label,
-                "last_checked_at": now_iso,
-                "last_changed_at": now_iso,
-            },
-            "directory_listing_id",
-        )
+        if has_state_table:
+            db.upsert(
+                "business_scrape_state",
+                {
+                    "directory_listing_id": biz["id"],
+                    "source_url": url,
+                    "content_hash": content_hash,
+                    "classification": "dining" if is_dining else "other",
+                    "has_special_offer": has_offer,
+                    "last_offer_text": offer_text or None,
+                    "last_events": events,
+                    "last_sales": sales,
+                    "change_status": status_label,
+                    "last_checked_at": now_iso,
+                    "last_changed_at": now_iso,
+                },
+                "directory_listing_id",
+            )
         time.sleep(0.4)
 
     print(f"Weekly business sync complete: {counts}")

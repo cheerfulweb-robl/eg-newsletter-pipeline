@@ -18,6 +18,9 @@ create table if not exists public.business_scrape_state (
 
 alter table public.business_scrape_state enable row level security;
 
+grant all on table public.business_scrape_state to service_role;
+grant select on table public.business_scrape_state to authenticated;
+
 drop policy if exists "business_scrape_state_staff_read" on public.business_scrape_state;
 create policy "business_scrape_state_staff_read"
   on public.business_scrape_state
