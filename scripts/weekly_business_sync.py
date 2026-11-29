@@ -131,9 +131,10 @@ class SupabaseRest:
         self.base = url.rstrip("/") + "/rest/v1"
         self.headers = {
             "apikey": service_key,
-            "Authorization": f"Bearer {service_key}",
             "Content-Type": "application/json",
         }
+        if service_key.startswith("eyJ"):
+            self.headers["Authorization"] = f"Bearer {service_key}"
 
     def get(self, path: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
         r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=20)
