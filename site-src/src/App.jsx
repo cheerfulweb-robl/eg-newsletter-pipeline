@@ -31,38 +31,62 @@ import BugReportModal from './components/BugReportModal.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import AskWgWidget from './components/AskWgWidget.jsx';
 
-const Home = React.lazy(() => import('./pages/Home.jsx'));
-const Privacy = React.lazy(() => import('./pages/Privacy.jsx'));
-const Contact = React.lazy(() => import('./pages/Contact.jsx'));
-const Advertise = React.lazy(() => import('./pages/Advertise.jsx'));
-const Terms = React.lazy(() => import('./pages/Terms.jsx'));
-const NewsletterArchive = React.lazy(() => import('./pages/NewsletterArchive.jsx'));
-const NewsletterSubscribe = React.lazy(() => import('./pages/NewsletterSubscribe.jsx'));
-const Pressroom = React.lazy(() => import('./pages/Pressroom.jsx'));
-const PressArticle = React.lazy(() => import('./pages/PressArticle.jsx'));
-const KnowledgeBase = React.lazy(() => import('./pages/KnowledgeBase.jsx'));
-const PortalLogin = React.lazy(() => import('./pages/PortalLogin.jsx'));
-const CreateAccount = React.lazy(() => import('./pages/CreateAccount.jsx'));
-const Sales = React.lazy(() => import('./pages/Sales.jsx'));
-const AllOffers = React.lazy(() => import('./pages/AllOffers.jsx'));
-const Directory = React.lazy(() => import('./pages/Directory.jsx'));
-const EventsCalendar = React.lazy(() => import('./pages/EventsCalendar.jsx'));
-const EventPartnerLogin = React.lazy(() => import('./pages/EventPartnerLogin.jsx'));
-const WeekendPlanner = React.lazy(() => import('./pages/WeekendPlanner.jsx'));
-const FeaturedEvents = React.lazy(() => import('./pages/FeaturedEvents.jsx'));
-const EventDetails = React.lazy(() => import('./pages/EventDetails.jsx'));
-const MultiSubmission = React.lazy(() => import('./pages/MultiSubmission.jsx'));
-const MerchantPortalRedirect = React.lazy(() => import('./pages/MerchantPortalRedirect.jsx'));
-const MySubmissions = React.lazy(() => import('./pages/MySubmissions.jsx'));
-const BusinessPage = React.lazy(() => import('./pages/BusinessPage.jsx'));
-const ResidentDiscovery = React.lazy(() => import('./pages/ResidentDiscovery.jsx'));
-const Newsroom = React.lazy(() => import('./pages/Newsroom.jsx'));
-const Corrections = React.lazy(() => import('./pages/Corrections.jsx'));
-const Dining = React.lazy(() => import('./pages/Dining.jsx'));
-const DiningDetails = React.lazy(() => import('./pages/DiningDetails.jsx'));
-const CommunityWeather = React.lazy(() => import('./pages/CommunityWeather.jsx'));
-const ChristmasLights = React.lazy(() => import('./pages/ChristmasLights.jsx'));
-const ClaimBenefits = React.lazy(() => import('./pages/ClaimBenefits.jsx'));
+function lazyWithRetry(importer) {
+  return React.lazy(async () => {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        return await importer();
+      } catch (err) {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        try {
+          const key = 'eg_chunk_reloaded';
+          if (typeof window !== 'undefined' && !sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            window.location.reload();
+          }
+        } catch (_) {}
+        throw err;
+      }
+    }
+    return importer();
+  });
+}
+
+const Home = lazyWithRetry(() => import('./pages/Home.jsx'));
+const Privacy = lazyWithRetry(() => import('./pages/Privacy.jsx'));
+const Contact = lazyWithRetry(() => import('./pages/Contact.jsx'));
+const Advertise = lazyWithRetry(() => import('./pages/Advertise.jsx'));
+const Terms = lazyWithRetry(() => import('./pages/Terms.jsx'));
+const NewsletterArchive = lazyWithRetry(() => import('./pages/NewsletterArchive.jsx'));
+const NewsletterSubscribe = lazyWithRetry(() => import('./pages/NewsletterSubscribe.jsx'));
+const Pressroom = lazyWithRetry(() => import('./pages/Pressroom.jsx'));
+const PressArticle = lazyWithRetry(() => import('./pages/PressArticle.jsx'));
+const KnowledgeBase = lazyWithRetry(() => import('./pages/KnowledgeBase.jsx'));
+const PortalLogin = lazyWithRetry(() => import('./pages/PortalLogin.jsx'));
+const CreateAccount = lazyWithRetry(() => import('./pages/CreateAccount.jsx'));
+const Sales = lazyWithRetry(() => import('./pages/Sales.jsx'));
+const AllOffers = lazyWithRetry(() => import('./pages/AllOffers.jsx'));
+const Directory = lazyWithRetry(() => import('./pages/Directory.jsx'));
+const EventsCalendar = lazyWithRetry(() => import('./pages/EventsCalendar.jsx'));
+const EventPartnerLogin = lazyWithRetry(() => import('./pages/EventPartnerLogin.jsx'));
+const WeekendPlanner = lazyWithRetry(() => import('./pages/WeekendPlanner.jsx'));
+const FeaturedEvents = lazyWithRetry(() => import('./pages/FeaturedEvents.jsx'));
+const EventDetails = lazyWithRetry(() => import('./pages/EventDetails.jsx'));
+const MultiSubmission = lazyWithRetry(() => import('./pages/MultiSubmission.jsx'));
+const MerchantPortalRedirect = lazyWithRetry(() => import('./pages/MerchantPortalRedirect.jsx'));
+const MySubmissions = lazyWithRetry(() => import('./pages/MySubmissions.jsx'));
+const BusinessPage = lazyWithRetry(() => import('./pages/BusinessPage.jsx'));
+const ResidentDiscovery = lazyWithRetry(() => import('./pages/ResidentDiscovery.jsx'));
+const Newsroom = lazyWithRetry(() => import('./pages/Newsroom.jsx'));
+const Corrections = lazyWithRetry(() => import('./pages/Corrections.jsx'));
+const Dining = lazyWithRetry(() => import('./pages/Dining.jsx'));
+const DiningDetails = lazyWithRetry(() => import('./pages/DiningDetails.jsx'));
+const CommunityWeather = lazyWithRetry(() => import('./pages/CommunityWeather.jsx'));
+const ChristmasLights = lazyWithRetry(() => import('./pages/ChristmasLights.jsx'));
+const ClaimBenefits = lazyWithRetry(() => import('./pages/ClaimBenefits.jsx'));
 
 const ROUTE_META = [
   { match: /^\/$/, title: 'Welcome East Gwillimbury | Community Events, Arts & Local Directory', ogImage: 'https://welcomeeg.ca/default-welcome-eg-og.jpg' },

@@ -30,7 +30,7 @@ export default function Footer() {
                 className="footer-logo"
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = 'welcomeeg.ca logo4.svg';
+                  e.target.style.display = 'none';
                 }}
               />
             </Link>

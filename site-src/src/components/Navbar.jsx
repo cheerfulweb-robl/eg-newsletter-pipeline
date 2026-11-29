@@ -714,6 +714,10 @@ export default function Navbar() {
                     src="/welcomeeg.ca logo4.svg"
                     alt="Welcome East Gwillimbury"
                     className="h-10 w-auto"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.style.display = 'none';
+                    }}
                   />
                 </Link>
                 <button

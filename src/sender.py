@@ -66,6 +66,7 @@ def _send_via_brevo(to: str, subject: str, html_body: str, text_body: str = "", 
     """Send one email directly via Brevo transactional API when BREVO_API_KEY is set."""
     api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
     if not api_key:
+        print("Info: BREVO_API_KEY is not set; skipping direct Brevo API.")
         return False
     site_name = (os.environ.get("SITE_NAME") or "Welcome East Gwillimbury").strip()
     from_email = (sender_email or os.environ.get("SENDER_EMAIL") or "contact@welcomeeg.ca").strip()
@@ -85,6 +86,7 @@ def _send_via_brevo(to: str, subject: str, html_body: str, text_body: str = "", 
             timeout=20,
         )
         if 200 <= resp.status_code < 300:
+            print(f"Email sent via Brevo API to {to} (from {from_email}).")
             return True
         print(f"Warning: Brevo API returned HTTP {resp.status_code}: {resp.text[:200]}")
         return False
@@ -112,9 +114,12 @@ def send_single_email(to: str, subject: str, html_body: str, text_body: str = ""
                 server.starttls()
                 server.login(user, password)
                 server.sendmail(sender, to, msg.as_string())
+            print(f"Email sent via SMTP to {to}.")
             return True
         except Exception as exc:
             print(f"Warning: SMTP failed for '{subject}': {exc}")
+    else:
+        print("Info: SMTP credentials not configured; trying Supabase send-email Edge Function.")
     try:
         return _send_via_edge(_get_supabase_config(), to, subject, html_body)
     except Exception as exc:
