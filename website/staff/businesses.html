@@ -61,6 +61,7 @@
                     <a href="/staff/lead-hunter.html" class="btn btn-secondary">&#127919; Lead Hunter</a>
                     <button type="button" class="btn btn-secondary" onclick="openUrlImportModal()">&#10024; Import by URL</button>
                     <button type="button" class="btn btn-secondary" onclick="openCsvImportModal()">&#128229; Import CSV</button>
+                    <button type="button" class="btn btn-secondary" id="btn-autofill-desc" onclick="autoFillMissingDescriptions()">&#10024; Auto-Fill Missing Descriptions</button>
                     <button type="button" class="btn btn-secondary" onclick="exportBusinessesCsv()">&#11015; Export All Businesses (CSV)</button>
                     <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
@@ -109,6 +110,18 @@
                         <li><strong>Photo Approval Required:</strong> Scraped photos are <strong>unchecked by default</strong>. Check <strong>Approve &amp; publish this photo</strong> to keep it, click <strong>Replace / Upload</strong> to upload your own image, or leave it unchecked / click <strong>Use Default</strong> to use the default placeholder photo.</li>
                         <li><strong>Include Services in Description:</strong> Verify the <strong>Public Description / Services</strong> box lists what the business offers so <strong>Ask WEG</strong> and site search can answer visitor questions about its services.</li>
                         <li><strong>Check the Live Page Right Away:</strong> After clicking <strong>Save Business</strong> or <strong>Save Listing</strong>, use the clickable <strong>View Page &#8599;</strong> link in the green <em>Saved &amp; Ready to Check</em> box to inspect the published page immediately.</li>
+                    </ol>
+                </div>
+            </details>
+
+            <details class="wg-admin-guide">
+                <summary>&#10024; Beginner's Guide: Auto-Filling Missing Business Descriptions</summary>
+                <div class="wg-admin-guide-body">
+                    <ol>
+                        <li><strong>Check Which Businesses Need Descriptions:</strong> Click the <strong>&#128221; Missing Description</strong> pill below to see businesses with an empty Public Description (<code>notes</code>). Only businesses with an external website URL (not internal <code>welcomeeg.ca</code> links) can be crawled.</li>
+                        <li><strong>Run a Batch (Up to 25 at a Time):</strong> Click <strong>&#10024; Auto-Fill Missing Descriptions</strong> in the top toolbar and confirm the batch. Processing up to 25 per run prevents browser timeouts and website rate limits.</li>
+                        <li><strong>Safe Non-Destructive Updates:</strong> The tool reads each business website via <code>admin-extract-listing</code> and writes a clean summary of services/offerings into <code>notes</code> <strong>only when <code>notes</code> is empty</strong>—existing descriptions are never overwritten.</li>
+                        <li><strong>Review Remaining Items:</strong> When the batch finishes, click <strong>&#128221; Missing Description</strong> again to run another batch or manually edit any businesses whose websites block automated reading.</li>
                     </ol>
                 </div>
             </details>
@@ -633,6 +646,62 @@
                 ).join("");
             }
         }
+
+        window.autoFillMissingDescriptions = async function () {
+            if (!sbClient || !Array.isArray(allBusinesses)) return;
+            const candidates = allBusinesses.filter(b => {
+                if (b.status === "rejected") return false;
+                if (String(b.notes || "").trim()) return false;
+                const u = String(b.link || "").trim();
+                if (!/^https?:\/\//i.test(u)) return false;
+                if (/welcomegeorgina\.ca|welcomeeg\.ca/i.test(u)) return false;
+                return true;
+            });
+            if (!candidates.length) {
+                showAlert("No businesses found with an external website and an empty description.", "info");
+                return;
+            }
+            const batch = candidates.slice(0, 25);
+            if (!confirm(`Found ${candidates.length} business(es) missing descriptions with an external website.\n\nCrawl and auto-fill the first ${batch.length} now? (Existing descriptions will not be overwritten.)`)) {
+                return;
+            }
+            const btn = document.getElementById("btn-autofill-desc");
+            if (btn) { btn.disabled = true; btn.textContent = "Auto-filling..."; }
+            let updated = 0, skipped = 0;
+            for (let i = 0; i < batch.length; i++) {
+                const b = batch[i];
+                showAlert(`Auto-filling descriptions (${i + 1}/${batch.length}): ${escapeHtml(b.name || b.link)}...`, "info");
+                try {
+                    const { data, error } = await sbClient.functions.invoke("admin-extract-listing", {
+                        body: { url: b.link, hint: "business", mode: "business" }
+                    });
+                    if (error || !data) { skipped++; }
+                    else {
+                        const bizList = Array.isArray(data.businesses) ? data.businesses : [];
+                        const extractedNotes = String((bizList.find(x => x && String(x.notes || "").trim()) || {}).notes || "").trim();
+                        if (extractedNotes) {
+                            const { error: upErr } = await sbClient
+                                .from("directory_listings")
+                                .update({ notes: extractedNotes })
+                                .eq("id", b.id);
+                            if (!upErr) updated++;
+                            else skipped++;
+                        } else {
+                            skipped++;
+                        }
+                    }
+                } catch (_) {
+                    skipped++;
+                }
+                if (i < batch.length - 1) {
+                    await new Promise(r => setTimeout(r, 1200));
+                }
+            }
+            if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
+            await loadBusinesses();
+            const remaining = Math.max(0, candidates.length - batch.length);
+            showAlert(`Auto-fill batch complete: updated ${updated}, skipped/unavailable ${skipped}. Remaining queued: ${remaining}.`, updated > 0 ? "success" : "warning");
+        };
 
         window.exportBusinessesCsv = function () {
             if (!Array.isArray(allBusinesses) || !allBusinesses.length) {
