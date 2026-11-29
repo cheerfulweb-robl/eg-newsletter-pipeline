@@ -87,11 +87,12 @@ export default function Directory() {
   useEffect(() => {
     let isMounted = true;
     async function loadDirectoryData() {
+      let timeoutId;
       try {
         setLoading(true);
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Directory request timed out')), 10000)
-        );
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('Directory request timed out')), 10000);
+        });
         const [listingsRes, eventsRes, claimedRes] = await Promise.race([
           Promise.all([
             supabase
@@ -103,10 +104,11 @@ export default function Directory() {
               .from('vendor_events')
               .select('id, slug, business_name, title, location')
               .eq('status', 'approved').or(notEndedFilter()),
-            supabase.rpc('wg_claimed_business_ids').catch(() => ({ data: [] })),
+            Promise.resolve(supabase.rpc('wg_claimed_business_ids')).catch(() => ({ data: [] })),
           ]),
           timeoutPromise,
         ]);
+        clearTimeout(timeoutId);
 
         const listingsData = listingsRes?.data;
         const eventsList = eventsRes?.data;

@@ -121,7 +121,7 @@ export default function MySubmissions() {
       const [mine, counts, prefRes] = await Promise.all([
         supabase.rpc('get_my_submissions', { email_input: userEmail }),
         supabase.rpc('wg_my_click_counts'),
-        supabase.rpc('wg_get_weekly_report_pref', { business_id_input: null }).catch(() => ({ data: null })),
+        Promise.resolve(supabase.rpc('wg_get_weekly_report_pref', { business_id_input: null })).catch(() => ({ data: null })),
       ]);
       if (mine.error) throw mine.error;
       setRows(mine.data || []);
