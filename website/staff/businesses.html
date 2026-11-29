@@ -1185,6 +1185,7 @@
                             <th>Address &amp; Community</th>
                             <th>Website URL</th>
                             <th>Photo</th>
+                            <th>Description</th>
                             <th>Phone, Category &amp; Email</th>
                             <th>Email Reports</th>
                             <th>Status</th>
@@ -1207,6 +1208,22 @@
                             const photoCell = safeImg
                                 ? `<div style="display:inline-flex;align-items:center;gap:6px;"><a href="${escapeHtml(safeImg)}" target="_blank" rel="noopener noreferrer" title="View custom photo"><img src="${escapeHtml(safeImg)}" alt="" style="width:28px;height:28px;aspect-ratio:1/1;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;"></a><span style="font-size:11px;font-weight:800;color:#047857;">Yes</span></div>`
                                 : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:700;">No</span>`;
+                            const hasDesc = Boolean(String(b.notes || "").trim());
+                            const dc = descConfMap[String(b.id)];
+                            const isScrapedDesc = Boolean(dc || ["url_import", "scrape", "scraper", "auto_scrape"].includes(String(b.source || "").toLowerCase()));
+                            const originBadge = isScrapedDesc
+                                ? `<span style="display:inline-block;padding:1px 7px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:10px;font-weight:800;">Scraped</span>`
+                                : `<span style="display:inline-block;padding:1px 7px;border-radius:99px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:10px;font-weight:800;">Manual</span>`;
+                            const confBadge = dc ? (() => {
+                                const bg = dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2");
+                                const fg = dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c");
+                                const bd = dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca");
+                                const lbl = dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low");
+                                return `<div style="margin-top:4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;padding:1px 7px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:10px;font-weight:800;">${lbl} ${dc.score}%</span><button type="button" class="btn btn-secondary btn-sm" style="font-size:10px;padding:1px 6px;min-height:22px;" onclick="clearDescConfidence('${escapeHtml(b.id)}', true)">&#10003; Approve</button></div>`;
+                            })() : "";
+                            const descCell = hasDesc
+                                ? `<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><span style="display:inline-block;padding:2px 7px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:11px;font-weight:800;">Yes</span>${originBadge}</div>${confBadge}`
+                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:11px;font-weight:800;">Missing</span>`;
                             return `
                                 <tr>
                                     <td style="text-align:center;"><input type="checkbox" class="biz-row-chk" value="${escapeHtml(b.id)}" ${selectedBizIds.has(String(b.id)) ? "checked" : ""} onchange="toggleBizRow('${escapeHtml(b.id)}', this.checked)"></td>
@@ -1233,6 +1250,7 @@
                                     </td>
                                     <td>${webBadge}</td>
                                     <td style="white-space:nowrap;">${photoCell}</td>
+                                    <td>${descCell}</td>
                                     <td>
                                         <div style="font-size:12px;">${escapeHtml(b.phone || "—")}</div>
                                         <div style="font-size:11px;color:#64748b;">${escapeHtml(b.category || "—")}</div>
