@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.48`)
+# Community Platform — Pre-Build Setup Checklist (`v2.52`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -23,7 +23,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 ## Phase 2: Supabase Backend, Migrations & Edge Functions
 3. **Supabase Project & Schema**
    - [ ] Create Supabase project (`YOUR_SUPABASE_PROJECT_REF`)
-   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql` for `directory_listings.menu_items`, `extraction_inbox` table with `service_role` grant, and `extraction-inbox` storage bucket, `20270116_gallery_urls.sql`)
+   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql` for `directory_listings.menu_items`, `extraction_inbox` table with `service_role` grant, and `extraction-inbox` storage bucket, `20270116_gallery_urls.sql`, and `20270118_daily_views_gallery_stats_weekly_reports.sql` for daily view rollups, gallery stats, and weekly/monthly advertiser email reports)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Admin user in Supabase Auth and promote in `user_profiles`
 4. **Edge Function Secrets & Deployment**
@@ -57,8 +57,8 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 
 ## Phase 4: GitHub Actions Automation & Security
 8. **GitHub Secrets**
-   - [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`
-   - [ ] `BREVO_API_KEY`, `TEST_RECIPIENT`
+   - [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `SUPABASE_DB_URL`
+   - [ ] `BREVO_API_KEY`, `TEST_RECIPIENT` (used by newsletters, alerts, and `weekly_advertiser_report.yml` Tue–Mon weekly + 1st-of-month advertiser reports)
    - [ ] `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` (never-expiring Page token)
    - [ ] `SUBMISSION_IMAP_HOST`, `SUBMISSION_IMAP_PORT` (`993`), `SUBMISSION_IMAP_USER`, `SUBMISSION_IMAP_PASSWORD`, `ADMIN_ALERT_EMAIL` (for `poll_submissions.yml` 15-min IMAP poller + Brevo alerts)
 9. **Security, Responsive QA & Backups**
