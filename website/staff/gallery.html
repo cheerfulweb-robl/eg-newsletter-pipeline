@@ -295,6 +295,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                     <p style="margin: 10px 0 0; font-size: 12px; color: var(--muted);">JPG, PNG or WebP, up to 2 MB each (auto-compressed to WebP). iPhone HEIC photos: share or export as JPG first. New photos go to the end of the line with the text "Send us your images!".</p>
                 </div>
                 <div class="gal-uploads" id="gal-uploads"></div>
+                <div id="gal-new-uploads" style="display: grid; gap: 14px; margin-top: 14px;"></div>
             </div>
 
             <div class="card">
@@ -419,6 +420,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         let client = null;
         let session = null;
         let rows = [];
+        let recentUploadIds = [];
         let targets = []; // { label, url } for events, sales, dining and businesses
 
         function showAlert(msg, type = "info") {
@@ -504,6 +506,56 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             render();
         }
 
+        function renderGalleryItemHtml(r, i, totalCount) {
+            const st = statusOf(r);
+            const linkText = r.link_url ? (labelForUrl(r.link_url) || r.link_url) : "";
+            const adBadge = r.is_sponsored
+                ? (r.is_complimentary
+                    ? `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">&#127873; COMPLIMENTARY AD</span>`
+                    : `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">&#128179; PAID AD</span>`)
+                : `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:#f1f5f9;color:#475569;">&#128247; COMMUNITY</span>`;
+            return `<div class="gal-item${st === "Showing" ? "" : " is-hidden"}" data-id="${escapeHtml(r.id)}">
+                <div><img class="gal-thumb${r.highlight ? " hl" : ""}" src="${escapeHtml(r.thumb_url)}" alt="" data-full="${escapeHtml(r.image_url)}" title="Open the full-size photo"></div>
+                <div class="gal-fields">
+                    <label class="gal-wide">Hover text
+                        <input type="text" class="form-control" data-f="hover_text" maxlength="140" value="${escapeHtml(r.hover_text || DEFAULT_TEXT)}">
+                    </label>
+                    <label>Sponsor Name (if ad)
+                        <input type="text" class="form-control" data-f="sponsor_name" maxlength="120" placeholder="Business or sponsor name" value="${escapeHtml(r.sponsor_name || "")}">
+                    </label>
+                    <label>Business Account (for /business/ &amp; email reports)
+                        <select class="form-control" data-f="business_id">
+                            <option value="">— None —</option>
+                            ${bizOptions.map(b => `<option value="${escapeHtml(b.id)}"${r.business_id === b.id ? " selected" : ""}>${escapeHtml(b.name)}</option>`).join("")}
+                        </select>
+                    </label>
+                    <label>Links to (event, sale, dining or business; or paste a web address)
+                        <input type="text" class="form-control" data-f="link" list="gal-targets" maxlength="500" placeholder="No link" value="${escapeHtml(linkText)}">
+                    </label>
+                    <label>Link wording (optional)
+                        <input type="text" class="form-control" data-f="link_label" maxlength="120" placeholder="the listing" value="${escapeHtml(r.link_label || "")}">
+                    </label>
+                    <label>Show from (optional)
+                        <input type="datetime-local" class="form-control" data-f="starts_at" value="${escapeHtml(isoToTorontoLocal(r.starts_at))}">
+                    </label>
+                    <label>Hide after (optional)
+                        <input type="datetime-local" class="form-control" data-f="ends_at" value="${escapeHtml(isoToTorontoLocal(r.ends_at))}">
+                    </label>
+                    <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="is_sponsored"${r.is_sponsored ? " checked" : ""}> &#11088; Sponsored Ad Spot (25% larger + shimmering frame)</label>
+                    <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="is_complimentary"${r.is_complimentary ? " checked" : ""}> &#127873; Complimentary (Admin-granted)</label>
+                    <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="highlight"${r.highlight ? " checked" : ""}> Highlight (gold edge, "Local spotlight")</label>
+                    <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="active"${r.active ? " checked" : ""}> Show sitewide on public pages</label>
+                    <div class="gal-actions">
+                        <span class="gal-order">#${i + 1} &middot; ${st} &middot; ${adBadge} &middot; Imp: <strong>${Number(r.impressions || 0).toLocaleString()}</strong> &middot; Clicks: <strong>${Number(r.clicks || 0).toLocaleString()}</strong>${Number(r.impressions || 0) > 0 ? ` (${((Number(r.clicks || 0) / Number(r.impressions || 1)) * 100).toFixed(1)}% CTR)` : ""}</span>
+                        <button type="button" class="btn btn-secondary btn-sm" data-move="-1"${i === 0 ? " disabled" : ""} aria-label="Move earlier">&#8592; Earlier</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-move="1"${i === totalCount - 1 ? " disabled" : ""} aria-label="Move later">Later &#8594;</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-save>Save</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-delete>Delete</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
         function render() {
             const showing = rows.filter(r => statusOf(r) === "Showing").length;
             const fMode = (document.getElementById("gal-filter")?.value || "all");
@@ -515,55 +567,15 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 return true;
             });
             document.getElementById("gal-count").textContent = `(${showing} showing, ${rows.length} in total)`;
-            document.getElementById("gal-list").innerHTML = visibleRows.map((r, i) => {
-                const st = statusOf(r);
-                const linkText = r.link_url ? (labelForUrl(r.link_url) || r.link_url) : "";
-                const adBadge = r.is_sponsored
-                    ? (r.is_complimentary
-                        ? `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">&#127873; COMPLIMENTARY AD</span>`
-                        : `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">&#128179; PAID AD</span>`)
-                    : `<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;background:#f1f5f9;color:#475569;">&#128247; COMMUNITY</span>`;
-                return `<div class="gal-item${st === "Showing" ? "" : " is-hidden"}" data-id="${escapeHtml(r.id)}">
-                    <div><img class="gal-thumb${r.highlight ? " hl" : ""}" src="${escapeHtml(r.thumb_url)}" alt="" data-full="${escapeHtml(r.image_url)}" title="Open the full-size photo"></div>
-                    <div class="gal-fields">
-                        <label class="gal-wide">Hover text
-                            <input type="text" class="form-control" data-f="hover_text" maxlength="140" value="${escapeHtml(r.hover_text || DEFAULT_TEXT)}">
-                        </label>
-                        <label>Sponsor Name (if ad)
-                            <input type="text" class="form-control" data-f="sponsor_name" maxlength="120" placeholder="Business or sponsor name" value="${escapeHtml(r.sponsor_name || "")}">
-                        </label>
-                        <label>Business Account (for /business/ &amp; email reports)
-                            <select class="form-control" data-f="business_id">
-                                <option value="">— None —</option>
-                                ${bizOptions.map(b => `<option value="${escapeHtml(b.id)}"${r.business_id === b.id ? " selected" : ""}>${escapeHtml(b.name)}</option>`).join("")}
-                            </select>
-                        </label>
-                        <label>Links to (event, sale, dining or business; or paste a web address)
-                            <input type="text" class="form-control" data-f="link" list="gal-targets" maxlength="500" placeholder="No link" value="${escapeHtml(linkText)}">
-                        </label>
-                        <label>Link wording (optional)
-                            <input type="text" class="form-control" data-f="link_label" maxlength="120" placeholder="the listing" value="${escapeHtml(r.link_label || "")}">
-                        </label>
-                        <label>Show from (optional)
-                            <input type="datetime-local" class="form-control" data-f="starts_at" value="${escapeHtml(isoToTorontoLocal(r.starts_at))}">
-                        </label>
-                        <label>Hide after (optional)
-                            <input type="datetime-local" class="form-control" data-f="ends_at" value="${escapeHtml(isoToTorontoLocal(r.ends_at))}">
-                        </label>
-                        <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="is_sponsored"${r.is_sponsored ? " checked" : ""}> &#11088; Sponsored Ad Spot (25% larger + shimmering frame)</label>
-                        <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="is_complimentary"${r.is_complimentary ? " checked" : ""}> &#127873; Complimentary (Admin-granted)</label>
-                        <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="highlight"${r.highlight ? " checked" : ""}> Highlight (gold edge, "Local spotlight")</label>
-                        <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="active"${r.active ? " checked" : ""}> Show sitewide on public pages</label>
-                        <div class="gal-actions">
-                            <span class="gal-order">#${i + 1} &middot; ${st} &middot; ${adBadge} &middot; Imp: <strong>${Number(r.impressions || 0).toLocaleString()}</strong> &middot; Clicks: <strong>${Number(r.clicks || 0).toLocaleString()}</strong>${Number(r.impressions || 0) > 0 ? ` (${((Number(r.clicks || 0) / Number(r.impressions || 1)) * 100).toFixed(1)}% CTR)` : ""}</span>
-                            <button type="button" class="btn btn-secondary btn-sm" data-move="-1"${i === 0 ? " disabled" : ""} aria-label="Move earlier">&#8592; Earlier</button>
-                            <button type="button" class="btn btn-secondary btn-sm" data-move="1"${i === visibleRows.length - 1 ? " disabled" : ""} aria-label="Move later">Later &#8594;</button>
-                            <button type="button" class="btn btn-primary btn-sm" data-save>Save</button>
-                            <button type="button" class="btn btn-danger btn-sm" data-delete>Delete</button>
-                        </div>
-                    </div>
-                </div>`;
-            }).join("") || `<p style="color: var(--muted); margin: 0;">No photos match this filter.</p>`;
+            const newWrap = document.getElementById("gal-new-uploads");
+            if (newWrap) {
+                const newRows = recentUploadIds.map(id => rows.find(r => r.id === id)).filter(Boolean);
+                newWrap.innerHTML = newRows.length
+                    ? `<div style="font-size: 12.5px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 0.04em;">Newly uploaded &mdash; edit details &amp; Save below</div>` +
+                      newRows.map(r => renderGalleryItemHtml(r, rows.findIndex(x => x.id === r.id), rows.length)).join("")
+                    : "";
+            }
+            document.getElementById("gal-list").innerHTML = visibleRows.map((r, i) => renderGalleryItemHtml(r, i, visibleRows.length)).join("") || `<p style="color: var(--muted); margin: 0;">No photos match this filter.</p>`;
         }
 
         function friendlyError(error) {
@@ -645,6 +657,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             if (!r || !window.confirm("Delete this photo from the gallery and from the web host? This cannot be undone. To keep it but stop showing it, untick \"Show on the Home page\" instead.")) return;
             const { error } = await client.from("home_gallery").delete().eq("id", id).select("id").single();
             if (error) { showAlert(friendlyError(error), "danger"); return; }
+            recentUploadIds = recentUploadIds.filter(x => x !== id);
             // Remove the files too when they live on this site
             const name = String(r.image_url).split("/").pop();
             if (new URL(r.image_url).host === location.host) {
@@ -704,14 +717,17 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                     const fd = new FormData(); fd.append("action", "upload"); fd.append("photo", optimizedFile, optimizedFile.name);
                     const up = await callUpload(fd);
                     next += 10;
-                    const { error } = await client.from("home_gallery").insert({ image_url: up.image_url, thumb_url: up.thumb_url, hover_text: DEFAULT_TEXT, sort_order: next, active: true }).select("id").single();
+                    const { data: inserted, error } = await client.from("home_gallery").insert({ image_url: up.image_url, thumb_url: up.thumb_url, hover_text: DEFAULT_TEXT, sort_order: next, active: true }).select("id").single();
                     if (error) throw new Error(friendlyError(error));
+                    if (inserted && inserted.id) recentUploadIds.unshift(inserted.id);
                     line.textContent = `${file.name}: added.`; line.style.color = "#047857";
                 } catch (e) {
                     line.textContent = `${file.name}: ${e.message}`; line.style.color = "#b91c1c";
                 }
             }
             await load();
+            const firstInput = document.querySelector('#gal-new-uploads [data-f="hover_text"]');
+            if (firstInput) firstInput.focus();
         }
 
         document.getElementById("gal-file").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) uploadFiles(f); });
@@ -720,28 +736,33 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         ["dragleave", "drop"].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
         drop.addEventListener("drop", (e) => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) uploadFiles(f); });
 
-        document.getElementById("gal-list").addEventListener("change", (e) => {
-            const item = e.target.closest(".gal-item");
-            if (!item) return;
-            if (e.target.matches('[data-f="is_sponsored"]') && !e.target.checked) {
-                const comp = item.querySelector('[data-f="is_complimentary"]');
-                if (comp) comp.checked = false;
-            } else if (e.target.matches('[data-f="is_complimentary"]') && e.target.checked) {
-                const spon = item.querySelector('[data-f="is_sponsored"]');
-                if (spon) spon.checked = true;
-            }
-        });
-        document.getElementById("gal-list").addEventListener("click", (e) => {
-            const item = e.target.closest(".gal-item");
-            if (!item) return;
-            const img = e.target.closest(".gal-thumb");
-            if (img) { window.open(img.dataset.full, "_blank", "noopener"); return; }
-            const b = e.target.closest("button");
-            if (!b) return;
-            if (b.hasAttribute("data-save")) saveItem(item);
-            else if (b.hasAttribute("data-delete")) deleteItem(item.dataset.id);
-            else if (b.dataset.move) moveItem(item.dataset.id, Number(b.dataset.move));
-        });
+        function bindGalleryListEvents(container) {
+            if (!container) return;
+            container.addEventListener("change", (e) => {
+                const item = e.target.closest(".gal-item");
+                if (!item) return;
+                if (e.target.matches('[data-f="is_sponsored"]') && !e.target.checked) {
+                    const comp = item.querySelector('[data-f="is_complimentary"]');
+                    if (comp) comp.checked = false;
+                } else if (e.target.matches('[data-f="is_complimentary"]') && e.target.checked) {
+                    const spon = item.querySelector('[data-f="is_sponsored"]');
+                    if (spon) spon.checked = true;
+                }
+            });
+            container.addEventListener("click", (e) => {
+                const item = e.target.closest(".gal-item");
+                if (!item) return;
+                const img = e.target.closest(".gal-thumb");
+                if (img) { window.open(img.dataset.full, "_blank", "noopener"); return; }
+                const b = e.target.closest("button");
+                if (!b) return;
+                if (b.hasAttribute("data-save")) saveItem(item);
+                else if (b.hasAttribute("data-delete")) deleteItem(item.dataset.id);
+                else if (b.dataset.move) moveItem(item.dataset.id, Number(b.dataset.move));
+            });
+        }
+        bindGalleryListEvents(document.getElementById("gal-new-uploads"));
+        bindGalleryListEvents(document.getElementById("gal-list"));
         document.getElementById("btn-refresh").addEventListener("click", load);
 
         async function initPage() {
