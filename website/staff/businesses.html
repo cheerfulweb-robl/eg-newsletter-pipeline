@@ -223,6 +223,10 @@
                         <select id="edit-biz-category" class="form-control"></select>
                     </div>
                 </div>
+                <div class="form-group">
+                    <label for="edit-biz-email">Contact / Reporting Email (Destination for Weekly &amp; Monthly Reports)</label>
+                    <input type="email" id="edit-biz-email" class="form-control" placeholder="owner@business.ca">
+                </div>
                 <div class="form-group" style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
                     <label style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;display:block;">Additional Categories (Manual Admin Override)</label>
                     <div id="edit-biz-secondary-cats" style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;"></div>
@@ -630,7 +634,7 @@
             if (!sbClient) return;
             let { data, error } = await sbClient
                 .from("directory_listings")
-                .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, weekly_report_enabled, monthly_report_enabled, created_at, updated_at")
+                .select("id, slug, old_slugs, name, category, community, location, phone, contact_email, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, weekly_report_enabled, monthly_report_enabled, created_at, updated_at")
                 .order("name", { ascending: true })
                 .limit(2000);
             if (error && /gallery_urls/.test(error.message || "")) {
@@ -1062,6 +1066,7 @@
             document.getElementById("edit-biz-community").value = b && COMMUNITIES.includes(b.community) ? b.community : "Holland Landing";
             document.getElementById("edit-biz-link").value = b ? (b.link || "") : "";
             document.getElementById("edit-biz-phone").value = b ? formatBizPhoneValue(b.phone || "") : "";
+            document.getElementById("edit-biz-email").value = b ? (b.contact_email || "") : "";
             const catSel = document.getElementById("edit-biz-category");
             const catVal = b ? normalizeBizCategory(b.category) : "";
             if (catVal && !Array.from(catSel.options).some(o => o.value === catVal)) {
@@ -1374,6 +1379,7 @@
             const community = document.getElementById("edit-biz-community").value;
             const link = document.getElementById("edit-biz-link").value.trim();
             const phone = document.getElementById("edit-biz-phone").value.trim();
+            const contact_email = document.getElementById("edit-biz-email").value.trim().toLowerCase();
             const category = normalizeBizCategory(document.getElementById("edit-biz-category").value.trim());
             const secondary_categories = Array.from(document.querySelectorAll(".biz-sec-cat-chk:checked"))
                 .map(c => c.value)
@@ -1411,6 +1417,7 @@
                 community,
                 link: link || null,
                 phone: phone || null,
+                contact_email: contact_email || null,
                 category: category || null,
                 secondary_categories,
                 listing_type,

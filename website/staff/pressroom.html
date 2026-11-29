@@ -173,6 +173,10 @@
                             <label for="pr-biz-website">Official Website</label>
                             <input type="url" id="pr-biz-website" class="form-control" placeholder="https://example.ca">
                         </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label for="pr-contact-email">Reporting Email (Optional &mdash; destination for Daily / Weekly / Monthly Press Release reports)</label>
+                            <input type="email" id="pr-contact-email" class="form-control" placeholder="owner@business.ca">
+                        </div>
                     </div>
 
                     <h3 style="margin: 0 0 8px 0; font-size: 15px; color: #0f172a;">3. Single Hero Image &amp; ImageObject Schema</h3>
@@ -688,6 +692,7 @@
             document.getElementById("pr-biz-address").value = r.business_address || "";
             document.getElementById("pr-biz-phone").value = r.business_phone || "";
             document.getElementById("pr-biz-website").value = r.business_website || "";
+            document.getElementById("pr-contact-email").value = r.contact_email || "";
             document.getElementById("pr-image-url").value = r.image_url || "";
             document.getElementById("pr-image-alt").value = r.image_alt || "";
             document.getElementById("pr-image-caption").value = r.image_caption || "";
@@ -739,6 +744,7 @@
                 business_address: bizAddr,
                 business_phone: document.getElementById("pr-biz-phone").value.trim() || null,
                 business_website: document.getElementById("pr-biz-website").value.trim() || null,
+                contact_email: document.getElementById("pr-contact-email").value.trim().toLowerCase() || null,
                 image_url: document.getElementById("pr-image-url").value.trim() || null,
                 image_alt: document.getElementById("pr-image-alt").value.trim() || null,
                 image_caption: document.getElementById("pr-image-caption").value.trim() || null,
