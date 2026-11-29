@@ -61,6 +61,7 @@
                     <a href="/staff/lead-hunter.html" class="btn btn-secondary">&#127919; Lead Hunter</a>
                     <button type="button" class="btn btn-secondary" onclick="openUrlImportModal()">&#10024; Import by URL</button>
                     <button type="button" class="btn btn-secondary" onclick="openCsvImportModal()">&#128229; Import CSV</button>
+                    <button type="button" class="btn btn-secondary" onclick="exportBusinessesCsv()">&#11015; Export All Businesses (CSV)</button>
                     <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
             </div>
@@ -632,6 +633,46 @@
                 ).join("");
             }
         }
+
+        window.exportBusinessesCsv = function () {
+            if (!Array.isArray(allBusinesses) || !allBusinesses.length) {
+                showAlert("No businesses loaded to export.", "warning");
+                return;
+            }
+            const headers = [
+                "ID", "Name", "Slug", "Category", "Community", "Address / Location",
+                "Phone", "Contact Email", "Website", "Status", "Listing Type",
+                "Source", "Weekly Report", "Monthly Report", "Notes", "Created At"
+            ];
+            const rows = allBusinesses.map(b => [
+                b.id || "",
+                b.name || "",
+                b.slug || "",
+                b.category || "",
+                b.community || "",
+                b.location || "",
+                b.phone || "",
+                b.contact_email || "",
+                b.link || "",
+                b.status || "",
+                b.listing_type || "",
+                b.source || "",
+                b.weekly_report_enabled ? "yes" : "no",
+                b.monthly_report_enabled ? "yes" : "no",
+                b.notes || "",
+                b.created_at || ""
+            ]);
+            const lines = [headers, ...rows].map(r =>
+                r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+            );
+            const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `eg_businesses-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
