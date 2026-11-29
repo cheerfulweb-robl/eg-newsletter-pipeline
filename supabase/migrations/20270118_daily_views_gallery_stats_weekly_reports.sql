@@ -12,8 +12,12 @@ begin;
 -- ============================================================================
 alter table public.directory_listings
   add column if not exists view_count integer not null default 0,
-  add column if not exists weekly_report_enabled boolean not null default true,
-  add column if not exists monthly_report_enabled boolean not null default true;
+  add column if not exists weekly_report_enabled boolean not null default false,
+  add column if not exists monthly_report_enabled boolean not null default false;
+
+alter table public.directory_listings
+  alter column weekly_report_enabled set default false,
+  alter column monthly_report_enabled set default false;
 
 create table if not exists public.listing_daily_views (
   day date not null,
@@ -205,8 +209,8 @@ grant execute on function public.wg_record_gallery_impressions(uuid[]) to anon, 
 create table if not exists public.advertiser_report_prefs (
   email text primary key,
   business_id uuid references public.directory_listings(id) on delete set null,
-  subscribed boolean not null default true,
-  monthly_subscribed boolean not null default true,
+  subscribed boolean not null default false,
+  monthly_subscribed boolean not null default false,
   unsubscribe_token text not null default encode(gen_random_bytes(18), 'hex'),
   updated_by text,
   updated_at timestamptz not null default now(),
@@ -215,8 +219,57 @@ create table if not exists public.advertiser_report_prefs (
 );
 
 alter table public.advertiser_report_prefs
-  add column if not exists monthly_subscribed boolean not null default true,
+  add column if not exists monthly_subscribed boolean not null default false,
   add column if not exists last_sent_month text;
+
+alter table public.advertiser_report_prefs
+  alter column subscribed set default false,
+  alter column monthly_subscribed set default false;
+
+create or replace function public.wg_is_active_advertiser(
+  p_business_id uuid default null,
+  p_business_name text default null
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select
+    exists (
+      select 1 from public.search_sponsors ss
+       where ss.active = true
+         and ss.starts_at <= now()
+         and ss.ends_at >= now()
+         and (
+           (p_business_id is not null and ss.business_id = p_business_id)
+           or (coalesce(btrim(p_business_name), '') <> '' and lower(btrim(ss.sponsor_name)) = lower(btrim(p_business_name)))
+         )
+    )
+    or exists (
+      select 1 from public.home_gallery hg
+       where hg.is_sponsored = true
+         and hg.active = true
+         and (hg.sponsor_start_date is null or hg.sponsor_start_date <= current_date)
+         and (hg.sponsor_end_date is null or hg.sponsor_end_date >= current_date)
+         and (
+           (p_business_id is not null and hg.business_id = p_business_id)
+           or (coalesce(btrim(p_business_name), '') <> '' and lower(btrim(coalesce(hg.sponsor_name, ''))) = lower(btrim(p_business_name)))
+         )
+    )
+    or exists (
+      select 1 from public.newsletter_ad_placements na
+       where na.active = true
+         and (na.start_date is null or na.start_date <= current_date)
+         and (na.end_date is null or na.end_date >= current_date)
+         and coalesce(btrim(p_business_name), '') <> ''
+         and lower(btrim(na.sponsor_name)) = lower(btrim(p_business_name))
+    );
+$$;
+
+revoke all on function public.wg_is_active_advertiser(uuid, text) from public;
+grant execute on function public.wg_is_active_advertiser(uuid, text) to anon, authenticated, service_role;
 
 alter table public.advertiser_report_prefs enable row level security;
 
@@ -239,8 +292,10 @@ declare
   v_is_staff boolean := public.wg_is_trusted_caller();
   v_email text;
   v_biz_id uuid;
-  v_sub boolean := true;
-  v_msub boolean := true;
+  v_biz_name text;
+  v_default boolean := false;
+  v_sub boolean := false;
+  v_msub boolean := false;
 begin
   if auth.uid() is null then
     return jsonb_build_object('ok', false, 'error', 'Not authenticated');
@@ -248,30 +303,36 @@ begin
 
   if v_is_staff and business_id_input is not null then
     v_biz_id := business_id_input;
-    select d.weekly_report_enabled, d.monthly_report_enabled, lower(btrim(coalesce(nullif(d.contact_email, ''), '')))
-      into v_sub, v_msub, v_email
+    select d.name, d.weekly_report_enabled, d.monthly_report_enabled, lower(btrim(coalesce(nullif(d.contact_email, ''), '')))
+      into v_biz_name, v_sub, v_msub, v_email
       from public.directory_listings d
      where d.id = v_biz_id;
+    v_default := public.wg_is_active_advertiser(v_biz_id, v_biz_name);
+    v_sub := coalesce(v_sub, false) or v_default;
+    v_msub := coalesce(v_msub, false) or v_default;
     if v_email is not null and v_email <> '' then
       select coalesce(p.subscribed, v_sub), coalesce(p.monthly_subscribed, v_msub)
         into v_sub, v_msub
         from public.advertiser_report_prefs p where p.email = v_email;
     end if;
-    return jsonb_build_object('ok', true, 'business_id', v_biz_id, 'email', v_email, 'subscribed', coalesce(v_sub, true), 'monthly_subscribed', coalesce(v_msub, true));
+    return jsonb_build_object('ok', true, 'business_id', v_biz_id, 'email', v_email, 'subscribed', coalesce(v_sub, false), 'monthly_subscribed', coalesce(v_msub, false));
   end if;
 
   select lower(btrim(u.email)) into v_email from auth.users u where u.id = auth.uid();
   select a.business_id into v_biz_id from public.business_accounts a where a.user_id = auth.uid() limit 1;
   if v_biz_id is not null then
-    select d.weekly_report_enabled, d.monthly_report_enabled into v_sub, v_msub from public.directory_listings d where d.id = v_biz_id;
+    select d.name, d.weekly_report_enabled, d.monthly_report_enabled into v_biz_name, v_sub, v_msub from public.directory_listings d where d.id = v_biz_id;
   end if;
+  v_default := v_is_staff or public.wg_is_active_advertiser(v_biz_id, v_biz_name);
+  v_sub := coalesce(v_sub, false) or v_default;
+  v_msub := coalesce(v_msub, false) or v_default;
   if v_email is not null and v_email <> '' then
-    select coalesce(p.subscribed, coalesce(v_sub, true)), coalesce(p.monthly_subscribed, coalesce(v_msub, true))
+    select coalesce(p.subscribed, v_sub), coalesce(p.monthly_subscribed, v_msub)
       into v_sub, v_msub
       from public.advertiser_report_prefs p where p.email = v_email;
   end if;
 
-  return jsonb_build_object('ok', true, 'business_id', v_biz_id, 'email', v_email, 'subscribed', coalesce(v_sub, true), 'monthly_subscribed', coalesce(v_msub, true));
+  return jsonb_build_object('ok', true, 'business_id', v_biz_id, 'email', v_email, 'subscribed', coalesce(v_sub, false), 'monthly_subscribed', coalesce(v_msub, false));
 end;
 $$;
 
@@ -317,7 +378,7 @@ begin
 
     if v_target_email is not null and v_target_email <> '' then
       insert into public.advertiser_report_prefs (email, business_id, subscribed, monthly_subscribed, updated_by, updated_at)
-      values (v_target_email, v_biz_id, case when v_is_monthly then true else v_sub end, case when v_is_monthly then v_sub else true end, coalesce(v_actor_email, 'admin'), now())
+      values (v_target_email, v_biz_id, case when v_is_monthly then false else v_sub end, case when v_is_monthly then v_sub else false end, coalesce(v_actor_email, 'admin'), now())
       on conflict (email) do update
         set subscribed = case when v_is_monthly then public.advertiser_report_prefs.subscribed else v_sub end,
             monthly_subscribed = case when v_is_monthly then v_sub else public.advertiser_report_prefs.monthly_subscribed end,
@@ -327,7 +388,7 @@ begin
     end if;
 
     insert into public.advertiser_report_prefs (email, business_id, subscribed, monthly_subscribed, updated_by, updated_at)
-    select lower(btrim(u.email)), v_biz_id, case when v_is_monthly then true else v_sub end, case when v_is_monthly then v_sub else true end, coalesce(v_actor_email, 'admin'), now()
+    select lower(btrim(u.email)), v_biz_id, case when v_is_monthly then false else v_sub end, case when v_is_monthly then v_sub else false end, coalesce(v_actor_email, 'admin'), now()
       from public.business_accounts a
       join auth.users u on u.id = a.user_id
      where a.business_id = v_biz_id
@@ -354,7 +415,7 @@ begin
 
   if v_actor_email is not null and v_actor_email <> '' then
     insert into public.advertiser_report_prefs (email, business_id, subscribed, monthly_subscribed, updated_by, updated_at)
-    values (v_actor_email, v_biz_id, case when v_is_monthly then true else v_sub end, case when v_is_monthly then v_sub else true end, v_actor_email, now())
+    values (v_actor_email, v_biz_id, case when v_is_monthly then false else v_sub end, case when v_is_monthly then v_sub else false end, v_actor_email, now())
     on conflict (email) do update
       set subscribed = case when v_is_monthly then public.advertiser_report_prefs.subscribed else v_sub end,
           monthly_subscribed = case when v_is_monthly then v_sub else public.advertiser_report_prefs.monthly_subscribed end,
@@ -820,37 +881,63 @@ begin
              business_id,
              business_name,
              weekly_enabled,
-             monthly_enabled
+             monthly_enabled,
+             is_admin_user
         from (
           select d.contact_email as email, d.id as business_id, d.name as business_name,
-                 d.weekly_report_enabled as weekly_enabled, d.monthly_report_enabled as monthly_enabled
+                 d.weekly_report_enabled as weekly_enabled, d.monthly_report_enabled as monthly_enabled,
+                 false as is_admin_user
             from public.directory_listings d
-           where d.status = 'approved' and coalesce(btrim(d.contact_email), '') ~ '@'
+           where d.status = 'approved'
+             and coalesce(btrim(d.contact_email), '') ~ '@'
+             and lower(btrim(d.contact_email)) not like 'crawler@%'
           union all
           select u.email, d.id as business_id, d.name as business_name,
-                 d.weekly_report_enabled as weekly_enabled, d.monthly_report_enabled as monthly_enabled
+                 d.weekly_report_enabled as weekly_enabled, d.monthly_report_enabled as monthly_enabled,
+                 false as is_admin_user
             from public.business_accounts a
             join auth.users u on u.id = a.user_id
             join public.directory_listings d on d.id = a.business_id
            where coalesce(btrim(u.email), '') ~ '@'
+             and lower(btrim(u.email)) not like 'crawler@%'
           union all
           select e.submitter_email as email,
                  (select d.id from public.directory_listings d where d.status = 'approved' and lower(btrim(d.name)) = lower(btrim(e.business_name)) limit 1) as business_id,
                  coalesce(nullif(btrim(e.business_name), ''), e.title) as business_name,
-                 true as weekly_enabled,
-                 true as monthly_enabled
+                 false as weekly_enabled,
+                 false as monthly_enabled,
+                 false as is_admin_user
             from public.vendor_events e
-           where e.status = 'approved' and coalesce(btrim(e.submitter_email), '') ~ '@'
+           where e.status = 'approved'
+             and coalesce(btrim(e.submitter_email), '') ~ '@'
+             and lower(btrim(e.submitter_email)) not like 'crawler@%'
+          union all
+          select u.email, null::uuid as business_id, 'Site Admin Summary'::text as business_name,
+                 true as weekly_enabled,
+                 true as monthly_enabled,
+                 true as is_admin_user
+            from public.user_profiles up
+            join auth.users u on u.id = up.id
+           where (up.is_admin = true or lower(coalesce(up.role, '')) in ('admin', 'super_admin', 'staff'))
+             and coalesce(btrim(u.email), '') ~ '@'
+             and lower(btrim(u.email)) not like 'crawler@%'
         ) u
-       order by lower(btrim(email)), business_id nulls last
+       order by lower(btrim(email)), business_id nulls last, is_admin_user desc
     )
     select rec.*,
-           coalesce(p.subscribed, rec.weekly_enabled, true) as is_weekly_sub,
-           coalesce(p.monthly_subscribed, rec.monthly_enabled, true) as is_monthly_sub,
+           coalesce(
+             p.subscribed,
+             rec.is_admin_user or rec.weekly_enabled or public.wg_is_active_advertiser(rec.business_id, rec.business_name)
+           ) as is_weekly_sub,
+           coalesce(
+             p.monthly_subscribed,
+             rec.is_admin_user or rec.monthly_enabled or public.wg_is_active_advertiser(rec.business_id, rec.business_name)
+           ) as is_monthly_sub,
            p.last_sent_week_end,
            p.last_sent_month
       from recipients rec
       left join public.advertiser_report_prefs p on p.email = rec.email
+     where rec.email not like 'crawler@%'
   ) loop
     insert into public.advertiser_report_prefs (email, business_id, subscribed, monthly_subscribed, updated_by)
     values (r.email, r.business_id, r.is_weekly_sub, r.is_monthly_sub, 'rollup')
@@ -930,5 +1017,11 @@ $$;
 
 revoke all on function public.wg_weekly_advertiser_rollup(date, date, text) from public, anon, authenticated;
 grant execute on function public.wg_weekly_advertiser_rollup(date, date, text) to service_role;
+
+-- Default ON for current non-press-release advertisers (Quick Search, Photo Gallery, Newsletter Ads)
+update public.directory_listings d
+   set weekly_report_enabled = true,
+       monthly_report_enabled = true
+ where public.wg_is_active_advertiser(d.id, d.name);
 
 commit;

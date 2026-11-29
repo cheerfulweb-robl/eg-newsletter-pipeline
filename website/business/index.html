@@ -717,8 +717,8 @@
         if (viewMode === "chart") renderCharts();
     }
 
-    let weeklyPrefState = true;
-    let monthlyPrefState = true;
+    let weeklyPrefState = false;
+    let monthlyPrefState = false;
     function syncEmailPrefButtons(w, m) {
         weeklyPrefState = Boolean(w);
         monthlyPrefState = Boolean(m);

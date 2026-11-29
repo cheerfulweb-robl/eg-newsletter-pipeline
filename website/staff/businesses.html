@@ -910,8 +910,8 @@
                                     </td>
                                     <td style="white-space:nowrap;">
                                         <div style="display:flex;flex-direction:column;gap:4px;">
-                                            <button type="button" class="btn btn-sm ${b.weekly_report_enabled !== false ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'weekly', ${b.weekly_report_enabled === false})">Weekly: ${b.weekly_report_enabled !== false ? "ON" : "OFF"}</button>
-                                            <button type="button" class="btn btn-sm ${b.monthly_report_enabled !== false ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'monthly', ${b.monthly_report_enabled === false})">Monthly: ${b.monthly_report_enabled !== false ? "ON" : "OFF"}</button>
+                                            <button type="button" class="btn btn-sm ${b.weekly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'weekly', ${b.weekly_report_enabled !== true})">Weekly: ${b.weekly_report_enabled === true ? "ON" : "OFF"}</button>
+                                            <button type="button" class="btn btn-sm ${b.monthly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'monthly', ${b.monthly_report_enabled !== true})">Monthly: ${b.monthly_report_enabled === true ? "ON" : "OFF"}</button>
                                         </div>
                                     </td>
                                     <td><span class="badge">${escapeHtml(b.status || "approved")}</span></td>

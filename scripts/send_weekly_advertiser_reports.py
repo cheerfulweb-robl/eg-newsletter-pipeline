@@ -204,8 +204,11 @@ def main() -> int:
 
     sent = 0
     for row in rows:
-        to_email = args.test_recipient.strip() or str(row.get("email") or "").strip()
-        if not to_email:
+        raw_email = str(row.get("email") or "").strip()
+        if raw_email.lower().startswith("crawler@"):
+            continue
+        to_email = args.test_recipient.strip() or raw_email
+        if not to_email or to_email.lower().startswith("crawler@"):
             continue
         subject, html_body = render_email(site_name, domain, row, start_d, end_d, args.cadence)
         if args.dry_run:

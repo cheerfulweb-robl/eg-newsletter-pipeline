@@ -72,8 +72,8 @@ export default function MySubmissions() {
   const [email, setEmail] = useState('');
   const [linkSent, setLinkSent] = useState(false);
   const [busyId, setBusyId] = useState(null);
-  const [weeklyPref, setWeeklyPref] = useState(true);
-  const [monthlyPref, setMonthlyPref] = useState(true);
+  const [weeklyPref, setWeeklyPref] = useState(false);
+  const [monthlyPref, setMonthlyPref] = useState(false);
   const [prefBusy, setPrefBusy] = useState(false);
   const [editing, setEditing] = useState(null); // row being edited
   const [form, setForm] = useState({});
@@ -127,8 +127,8 @@ export default function MySubmissions() {
       setRows(mine.data || []);
       setStats(counts.data || {});
       if (prefRes?.data?.ok) {
-        setWeeklyPref(prefRes.data.subscribed !== false);
-        setMonthlyPref(prefRes.data.monthly_subscribed !== false);
+        setWeeklyPref(Boolean(prefRes.data.subscribed));
+        setMonthlyPref(Boolean(prefRes.data.monthly_subscribed));
       }
     } catch (err) {
       setNotice({ tone: 'bad', text: `Could not load your submissions: ${err.message || err}` });
