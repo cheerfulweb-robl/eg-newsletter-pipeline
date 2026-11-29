@@ -196,6 +196,19 @@ def dispatch_email(
         print(f"No recipients configured for {edition} edition. Skipping email dispatch.")
         return 0, 0
 
+    if (os.environ.get("BREVO_API_KEY") or "").strip():
+        print(f"Dispatching [{edition.upper()}] issue via Brevo API to {len(recipients_map)} recipient(s)...")
+        delivered = 0
+        for n, item in enumerate(recipients_map.values(), 1):
+            token_val = item.get("unsubscribe_token") or "manage"
+            personalized = html_body.replace("{{UNSUBSCRIBE_TOKEN}}", token_val)
+            if _send_via_brevo(item["email"], subject, personalized, sender_email=sender):
+                delivered += 1
+            else:
+                print(f"Warning: Brevo send #{n} of the [{edition}] issue failed.")
+        print(f"Delivered [{edition.upper()}] issue to {delivered}/{len(recipients_map)} recipient(s) via Brevo API.")
+        return delivered, len(recipients_map)
+
     if not host or not user or not password:
         delivered = _dispatch_via_supabase_edge_function(
             recipients_map=recipients_map,
