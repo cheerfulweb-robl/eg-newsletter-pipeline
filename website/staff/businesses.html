@@ -124,6 +124,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-photo" onclick="setReviewFilter('missing_photo')">&#128247; Missing Photo (<span id="cnt-missing-photo">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-desc" onclick="setReviewFilter('missing_desc')">&#128221; Missing Description (<span id="cnt-missing-desc">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-claims" onclick="setReviewFilter('claims')" style="display:none;">&#127991;&#65039; Business Claims (<span id="cnt-claims">0</span>)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="pill-edits" onclick="setReviewFilter('edits')" style="display:none;">&#9999;&#65039; Profile Edits (<span id="cnt-edits">0</span>)</button>
             </div>
 
             <!-- Search & Filters -->
@@ -477,6 +478,7 @@
         let sbClient = null;
         let allBusinesses = [];
         let pendingClaims = [];
+        let pendingProfileEdits = [];
         let adminNotesByBizId = {};
         let currentUserId = null;
         let currentUserIsAdmin = false;
@@ -576,7 +578,7 @@
         window.setReviewFilter = function (f) {
             reviewFilter = f;
             currentBizPage = 1;
-            ["all", "pending", "approved", "rejected", "review", "internal", "missing-addr", "missing-photo", "missing-desc", "claims"].forEach(k => {
+            ["all", "pending", "approved", "rejected", "review", "internal", "missing-addr", "missing-photo", "missing-desc", "claims", "edits"].forEach(k => {
                 const btn = document.getElementById("pill-" + k);
                 if (!btn) return;
                 const active = (k === "all" && f === "all") ||
@@ -588,7 +590,8 @@
                     (k === "missing-addr" && f === "missing_addr") ||
                     (k === "missing-photo" && f === "missing_photo") ||
                     (k === "missing-desc" && f === "missing_desc") ||
-                    (k === "claims" && f === "claims");
+                    (k === "claims" && f === "claims") ||
+                    (k === "edits" && f === "edits");
                 btn.className = active ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
             });
             renderBusinesses();
@@ -679,6 +682,18 @@
                 pendingClaims = claimRows || [];
                 const cntClaims = document.getElementById("cnt-claims");
                 if (cntClaims) cntClaims.textContent = pendingClaims.filter(c => c.status === "pending").length;
+
+                const editsPill = document.getElementById("pill-edits");
+                if (editsPill) editsPill.style.display = "inline-flex";
+                const { data: editRows } = await sbClient
+                    .from("business_profile_edits")
+                    .select("*")
+                    .eq("status", "pending")
+                    .order("created_at", { ascending: false })
+                    .limit(200);
+                pendingProfileEdits = editRows || [];
+                const cntEdits = document.getElementById("cnt-edits");
+                if (cntEdits) cntEdits.textContent = pendingProfileEdits.length;
             }
 
             document.getElementById("cnt-all").textContent = allBusinesses.length;
@@ -812,9 +827,80 @@
             await loadBusinesses();
         };
 
+        function renderProfileEditsTable() {
+            document.getElementById("shown-count").textContent = pendingProfileEdits.length;
+            const wrap = document.getElementById("biz-table-wrap");
+            if (!pendingProfileEdits.length) {
+                wrap.innerHTML = `<p style="color:var(--muted);">No owner profile edits waiting for review.</p>`;
+                return;
+            }
+            wrap.innerHTML = `
+                <table class="data-table" style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr>
+                            <th>Business &amp; Submitter</th>
+                            <th>Proposed Changes</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${pendingProfileEdits.map(ed => {
+                            const biz = allBusinesses.find(b => String(b.id) === String(ed.business_id));
+                            const c = ed.changes || {};
+                            const galCount = Array.isArray(c.gallery_urls) ? c.gallery_urls.length : 0;
+                            const secCount = c.menu_items && Array.isArray(c.menu_items.sections) ? c.menu_items.sections.length : 0;
+                            return `
+                                <tr>
+                                    <td>
+                                        <strong>${escapeHtml((biz && biz.name) || ed.business_id)}</strong>
+                                        <div style="font-size:12px;color:#475569;">${escapeHtml(ed.submitted_email || "")}</div>
+                                    </td>
+                                    <td style="font-size:12px;">
+                                        ${c.location ? `<div><strong>Address:</strong> ${escapeHtml(c.location)} (${escapeHtml(c.community || "")})</div>` : ""}
+                                        ${c.phone || c.contact_email ? `<div><strong>Phone / Email:</strong> ${escapeHtml(c.phone || "—")} / ${escapeHtml(c.contact_email || "—")}</div>` : ""}
+                                        ${c.link ? `<div><strong>Website:</strong> ${escapeHtml(c.link)}</div>` : ""}
+                                        ${c.notes ? `<div style="margin-top:4px;"><strong>About:</strong> ${escapeHtml(String(c.notes).slice(0, 160))}${String(c.notes).length > 160 ? "..." : ""}</div>` : ""}
+                                        <div style="margin-top:4px;color:#0f172a;">
+                                            ${c.image_url ? `<span class="badge">Main Photo</span> ` : ""}
+                                            ${galCount ? `<span class="badge">${galCount} Gallery Photo(s)</span> ` : ""}
+                                            ${secCount ? `<span class="badge">${secCount} Menu Section(s)</span>` : ""}
+                                        </div>
+                                    </td>
+                                    <td style="font-size:12px;white-space:nowrap;">${escapeHtml(new Date(ed.created_at).toLocaleDateString("en-CA"))}</td>
+                                    <td style="white-space:nowrap;">
+                                        <button type="button" class="btn btn-success btn-sm" onclick="decideProfileEdit('${escapeHtml(ed.id)}', 'approved')">Approve &amp; Apply</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="decideProfileEdit('${escapeHtml(ed.id)}', 'rejected')">Reject</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        window.decideProfileEdit = async function (editId, decision) {
+            if (!sbClient || !currentUserIsAdmin) return;
+            const { data, error } = await sbClient.rpc("wg_decide_business_edit", {
+                edit_id_input: editId,
+                decision_input: decision
+            });
+            if (error || !data || !data.ok) {
+                showAlert((data && data.error) || (error && error.message) || "Failed to update edit request.", "warning");
+                return;
+            }
+            showAlert(`Business profile edit ${decision}.`, "success");
+            await loadBusinesses();
+        };
+
         function renderBusinesses() {
             if (reviewFilter === "claims") {
                 renderClaimsTable();
+                return;
+            }
+            if (reviewFilter === "edits") {
+                renderProfileEditsTable();
                 return;
             }
             const q = document.getElementById("biz-search").value.trim().toLowerCase();

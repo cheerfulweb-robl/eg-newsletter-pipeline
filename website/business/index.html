@@ -176,7 +176,7 @@
                         <button type="button" id="mode-numbers" role="tab" aria-selected="true" aria-controls="panel-numbers">&#128290; Numbers</button>
                         <button type="button" id="mode-chart" role="tab" aria-selected="false" aria-controls="panel-chart">&#128202; Chart</button>
                     </div>
-                    <button type="button" id="btn-request-update" class="btn btn-primary btn-sm">&#9999;&#65039; Request Listing Update</button>
+                    <button type="button" id="btn-request-update" class="btn btn-primary btn-sm">&#9999;&#65039; Edit Profile, Photos &amp; Menu</button>
                     <button type="button" id="btn-print" class="btn btn-secondary btn-sm">&#128424; Print Report</button>
                 </div>
             </div>
@@ -373,29 +373,79 @@
         </div>
     </section>
 
-    <!-- Request Listing Update Modal (Admin Approval Required) -->
+    <!-- Edit Business Profile, Images & Menu Modal (Admin Approval Required) -->
     <div id="modal-biz-update" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="biz-update-title">
-        <div class="modal-dialog" style="max-width: 540px;">
+        <div class="modal-dialog" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
-                <h2 id="biz-update-title" style="margin:0;font-size:18px;color:#0f172a;">&#9999;&#65039; Request Listing Update</h2>
+                <h2 id="biz-update-title" style="margin:0;font-size:18px;color:#0f172a;">&#9999;&#65039; Edit Business Profile, Photos &amp; Menu</h2>
                 <button type="button" id="btn-close-update" class="btn btn-secondary btn-sm" aria-label="Close">&times;</button>
             </div>
-            <p class="muted" style="margin:0 0 14px 0;font-size:13px;">Submit changes to your business profile. An admin will review and approve updates before they go live on Welcome East Gwillimbury.</p>
+            <p class="muted" style="margin:0 0 12px 0;font-size:13px;">Update your business details, description, photos, and menu. An admin will review and approve changes before they go live.</p>
+            <div id="upd-pending-notice" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;">
+                &#9203; You have a pending update waiting for admin approval. Pre-filled with your latest submitted changes.
+            </div>
             <form id="biz-update-form">
-                <div class="form-group">
-                    <label for="upd-field">What needs to be updated?</label>
-                    <select id="upd-field" class="form-control">
-                        <option value="Phone / Contact">Phone / Contact Info</option>
-                        <option value="Website URL">Website URL</option>
-                        <option value="Address / Location">Address / Location</option>
-                        <option value="Hours / Description">Hours / Description</option>
-                        <option value="Business Photo">Business Photo</option>
-                        <option value="Other">Other</option>
-                    </select>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                    <div class="form-group">
+                        <label for="upd-location">Street Address / Location</label>
+                        <input type="text" id="upd-location" class="form-control" placeholder="123 Main St">
+                    </div>
+                    <div class="form-group">
+                        <label for="upd-community">Community Area</label>
+                        <input type="text" id="upd-community" class="form-control" placeholder="e.g. Holland Landing">
+                    </div>
+                    <div class="form-group">
+                        <label for="upd-phone">Phone Number</label>
+                        <input type="tel" id="upd-phone" class="form-control" placeholder="(905) 555-0123">
+                    </div>
+                    <div class="form-group">
+                        <label for="upd-link">Website URL</label>
+                        <input type="url" id="upd-link" class="form-control" placeholder="https://yourbusiness.ca">
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label for="upd-details">New Details *</label>
-                    <textarea id="upd-details" class="form-control" rows="4" minlength="10" required placeholder="Describe the exact updated phone, website, address, hours, or details..."></textarea>
+                    <label for="upd-email">Contact / Reporting Email</label>
+                    <input type="email" id="upd-email" class="form-control" placeholder="owner@yourbusiness.ca">
+                </div>
+                <div class="form-group">
+                    <label style="display:block;margin-bottom:6px;">Dining / Service Options (optional)</label>
+                    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" class="upd-svc-opt" value="Dine-In"> Dine-In</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" class="upd-svc-opt" value="Take-Out"> Take-Out</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" class="upd-svc-opt" value="Delivery"> Delivery</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="upd-notes">Public Business Description / About</label>
+                    <textarea id="upd-notes" class="form-control" rows="4" placeholder="Describe your business, hours, specialties..."></textarea>
+                </div>
+                <div class="form-group" style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <label style="display:block;margin-bottom:8px;">Main Business Photo</label>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                        <img id="upd-image-preview" src="" alt="" style="display:none;width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;">
+                        <input type="file" id="upd-image-file" accept="image/jpeg,image/png,image/webp" style="display:none;">
+                        <button type="button" id="btn-upd-image-pick" class="btn btn-secondary btn-sm">&#128247; Upload Main Photo</button>
+                        <button type="button" id="btn-upd-image-clear" class="btn btn-secondary btn-sm">Clear</button>
+                    </div>
+                    <input type="text" id="upd-image-url" class="form-control" placeholder="Or paste https://... image URL">
+                </div>
+                <div class="form-group" style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                        <label style="margin:0;">Photo Gallery (up to 6 photos)</label>
+                        <div>
+                            <span id="upd-gallery-count" class="muted" style="font-size:12px;margin-right:8px;">0 / 6</span>
+                            <input type="file" id="upd-gallery-files" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
+                            <button type="button" id="btn-upd-gallery-pick" class="btn btn-secondary btn-sm">+ Add Gallery Photos</button>
+                        </div>
+                    </div>
+                    <div id="upd-gallery-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;"></div>
+                </div>
+                <div class="form-group" style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                        <label style="margin:0;">&#127869;&#65039; Menu &amp; Price List</label>
+                        <button type="button" id="btn-add-menu-section" class="btn btn-secondary btn-sm">+ Add Menu Section</button>
+                    </div>
+                    <div id="upd-menu-sections" style="display:flex;flex-direction:column;gap:10px;"></div>
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
                     <button type="button" id="btn-cancel-update" class="btn btn-secondary btn-sm">Cancel</button>
@@ -1021,62 +1071,203 @@
 
     const updModal = document.getElementById("modal-biz-update");
     const closeUpdModal = () => updModal && updModal.classList.remove("active");
-    document.getElementById("btn-request-update").addEventListener("click", () => {
+    let updGalleryUrls = [];
+    let updMenuSections = [];
+    let updEditingBizId = null;
+
+    function syncUpdImagePreview() {
+        const val = (document.getElementById("upd-image-url").value || "").trim();
+        const img = document.getElementById("upd-image-preview");
+        if (!img) return;
+        if (val) { img.src = val; img.style.display = "block"; }
+        else { img.removeAttribute("src"); img.style.display = "none"; }
+    }
+    function renderUpdGallery() {
+        const grid = document.getElementById("upd-gallery-grid");
+        const cnt = document.getElementById("upd-gallery-count");
+        if (cnt) cnt.textContent = `${updGalleryUrls.length} / 6`;
+        if (!grid) return;
+        grid.innerHTML = updGalleryUrls.map((src, i) => `
+            <div style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;">
+                <img src="${escapeHtml(src)}" alt="Gallery ${i + 1}" style="width:100%;height:100%;object-fit:cover;">
+                <button type="button" data-rm-gal="${i}" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:999px;border:0;background:rgba(0,0,0,0.75);color:#fff;font-size:12px;cursor:pointer;">&times;</button>
+            </div>
+        `).join("");
+        grid.querySelectorAll("[data-rm-gal]").forEach(b => {
+            b.onclick = () => { updGalleryUrls.splice(Number(b.dataset.rmGal), 1); renderUpdGallery(); };
+        });
+    }
+    function renderUpdMenuSections() {
+        const wrap = document.getElementById("upd-menu-sections");
+        if (!wrap) return;
+        if (!updMenuSections.length) {
+            wrap.innerHTML = `<div class="muted" style="font-size:12px;">No menu sections yet. Click "+ Add Menu Section" to add dishes, services, or prices.</div>`;
+            return;
+        }
+        wrap.innerHTML = updMenuSections.map((sec, sIdx) => `
+            <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                    <input type="text" class="form-control" data-sec-name="${sIdx}" value="${escapeHtml(sec.name || "")}" placeholder="Section Name (e.g. Appetizers, Mains)">
+                    <button type="button" class="btn btn-danger btn-sm" data-rm-sec="${sIdx}">Remove</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    ${(sec.items || []).map((it, iIdx) => `
+                        <div style="display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:6px;align-items:center;">
+                            <input type="text" class="form-control" data-it-name="${sIdx}:${iIdx}" value="${escapeHtml(it.name || "")}" placeholder="Item name">
+                            <input type="text" class="form-control" data-it-price="${sIdx}:${iIdx}" value="${escapeHtml(it.price || "")}" placeholder="$14.99">
+                            <input type="text" class="form-control" data-it-desc="${sIdx}:${iIdx}" value="${escapeHtml(it.description || "")}" placeholder="Short description">
+                            <button type="button" class="btn btn-secondary btn-sm" data-rm-it="${sIdx}:${iIdx}">&times;</button>
+                        </div>
+                    `).join("")}
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" data-add-it="${sIdx}">+ Add Item</button>
+            </div>
+        `).join("");
+        wrap.querySelectorAll("[data-sec-name]").forEach(el => {
+            el.oninput = () => { updMenuSections[Number(el.dataset.secName)].name = el.value; };
+        });
+        wrap.querySelectorAll("[data-rm-sec]").forEach(el => {
+            el.onclick = () => { updMenuSections.splice(Number(el.dataset.rmSec), 1); renderUpdMenuSections(); };
+        });
+        wrap.querySelectorAll("[data-add-it]").forEach(el => {
+            el.onclick = () => {
+                const s = updMenuSections[Number(el.dataset.addIt)];
+                s.items = s.items || [];
+                s.items.push({ name: "", price: "", description: "" });
+                renderUpdMenuSections();
+            };
+        });
+        wrap.querySelectorAll("[data-rm-it]").forEach(el => {
+            el.onclick = () => {
+                const [si, ii] = el.dataset.rmIt.split(":").map(Number);
+                updMenuSections[si].items.splice(ii, 1);
+                renderUpdMenuSections();
+            };
+        });
+        wrap.querySelectorAll("[data-it-name]").forEach(el => {
+            el.oninput = () => { const [si, ii] = el.dataset.itName.split(":").map(Number); updMenuSections[si].items[ii].name = el.value; };
+        });
+        wrap.querySelectorAll("[data-it-price]").forEach(el => {
+            el.oninput = () => { const [si, ii] = el.dataset.itPrice.split(":").map(Number); updMenuSections[si].items[ii].price = el.value; };
+        });
+        wrap.querySelectorAll("[data-it-desc]").forEach(el => {
+            el.oninput = () => { const [si, ii] = el.dataset.itDesc.split(":").map(Number); updMenuSections[si].items[ii].description = el.value; };
+        });
+    }
+    function compressImageFile(file, maxWidth, quality, cb) {
+        if (!file || !file.type.startsWith("image/") || file.size > 15 * 1024 * 1024) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width, h = img.height;
+                if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+                const canvas = document.createElement("canvas");
+                canvas.width = w; canvas.height = h;
+                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                let dataUrl = canvas.toDataURL("image/webp", quality);
+                if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", quality);
+                cb(dataUrl);
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    document.getElementById("btn-upd-image-pick").onclick = () => document.getElementById("upd-image-file").click();
+    document.getElementById("btn-upd-image-clear").onclick = () => { document.getElementById("upd-image-url").value = ""; syncUpdImagePreview(); };
+    document.getElementById("upd-image-url").oninput = syncUpdImagePreview;
+    document.getElementById("upd-image-file").onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) compressImageFile(f, 400, 0.85, (url) => { document.getElementById("upd-image-url").value = url; syncUpdImagePreview(); });
+        e.target.value = "";
+    };
+    document.getElementById("btn-upd-gallery-pick").onclick = () => document.getElementById("upd-gallery-files").click();
+    document.getElementById("upd-gallery-files").onchange = (e) => {
+        const files = Array.from(e.target.files || []);
+        const rem = Math.max(0, 6 - updGalleryUrls.length);
+        files.slice(0, rem).forEach(f => compressImageFile(f, 600, 0.82, (url) => {
+            if (updGalleryUrls.length < 6) { updGalleryUrls.push(url); renderUpdGallery(); }
+        }));
+        e.target.value = "";
+    };
+    document.getElementById("btn-add-menu-section").onclick = () => {
+        updMenuSections.push({ name: "", items: [{ name: "", price: "", description: "" }] });
+        renderUpdMenuSections();
+    };
+
+    document.getElementById("btn-request-update").addEventListener("click", async () => {
+        const bizId = (currentData && currentData.business && currentData.business.id) || selectedBusinessId || null;
+        const { data, error } = await client.rpc("wg_get_my_business_profile", { business_id_input: bizId });
+        if (error || !data || !data.ok) {
+            showAlert((data && data.error) || "Select a linked business first to edit its profile.", "warning");
+            return;
+        }
+        const b = data.business || {};
+        const pend = data.pending_edit && data.pending_edit.changes ? data.pending_edit.changes : null;
+        updEditingBizId = b.id || bizId;
+        const merged = { ...b, ...(pend || {}) };
+        document.getElementById("upd-pending-notice").style.display = pend ? "block" : "none";
+        document.getElementById("upd-location").value = merged.location || "";
+        document.getElementById("upd-community").value = merged.community || "";
+        document.getElementById("upd-phone").value = merged.phone || "";
+        document.getElementById("upd-link").value = merged.link || "";
+        document.getElementById("upd-email").value = merged.contact_email || "";
+        document.getElementById("upd-notes").value = merged.notes || "";
+        document.getElementById("upd-image-url").value = merged.image_url || "";
+        syncUpdImagePreview();
+        updGalleryUrls = Array.isArray(merged.gallery_urls) ? merged.gallery_urls.slice(0, 6) : [];
+        renderUpdGallery();
+        const mi = merged.menu_items && typeof merged.menu_items === "object" ? merged.menu_items : {};
+        const svcs = Array.isArray(mi.service_options) ? mi.service_options : [];
+        document.querySelectorAll(".upd-svc-opt").forEach(cb => { cb.checked = svcs.includes(cb.value); });
+        updMenuSections = Array.isArray(mi.sections) ? JSON.parse(JSON.stringify(mi.sections)) : [];
+        renderUpdMenuSections();
         if (updModal) updModal.classList.add("active");
     });
     document.getElementById("btn-close-update").addEventListener("click", closeUpdModal);
     document.getElementById("btn-cancel-update").addEventListener("click", closeUpdModal);
     document.getElementById("biz-update-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const details = document.getElementById("upd-details").value.trim();
-        const field = document.getElementById("upd-field").value;
-        if (details.length < 10) { showAlert("Please enter at least 10 characters describing your update.", "warning"); return; }
         const btn = document.getElementById("btn-submit-update");
         btn.disabled = true;
         btn.textContent = "Submitting...";
         try {
-            const bizName = (currentData && currentData.business && currentData.business.name) || "Business Account";
-            const { data: { session } } = await client.auth.getSession();
-        if (window.location.hash && (arrivedToSetPassword || linkError)) {
-            history.replaceState(null, "", window.location.pathname);
-        }
-            const userEmail = (session && session.user && session.user.email) || "";
-            const pageUrl = (currentData && currentData.business && currentData.business.slug)
-                ? (window.location.origin + "/businesses/" + currentData.business.slug)
-                : window.location.href;
-            let delivered = false;
-            try {
-                const r = await fetch("/api/send_bug_report.php", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        report_type: "listing_correction",
-                        name: bizName,
-                        email: userEmail,
-                        page_url: pageUrl,
-                        listing_info: bizName,
-                        message: `[Business Portal Update: ${field}] ${details}`
-                    })
-                });
-                const j = await r.json().catch(() => ({}));
-                if (r.ok && j.success) delivered = true;
-            } catch (_) {}
-            const { error: insErr } = await client.from("bug_reports").insert([{
-                name: bizName,
-                email: userEmail || null,
-                page_url: pageUrl,
-                message: `[Business Portal Update: ${bizName}] [${field}] ${details}`,
-                recipient: "contact@welcomeeg.ca",
-                created_at: new Date().toISOString(),
-                status: "listing_update"
-            }]);
-            if (!insErr) delivered = true;
-            if (!delivered) throw new Error("Could not submit your update request.");
-            document.getElementById("upd-details").value = "";
+            const svcs = Array.from(document.querySelectorAll(".upd-svc-opt:checked")).map(cb => cb.value);
+            const cleanSections = updMenuSections
+                .map(s => ({
+                    name: String(s.name || "").trim(),
+                    items: (s.items || [])
+                        .map(it => ({ name: String(it.name || "").trim(), price: String(it.price || "").trim(), description: String(it.description || "").trim() }))
+                        .filter(it => it.name)
+                }))
+                .filter(s => s.name || s.items.length > 0);
+            const menuObj = {};
+            if (svcs.length) menuObj.service_options = svcs;
+            if (cleanSections.length) menuObj.sections = cleanSections;
+
+            const changes = {
+                location: document.getElementById("upd-location").value.trim(),
+                community: document.getElementById("upd-community").value.trim(),
+                phone: document.getElementById("upd-phone").value.trim(),
+                link: document.getElementById("upd-link").value.trim(),
+                contact_email: document.getElementById("upd-email").value.trim().toLowerCase(),
+                notes: document.getElementById("upd-notes").value.trim(),
+                image_url: document.getElementById("upd-image-url").value.trim(),
+                gallery_urls: updGalleryUrls.slice(0, 6),
+                menu_items: menuObj
+            };
+            const { data, error } = await client.rpc("wg_submit_business_edit", {
+                changes_input: changes,
+                business_id_input: updEditingBizId
+            });
+            if (error || !data || !data.ok) {
+                throw new Error((data && data.error) || (error && error.message) || "Could not submit your update.");
+            }
             closeUpdModal();
-            showAlert("Update request submitted! An admin will review and approve your changes before they go live.", "success");
+            showAlert("Profile, photo & menu updates submitted! An admin will review and approve your changes shortly.", "success");
         } catch (err) {
-            showAlert(err.message || "Could not submit update request.", "danger");
+            showAlert(err.message || "Could not submit update.", "danger");
         } finally {
             btn.disabled = false;
             btn.textContent = "Submit for Admin Approval";
