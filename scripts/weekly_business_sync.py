@@ -127,14 +127,37 @@ def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
 
 
 class SupabaseRest:
-    def __init__(self, url: str, service_key: str) -> None:
+    def __init__(self, url: str, service_key: str, send_bearer: bool = True) -> None:
         self.base = url.rstrip("/") + "/rest/v1"
         self.headers = {
             "apikey": service_key,
             "Content-Type": "application/json",
         }
-        if service_key.startswith("eyJ"):
+        if send_bearer:
             self.headers["Authorization"] = f"Bearer {service_key}"
+
+
+def resolve_supabase_client(supa_url: str) -> SupabaseRest:
+    candidates = []
+    for env_name in ("SUPABASE_SERVICE_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_KEY"):
+        val = os.environ.get(env_name, "").strip()
+        if val and val not in [v for _, v in candidates]:
+            candidates.append((env_name, val))
+    if not candidates:
+        print("Missing SUPABASE_SERVICE_KEY / SUPABASE_SERVICE_ROLE_KEY.", file=sys.stderr)
+        sys.exit(1)
+
+    last_err = ""
+    for env_name, key in candidates:
+        for send_bearer in (True, False):
+            client = SupabaseRest(supa_url, key, send_bearer=send_bearer)
+            r = requests.get(f"{client.base}/directory_listings", headers=client.headers, params={"select": "id", "limit": "1"}, timeout=15)
+            if r.status_code == 200:
+                print(f"Authenticated via {env_name} (bearer={send_bearer}, prefix={key[:10]}...)")
+                return client
+            last_err = f"{env_name} (bearer={send_bearer}, prefix={key[:10]}...): HTTP {r.status_code} {r.text[:200]}"
+    print(f"Supabase auth failed for all configured keys. Last error: {last_err}", file=sys.stderr)
+    sys.exit(1)
 
     def get(self, path: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
         r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=20)
@@ -160,12 +183,11 @@ class SupabaseRest:
 
 def sync_businesses(limit: int = 0, force: bool = False) -> None:
     supa_url = os.environ.get("SUPABASE_URL", "").strip()
-    supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
-    if not supa_url or not supa_key:
-        print("Missing SUPABASE_URL or SUPABASE_SERVICE_KEY.", file=sys.stderr)
+    if not supa_url:
+        print("Missing SUPABASE_URL.", file=sys.stderr)
         sys.exit(1)
 
-    db = SupabaseRest(supa_url, supa_key)
+    db = resolve_supabase_client(supa_url)
     listings = db.get(
         "directory_listings",
         {"select": "id,name,category,community,location,link,phone,notes,status", "status": "eq.approved", "order": "name.asc"},
