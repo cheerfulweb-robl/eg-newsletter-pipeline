@@ -2148,14 +2148,119 @@ main .btn, .biz-wrap .btn {
     font-size: 13.5px;
     color: #1e293b;
 }
+.wg-admin-guide > :not(summary) {
+    display: none !important;
+}
 .wg-admin-guide summary {
-    cursor: pointer;
+    cursor: default;
     font-weight: 800;
     color: #00008b;
     list-style: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+}
+.wg-admin-guide summary::-webkit-details-marker {
+    display: none;
+}
+.wg-guide-magnifier-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    color: #00008b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.wg-guide-magnifier-btn:hover,
+.wg-guide-magnifier-btn:focus-visible {
+    background: #dbeafe;
+    border-color: #00008b;
+    transform: scale(1.06);
+    outline: none;
+}
+.wg-guide-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    z-index: 100000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+}
+.wg-guide-modal-backdrop.is-open {
+    display: flex;
+}
+.wg-guide-modal-card {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 760px;
+    width: 100%;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    padding: 28px 32px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    border-top: 5px solid #00008b;
+}
+.wg-guide-modal-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #00008b;
+    line-height: 1.3;
+    margin: 0 0 16px 0;
+}
+.wg-guide-modal-body {
+    font-size: 18px;
+    line-height: 1.65;
+    color: #0f172a;
+}
+.wg-guide-modal-body ol,
+.wg-guide-modal-body ul {
+    margin: 10px 0 0 0;
+    padding-left: 24px;
+    font-size: 18px;
+    line-height: 1.65;
+}
+.wg-guide-modal-body li {
+    margin-bottom: 10px;
+    font-size: 18px;
+}
+.wg-guide-modal-body p {
+    margin: 0 0 12px 0;
+    font-size: 18px;
+}
+.wg-guide-modal-close {
+    position: fixed;
+    top: 18px;
+    right: 20px;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    background: #0f172a;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 100002;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.wg-guide-modal-close:hover,
+.wg-guide-modal-close:focus-visible {
+    background: #b91c1c;
+    outline: none;
 }
 .wg-admin-guide ol, .wg-admin-guide ul {
     margin: 8px 0 0 0;
