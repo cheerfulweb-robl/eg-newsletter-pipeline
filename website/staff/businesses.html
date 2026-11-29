@@ -69,6 +69,23 @@
 
             <div id="page-alert" class="alert" style="display:none;margin-bottom:16px;"></div>
 
+            <div id="autofill-progress-panel" class="card" style="display:none;margin-bottom:16px;padding:16px 20px;border-left:4px solid #0284c7;background:#f8fafc;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div>
+                        <strong id="autofill-progress-title" style="font-size:16px;color:#0f172a;">&#10024; Crawling &amp; AI Description Extraction</strong>
+                        <div id="autofill-progress-sub" style="font-size:14px;color:#475569;margin-top:2px;">Preparing batch...</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span id="autofill-progress-pct" style="font-size:16px;font-weight:900;color:#0284c7;">0%</span>
+                        <button type="button" id="btn-autofill-stop" class="btn btn-secondary btn-sm" onclick="window.__STOP_AUTOFILL_DESC__ = true; this.disabled = true; this.textContent = 'Stopping...';">Stop</button>
+                    </div>
+                </div>
+                <div style="width:100%;height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                    <div id="autofill-progress-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#0284c7,#2563eb);transition:width 0.3s ease;"></div>
+                </div>
+                <div id="autofill-progress-stats" style="margin-top:10px;font-size:13px;font-weight:700;color:#334155;display:flex;gap:16px;flex-wrap:wrap;"></div>
+            </div>
+
             <details class="wg-admin-guide">
                 <summary>&#128214; Beginner's Guide: How to Edit Business Listings &amp; Websites</summary>
                 <div class="wg-admin-guide-body">
@@ -727,10 +744,31 @@
             }
             const btn = document.getElementById("btn-autofill-desc");
             if (btn) { btn.disabled = true; btn.textContent = "Auto-filling..."; }
+            window.__STOP_AUTOFILL_DESC__ = false;
+            const panel = document.getElementById("autofill-progress-panel");
+            const pBar = document.getElementById("autofill-progress-bar");
+            const pPct = document.getElementById("autofill-progress-pct");
+            const pSub = document.getElementById("autofill-progress-sub");
+            const pStats = document.getElementById("autofill-progress-stats");
+            const stopBtn = document.getElementById("btn-autofill-stop");
+            if (panel) panel.style.display = "block";
+            if (stopBtn) { stopBtn.disabled = false; stopBtn.textContent = "Stop"; }
+            const updateProgress = (done, total, currentLabel, u, s, h, m, l) => {
+                const pct = total ? Math.round((done / total) * 100) : 0;
+                if (pBar) {
+                    pBar.style.width = pct + "%";
+                    pBar.style.background = done >= total ? "#16a34a" : "linear-gradient(90deg,#0284c7,#2563eb)";
+                }
+                if (pPct) pPct.textContent = `${done} / ${total} (${pct}%)`;
+                if (pSub) pSub.textContent = currentLabel;
+                if (pStats) pStats.innerHTML = `<span>Updated: ${u}</span><span>Skipped: ${s}</span><span style="color:#047857;">High: ${h}</span><span style="color:#b45309;">Medium: ${m}</span><span style="color:#b91c1c;">Low: ${l}</span>`;
+            };
             let updated = 0, skipped = 0, highCnt = 0, medCnt = 0, lowCnt = 0;
+            updateProgress(0, batch.length, "Starting crawler & AI extraction...", 0, 0, 0, 0, 0);
             for (let i = 0; i < batch.length; i++) {
+                if (window.__STOP_AUTOFILL_DESC__) break;
                 const b = batch[i];
-                showAlert(`Auto-filling descriptions (${i + 1}/${batch.length}): ${escapeHtml(b.name || b.link)}...`, "info");
+                updateProgress(i, batch.length, `Crawling & extracting (${i + 1}/${batch.length}): ${b.name || b.link}`, updated, skipped, highCnt, medCnt, lowCnt);
                 try {
                     const { data, error } = await sbClient.functions.invoke("admin-extract-listing", {
                         body: { url: b.link, hint: "business", mode: "business" }
@@ -759,10 +797,12 @@
                 } catch (_) {
                     skipped++;
                 }
-                if (i < batch.length - 1) {
+                updateProgress(i + 1, batch.length, i + 1 >= batch.length ? "Batch complete." : `Completed ${b.name || b.link}`, updated, skipped, highCnt, medCnt, lowCnt);
+                if (i < batch.length - 1 && !window.__STOP_AUTOFILL_DESC__) {
                     await new Promise(r => setTimeout(r, 1200));
                 }
             }
+            if (stopBtn) stopBtn.disabled = true;
             if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
             await loadBusinesses();
             const remaining = Math.max(0, candidates.length - batch.length);
