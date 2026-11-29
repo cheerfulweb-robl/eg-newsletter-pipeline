@@ -39,7 +39,7 @@ const SITE_OFFERINGS = [
   {
     icon: Store,
     title: 'Business Directory, Menus & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to manage details and receive free weekly & monthly view & click reports (subject to account verification).',
+    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to update your details, photos, gallery & menu (moderated) and receive free weekly & monthly view & click reports (subject to account verification).',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },

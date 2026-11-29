@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.52`)
+# Community Platform — Pre-Build Setup Checklist (`v2.60`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -23,7 +23,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 ## Phase 2: Supabase Backend, Migrations & Edge Functions
 3. **Supabase Project & Schema**
    - [ ] Create Supabase project (`YOUR_SUPABASE_PROJECT_REF`)
-   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql` for `directory_listings.menu_items`, `extraction_inbox` table with `service_role` grant, and `extraction-inbox` storage bucket, `20270116_gallery_urls.sql`, and `20270118_daily_views_gallery_stats_weekly_reports.sql` for daily view rollups, gallery stats, and weekly/monthly advertiser email reports)
+   - [ ] Run `supabase/migrations/000_init_town.sql` in SQL Editor, followed by all newer migrations in chronological order (`20270108`–`20270112` & `20270117` for Community Maps / inline display editing, `20270115_extraction_inbox.sql`, `20270116_gallery_urls.sql`, `20270118_daily_views_gallery_stats_weekly_reports.sql`, `20270119_press_release_reporting.sql`, `20270120_publish_reporting_press_release.sql`, and `20270121_business_owner_profile_edits.sql`)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Admin user in Supabase Auth and promote in `user_profiles`
 4. **Edge Function Secrets & Deployment**

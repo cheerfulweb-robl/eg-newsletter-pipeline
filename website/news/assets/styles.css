@@ -960,7 +960,7 @@ table.data-table th {
     text-align: center;
     padding: 28px 20px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 16px;
     border-top: 1px solid var(--border);
     background: #ffffff;
 }
@@ -1706,7 +1706,7 @@ table.data-table th {
 
 .footer-desc {
     color: #94a3b8;
-    font-size: 11.5px;
+    font-size: 16px;
     line-height: 1.5;
     margin: 0;
 }
@@ -1716,7 +1716,7 @@ table.data-table th {
 }
 
 .footer-briefing-title {
-    font-size: 10.5px;
+    font-size: 16px;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -1726,7 +1726,7 @@ table.data-table th {
 }
 
 .footer-briefing-desc {
-    font-size: 11px;
+    font-size: 16px;
     color: #94a3b8;
     line-height: 1.4;
     margin: 0;
@@ -1740,7 +1740,7 @@ table.data-table th {
     border-radius: 10px;
     background: #1e293b;
     border: 1px solid #334155;
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 700;
     color: #ffffff;
     text-decoration: none;
@@ -1754,7 +1754,7 @@ table.data-table th {
 }
 
 .footer-heading {
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -1773,7 +1773,7 @@ table.data-table th {
 
 .footer-links li a {
     color: #94a3b8;
-    font-size: 11.5px;
+    font-size: 16px;
     font-weight: 500;
     text-decoration: none;
     transition: color 0.15s ease;
@@ -1789,7 +1789,7 @@ table.data-table th {
     border-radius: 4px;
     background: #3b82f6;
     color: #ffffff;
-    font-size: 9px;
+    font-size: 16px;
     font-weight: 900;
 }
 
@@ -1800,7 +1800,7 @@ table.data-table th {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    font-size: 11px;
+    font-size: 16px;
     color: #64748b;
 }
 
@@ -1827,7 +1827,7 @@ table.data-table th {
 }
 .footer-accordion-icon {
     display: inline-block;
-    font-size: 11px;
+    font-size: 16px;
     color: #94a3b8;
     transition: transform 0.2s ease;
     margin-left: 6px;
@@ -1863,7 +1863,7 @@ table.data-table th {
         padding: 12px 14px;
         margin: 0;
         cursor: pointer;
-        font-size: 12px;
+        font-size: 16px;
         font-weight: 800;
         color: #f1f5f9;
         text-transform: uppercase;
@@ -1873,7 +1873,7 @@ table.data-table th {
     }
     .footer-accordion-icon {
         display: inline-block;
-        font-size: 10px;
+        font-size: 16px;
         color: #94a3b8;
         transition: transform 0.2s ease;
     }
