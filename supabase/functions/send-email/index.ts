@@ -701,9 +701,14 @@ serve(async (req) => {
         if (!/already|exists|registered/i.test(String(e))) throw e;
       }
 
+      const isSuperInvite = staffRole === 'super_admin';
       const gen = await adminRest('/auth/v1/admin/generate_link', {
         method: 'POST',
-        body: JSON.stringify({ type: 'recovery', email, options: { redirect_to: `${SITE_ORIGIN}/staff/login.html` } }),
+        body: JSON.stringify({
+          type: isSuperInvite ? 'recovery' : 'magiclink',
+          email,
+          options: { redirect_to: `${SITE_ORIGIN}/staff/login.html` },
+        }),
       });
       if (!userId) userId = String(gen?.user?.id || gen?.id || '');
       if (!userId) return json({ error: 'Could not resolve user ID for that email.' }, 500);
@@ -721,7 +726,7 @@ serve(async (req) => {
       });
 
       const setLink = gen && typeof gen.action_link === 'string' && gen.action_link.startsWith('https://') ? gen.action_link : '';
-      if (!setLink) return json({ error: 'Account saved, but the set-password link could not be generated.' }, 500);
+      if (!setLink) return json({ error: 'Account saved, but the sign-in link could not be generated.' }, 500);
 
       const roleLabelMap: Record<string, string> = {
         viewer: 'Viewer (Read-Only)',
@@ -730,11 +735,17 @@ serve(async (req) => {
         super_admin: 'Super Admin',
       };
       const roleLabel = roleLabelMap[staffRole] || staffRole;
-      const body = `
+      const body = isSuperInvite
+        ? `
         <p style="text-align: center; margin: 0 0 12px 0;">You have been granted <strong>${escapeHtml(roleLabel)}</strong> access on Welcome East Gwillimbury.</p>
         <p style="text-align: center; margin: 0 0 12px 0;">Choose your password using the button below, then sign in at <a href="${SITE_ORIGIN}/staff/login.html">${SITE_ORIGIN}/staff/login.html</a>.</p>
         ${hamperButton(setLink, 'Set password & sign in')}
-        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need a new link.</p>`;
+        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need a new link.</p>`
+        : `
+        <p style="text-align: center; margin: 0 0 12px 0;">You have been granted <strong>${escapeHtml(roleLabel)}</strong> access on Welcome East Gwillimbury.</p>
+        <p style="text-align: center; margin: 0 0 12px 0;">Click below to sign in with your one-time Magic Link (no password required). For future sign-ins, use the <strong>Email Magic Link</strong> option at <a href="${SITE_ORIGIN}/staff/login.html">${SITE_ORIGIN}/staff/login.html</a>.</p>
+        ${hamperButton(setLink, 'Sign in with Magic Link')}
+        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need help.</p>`;
       await sendEmail(email, `Welcome East Gwillimbury: Your ${roleLabel} account is ready`,
         hamperEmail('Staff account', 'Your admin portal access is ready', body, email));
       return json({ success: true, email, role: staffRole });

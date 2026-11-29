@@ -109,12 +109,27 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 <div class="auth-header">
                     <span class="badge-pill">&#128737;&#65039; Restricted Staff Area</span>
                     <h1>Admin &amp; Staff Sign In</h1>
-                    <p>Password authentication reserved exclusively for Welcome East Gwillimbury administrators and editorial staff.</p>
+                    <p>Super Admins sign in with a password. All other staff &amp; admin roles (2nd Admin, Content Admin, Viewer) use Email Magic Link.</p>
                 </div>
 
-                <form id="staff-login-form">
+                <div style="display:flex;gap:8px;margin-bottom:18px;" role="tablist" aria-label="Sign in method">
+                    <button type="button" id="tab-magic" class="btn btn-primary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('magic')">Email Magic Link</button>
+                    <button type="button" id="tab-password" class="btn btn-secondary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('password')">Super Admin (Password)</button>
+                </div>
+
+                <form id="staff-magic-form">
                     <div class="form-group">
-                        <label for="login-email">Staff Email Address *</label>
+                        <label for="magic-email">Staff Email Address *</label>
+                        <input type="email" id="magic-email" class="form-control" required placeholder="teammate@welcomeeg.ca">
+                    </div>
+                    <button type="submit" id="btn-magic-submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 15px;">
+                        Send Magic Link &rarr;
+                    </button>
+                </form>
+
+                <form id="staff-login-form" style="display:none;">
+                    <div class="form-group">
+                        <label for="login-email">Super Admin Email Address *</label>
                         <input type="email" id="login-email" class="form-control" required placeholder="admin@welcomeeg.ca">
                     </div>
                     <div class="form-group">
@@ -122,7 +137,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                         <input type="password" id="login-password" class="form-control" required placeholder="••••••••••••">
                     </div>
                     <button type="submit" id="btn-login-submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 15px;">
-                        Sign In to Staff Operations &rarr;
+                        Sign In as Super Admin &rarr;
                     </button>
                 </form>
 
@@ -267,20 +282,33 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        async function verifyStaffAuthorization(client, user) {
-            if (!user) return false;
+        window.setStaffAuthMode = function (mode) {
+            const isMagic = mode === "magic";
+            const magicForm = document.getElementById("staff-magic-form");
+            const passForm = document.getElementById("staff-login-form");
+            const tabMagic = document.getElementById("tab-magic");
+            const tabPass = document.getElementById("tab-password");
+            if (magicForm) magicForm.style.display = isMagic ? "block" : "none";
+            if (passForm) passForm.style.display = isMagic ? "none" : "block";
+            if (tabMagic) tabMagic.className = "btn " + (isMagic ? "btn-primary" : "btn-secondary");
+            if (tabPass) tabPass.className = "btn " + (isMagic ? "btn-secondary" : "btn-primary");
+        };
+
+        async function getStaffAuthStatus(client, user) {
+            if (!user) return { authorized: false, role: "" };
             try {
                 const { data: prof, error } = await client
                     .from("user_profiles")
                     .select("role, active")
                     .eq("id", user.id)
                     .maybeSingle();
-                if (error || !prof || prof.active !== true) return false;
-                const r = String(prof.role || "").toLowerCase().trim();
-                return ["admin", "super_admin", "staff", "editorial", "sales_rep", "viewer"].includes(r);
-            } catch (_) {
-                return false;
-            }
+                if (!error && prof && prof.active === true) {
+                    const r = String(prof.role || "").toLowerCase().trim();
+                    const allowed = ["admin", "super_admin", "second_admin", "content_admin", "viewer", "staff", "editorial", "sales_rep"].includes(r);
+                    return { authorized: allowed, role: r };
+                }
+            } catch (_) {}
+            return { authorized: false, role: "" };
         }
 
         async function checkExistingAuth() {
@@ -288,13 +316,55 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             if (!client) return;
             const { data } = await client.auth.getSession();
             if (data && data.session && data.session.user) {
-                const authorized = await verifyStaffAuthorization(client, data.session.user);
-                if (authorized) {
+                const st = await getStaffAuthStatus(client, data.session.user);
+                if (st.authorized) {
                     window.location.href = getSafeRedirectTarget();
                 }
             }
         }
         checkExistingAuth();
+
+        (function bindAuthListener() {
+            const client = window.GeorginaStore && window.GeorginaStore.getClient();
+            if (!client) return;
+            client.auth.onAuthStateChange(async (event, session) => {
+                if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && session.user) {
+                    const st = await getStaffAuthStatus(client, session.user);
+                    if (st.authorized) {
+                        window.location.href = getSafeRedirectTarget();
+                    }
+                }
+            });
+        })();
+
+        document.getElementById("staff-magic-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("magic-email").value.trim().toLowerCase();
+            const btn = document.getElementById("btn-magic-submit");
+            btn.disabled = true;
+            btn.textContent = "Sending Magic Link...";
+
+            const client = window.GeorginaStore.getClient();
+            if (!client) {
+                showAlert("Supabase authentication service is unavailable.", "warning");
+                btn.disabled = false;
+                btn.textContent = "Send Magic Link →";
+                return;
+            }
+
+            const redirectUrl = window.location.origin + "/staff/login.html?redirect=" + encodeURIComponent(getSafeRedirectTarget());
+            const { error } = await client.auth.signInWithOtp({
+                email,
+                options: { shouldCreateUser: false, emailRedirectTo: redirectUrl }
+            });
+            btn.disabled = false;
+            btn.textContent = "Send Magic Link →";
+            if (error) {
+                showAlert(error.message || "Could not send Magic Link. Confirm your staff account is active.", "warning");
+                return;
+            }
+            showAlert("Magic Link sent to " + email + ". Open your email and click the link to sign in.", "success");
+        });
 
         document.getElementById("staff-login-form").addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -303,13 +373,13 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const btn = document.getElementById("btn-login-submit");
 
             btn.disabled = true;
-            btn.textContent = "Verifying Staff Credentials...";
+            btn.textContent = "Verifying Super Admin Credentials...";
 
             const client = window.GeorginaStore.getClient();
             if (!client) {
                 showAlert("Supabase authentication service is unavailable.", "warning");
                 btn.disabled = false;
-                btn.textContent = "Sign In to Staff Operations →";
+                btn.textContent = "Sign In as Super Admin →";
                 return;
             }
 
@@ -317,22 +387,31 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             if (error) {
                 showAlert(error.message, "warning");
                 btn.disabled = false;
-                btn.textContent = "Sign In to Staff Operations →";
+                btn.textContent = "Sign In as Super Admin →";
                 return;
             }
 
-            const authorized = await verifyStaffAuthorization(client, data.user);
-            if (!authorized) {
+            const st = await getStaffAuthStatus(client, data.user);
+            if (!st.authorized) {
                 await client.auth.signOut();
-                showAlert("Access Denied: /staff/login.html is restricted to authorized Welcome East Gwillimbury staff. Event submitters please sign in using a Magic Link at /news/login.html.", "warning");
+                showAlert("Access Denied: /staff/login.html is restricted to authorized Welcome East Gwillimbury staff.", "warning");
                 btn.disabled = false;
-                btn.textContent = "Sign In to Staff Operations →";
+                btn.textContent = "Sign In as Super Admin →";
+                return;
+            }
+            if (st.role !== "super_admin") {
+                await client.auth.signOut();
+                setStaffAuthMode("magic");
+                document.getElementById("magic-email").value = email;
+                showAlert("Password sign-in is reserved exclusively for Super Admins. Please use the Email Magic Link tab.", "warning");
+                btn.disabled = false;
+                btn.textContent = "Sign In as Super Admin →";
                 return;
             }
 
             try {
                 localStorage.setItem("wg_wallet_email", email);
-                localStorage.setItem("wg_user_role", "admin");
+                localStorage.setItem("wg_user_role", "super_admin");
             } catch (_) {}
 
             window.location.href = getSafeRedirectTarget();
