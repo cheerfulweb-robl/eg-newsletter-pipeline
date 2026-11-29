@@ -10,6 +10,10 @@ import { isUuid, slugOrAliasFilter } from '../utils/links';
 // Directory details (address, Google Map, phone, click-tracked website) and the
 // business's upcoming events, dining specials and sales.
 
+function normalizeBusinessDisplayName(name) {
+  return String(name || '').replace(/\bQv\b/g, 'QV');
+}
+
 export default function BusinessPage() {
   const { slug } = useParams();
   const location = useLocation();
@@ -73,6 +77,7 @@ export default function BusinessPage() {
       }
       if (!row) { setState('missing'); return; }
       if (row.slug && row.slug !== slug) { navigate(`/businesses/${row.slug}`, { replace: true }); return; }
+      row = { ...row, name: normalizeBusinessDisplayName(row.name) };
       setListing(row);
       setState('ok');
       document.title = `${row.name} | Welcome East Gwillimbury`;

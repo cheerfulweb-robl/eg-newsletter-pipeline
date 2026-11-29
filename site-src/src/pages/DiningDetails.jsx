@@ -49,18 +49,18 @@ export default function DiningDetails() {
       try {
         let row = null;
         if (dirId) {
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').eq('id', dirId).limit(1);
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').eq('id', dirId).limit(1);
           if (data && data[0]) row = data[0];
         }
         if (!row && bName.length >= 2) {
           const pattern = bName.replace(/[\\%_]/g, '\\$&');
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').ilike('name', pattern).limit(1);
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').ilike('name', pattern).limit(1);
           if (data && data[0]) row = data[0];
           if (!row) {
             const stripped = bName.replace(/^the\s+/i, '').trim();
             if (stripped.length >= 3) {
               const sPat = stripped.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
+              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
               if (fb && fb[0]) row = fb[0];
             }
           }
@@ -334,6 +334,21 @@ export default function DiningDetails() {
   }
 
   const cleanOfferTitle = stripServiceTags(restaurant.title) || restaurant.title;
+  const effectivePhone = restaurant.phone || (businessDir?.phone ? formatPhoneNumber(businessDir.phone) : '');
+  const effectiveCommunity = (restaurant.community && !/^east gwillimbury$/i.test(restaurant.community))
+    ? restaurant.community
+    : (businessDir?.community || restaurant.community || 'East Gwillimbury');
+  const effectiveLocation = (restaurant.location && !/^east gwillimbury(,\s*on)?$/i.test(restaurant.location))
+    ? restaurant.location
+    : (businessDir?.location || restaurant.location || 'East Gwillimbury, ON');
+  const effectiveImage = restaurant.image_url || (businessDir?.image_url ? String(businessDir.image_url).replace(/^pending:/, '').trim() : null);
+  const hasOwnLink = hasMerchantLink(restaurant.link);
+  const hasDirLink = Boolean(businessDir && hasMerchantLink(businessDir.link));
+  const effectiveOutHref = hasOwnLink
+    ? (trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link)
+    : hasDirLink
+    ? (trackedLink('directory', businessDir.id, 'dining-details') || businessDir.link)
+    : null;
   const toBusinessState = {
     from: {
       path: `${location.pathname}${location.search}`,
@@ -418,7 +433,7 @@ export default function DiningDetails() {
               </span>
               <span className="py-1 px-3 inline-flex items-center justify-center text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg">
                 <MapPin className="w-3.5 h-3.5 mr-1 text-slate-400 inline" />
-                {restaurant.community}
+                {effectiveCommunity}
               </span>
               {restaurant.service_types.map(st => (
                 <span
@@ -455,13 +470,13 @@ export default function DiningDetails() {
 
             {/* 1-Tap Quick-Action Row */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              {restaurant.phone && (
+              {effectivePhone && (
                 <a
-                  href={`tel:${restaurant.phone.replace(/[^0-9]/g, '')}`}
+                  href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`}
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5" />
-                  <span>Call {restaurant.phone}</span>
+                  <span>Call {effectivePhone}</span>
                 </a>
               )}
               <a
@@ -473,31 +488,22 @@ export default function DiningDetails() {
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Directions &amp; Reviews</span>
               </a>
-              {(() => {
-                const hasOwnLink = hasMerchantLink(restaurant.link);
-                const hasDirLink = Boolean(businessDir && hasMerchantLink(businessDir.link));
-                const outHref = hasOwnLink
-                  ? (trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link)
-                  : hasDirLink
-                  ? (trackedLink('directory', businessDir.id, 'dining-details') || businessDir.link)
-                  : null;
-                return outHref ? (
-                  <a
-                    href={outHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>Menu &bull; Website</span>
-                  </a>
-                ) : (
-                  <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>No website listed</span>
-                  </span>
-                );
-              })()}
+              {effectiveOutHref ? (
+                <a
+                  href={effectiveOutHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Menu &bull; Website</span>
+                </a>
+              ) : (
+                <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>No website listed</span>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={handleNativeShare}
@@ -512,11 +518,11 @@ export default function DiningDetails() {
           {/* Desktop 12-col split: main logistics + description on left, photo on right.
               On mobile, hide the generic WG placeholder so key info is immediately above the fold. */}
           <div className="lg:grid lg:grid-cols-12">
-            <aside className={`lg:col-span-5 lg:order-2 p-5 sm:p-8 lg:pl-0 border-b lg:border-b-0 border-slate-100 ${restaurant.image_url ? '' : 'hidden lg:block'}`}>
+            <aside className={`lg:col-span-5 lg:order-2 p-5 sm:p-8 lg:pl-0 border-b lg:border-b-0 border-slate-100 ${effectiveImage ? '' : 'hidden lg:block'}`}>
               <img
-                src={restaurant.image_url || '/placeholder-eg-500x500.png'}
-                alt={restaurant.image_url ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
-                className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${restaurant.image_url ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto' : 'h-auto'}`}
+                src={effectiveImage || '/placeholder-eg-500x500.png'}
+                alt={effectiveImage ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
+                className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${effectiveImage ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto' : 'h-auto'}`}
                 loading="lazy"
                 onError={(e) => {
                   if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
@@ -568,7 +574,7 @@ export default function DiningDetails() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Address</div>
-                  <div className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">{restaurant.location}</div>
+                  <div className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">{effectiveLocation}</div>
                   <a
                     href={gmapsUrl}
                     target="_blank"
@@ -588,15 +594,15 @@ export default function DiningDetails() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Phone Number</div>
-                  {restaurant.phone ? (
+                  {effectivePhone ? (
                     <>
                       <div className="text-base font-bold text-emerald-900 mt-0.5">
-                        <a href={`tel:${restaurant.phone.replace(/[^0-9]/g, '')}`} className="hover:underline">
-                          {restaurant.phone}
+                        <a href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`} className="hover:underline">
+                          {effectivePhone}
                         </a>
                       </div>
                       <a
-                        href={`tel:${restaurant.phone.replace(/[^0-9]/g, '')}`}
+                        href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:underline mt-1.5"
                       >
                         <span>Click to Call Restaurant</span>
@@ -668,7 +674,7 @@ export default function DiningDetails() {
               )}
 
               {/* Menu / Website Link */}
-              {restaurant.link && restaurant.link !== 'https://welcomeeg.ca/dining' && (
+              {effectiveOutHref && (
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-blue-50/60 border border-blue-200">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-[#00008b] text-white flex items-center justify-center shrink-0">
@@ -680,7 +686,7 @@ export default function DiningDetails() {
                     </div>
                   </div>
                   <a
-                    href={trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link}
+                    href={effectiveOutHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-sm font-bold inline-flex items-center gap-2 shadow-xs transition-colors"

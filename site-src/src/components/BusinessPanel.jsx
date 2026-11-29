@@ -86,7 +86,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             .eq('status', 'approved').ilike('name', pattern).limit(1),
           (() => {
             let q = supabase.from('vendor_events')
-              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, directory_listing_id')
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
               .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
@@ -108,7 +108,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         if (!alive) return;
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
         const evRows = more.error
-          ? (await supabase.from('vendor_events').select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text').eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).or(`expires_after.is.null,expires_after.gte.${today}`).limit(24)).data || []
+          ? (await supabase.from('vendor_events').select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary').eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).or(`expires_after.is.null,expires_after.gte.${today}`).limit(24)).data || []
           : (more.data || []);
         const partnerRows = (partnerRes?.data || []).map((p) => ({
           id: `partner-${p.id}`,
@@ -182,7 +182,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-gray-600 mb-2">
               <Icon className="w-3.5 h-3.5 text-amber-700" /> {label}
             </p>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className={page === 'business' ? 'grid gap-3' : 'grid gap-2 sm:grid-cols-2'}>
               {visibleItems.map((it) => (
                 <li key={it.id}>
                   <Link
@@ -195,12 +195,26 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                         sectionLabel: key === 'dining' ? 'Dining' : key === 'sale' ? 'Sales' : 'Events',
                       },
                     } : undefined}
-                    className="block p-3 rounded-xl border border-gray-200 bg-white hover:border-amber-400 transition shadow-sm"
+                    className="block p-3.5 rounded-xl border border-gray-200 bg-white hover:border-[#00008b] transition shadow-sm group"
                   >
-                    <span className="block text-sm font-bold text-gray-900 break-words">{it.title}</span>
-                    <span className="block text-xs text-gray-600 mt-0.5">
-                      {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
-                    </span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-base font-extrabold text-gray-900 group-hover:text-[#00008b] break-words">
+                          {key === 'dining' ? `★ ${it.title}` : it.title}
+                        </span>
+                        <span className="block text-xs font-semibold text-amber-900 mt-0.5">
+                          {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
+                        </span>
+                        {page === 'business' && it.summary && (
+                          <p className="text-sm text-gray-700 mt-1.5 leading-relaxed whitespace-pre-line">
+                            {it.summary}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
+                        View Details &rarr;
+                      </span>
+                    </div>
                   </Link>
                 </li>
               ))}
@@ -221,25 +235,27 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
   ) : null;
 
   return (
-    <section className="mt-8 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6">
+    <section className={`${page === 'business' ? 'mt-4' : 'mt-8'} bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6`}>
       <div className={page === 'business' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start gap-6' : 'space-y-6'}>
         <div className="min-w-0 space-y-4">
-          <div className="flex items-start gap-3 sm:gap-4">
-            {page !== 'business' && (featureImg || (
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00008b] flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5" />
+          {page !== 'business' && (
+            <div className="flex items-start gap-3 sm:gap-4">
+              {featureImg || (
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00008b] flex items-center justify-center shrink-0">
+                  <Building2 className="w-5 h-5" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">About the business</p>
+                <h2 className="text-xl font-black text-gray-900 break-words">
+                  {listing?.slug
+                    ? <Link to={businessPath(listing)} state={fromState} className="hover:text-[#00008b] hover:underline">{String(listing.name || '').replace(/\bQv\b/g, 'QV')}</Link>
+                    : String(listing?.name || businessName).replace(/\bQv\b/g, 'QV')}
+                </h2>
+                {listing?.category && <p className="text-sm text-gray-600">{listing.category}</p>}
               </div>
-            ))}
-            <div className="min-w-0">
-              <p className="text-[11px] font-black uppercase tracking-wider text-gray-500">About the business</p>
-              <h2 className="text-xl font-black text-gray-900 break-words">
-                {listing?.slug && page !== 'business'
-                  ? <Link to={businessPath(listing)} state={fromState} className="hover:text-[#00008b] hover:underline">{listing.name}</Link>
-                  : (listing?.name || businessName)}
-              </h2>
-              {listing?.category && <p className="text-sm text-gray-600">{listing.category}</p>}
             </div>
-          </div>
+          )}
 
       {page === 'business' && relatedSection}
 
