@@ -62,26 +62,63 @@ def _smtp_settings():
     return host, port, user, password, sender
 
 
-def send_single_email(to: str, subject: str, html_body: str, text_body: str = "") -> bool:
-    """One email to the owner/admin: SMTP when configured, otherwise the Edge Function."""
-    host, port, user, password, sender = _smtp_settings()
+def _send_via_brevo(to: str, subject: str, html_body: str, text_body: str = "", sender_email: str = "") -> bool:
+    """Send one email directly via Brevo transactional API when BREVO_API_KEY is set."""
+    api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
+    if not api_key:
+        return False
+    site_name = (os.environ.get("SITE_NAME") or "Welcome East Gwillimbury").strip()
+    from_email = (sender_email or os.environ.get("SENDER_EMAIL") or "contact@welcomeeg.ca").strip()
+    payload = {
+        "sender": {"name": site_name, "email": from_email},
+        "to": [{"email": to}],
+        "subject": subject,
+        "htmlContent": html_body,
+    }
+    if text_body:
+        payload["textContent"] = text_body
     try:
-        if not host or not user or not password:
-            return _send_via_edge(_get_supabase_config(), to, subject, html_body)
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = f"Welcome East Gwillimbury <{sender}>"
-        msg["To"] = to
-        if text_body:
-            msg.attach(MIMEText(text_body, "plain", "utf-8"))
-        msg.attach(MIMEText(html_body, "html", "utf-8"))
-        with smtplib.SMTP(host, port) as server:
-            server.starttls()
-            server.login(user, password)
-            server.sendmail(sender, to, msg.as_string())
-        return True
+        resp = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"accept": "application/json", "api-key": api_key, "content-type": "application/json"},
+            json=payload,
+            timeout=20,
+        )
+        if 200 <= resp.status_code < 300:
+            return True
+        print(f"Warning: Brevo API returned HTTP {resp.status_code}: {resp.text[:200]}")
+        return False
     except Exception as exc:
-        print(f"Warning: could not send '{subject}': {exc}")
+        print(f"Warning: Brevo API request failed for '{subject}': {exc}")
+        return False
+
+
+def send_single_email(to: str, subject: str, html_body: str, text_body: str = "") -> bool:
+    """One email to the owner/admin: Brevo API -> SMTP -> Supabase Edge Function fallback."""
+    host, port, user, password, sender = _smtp_settings()
+    if _send_via_brevo(to, subject, html_body, text_body=text_body, sender_email=sender):
+        return True
+    if host and user and password:
+        try:
+            site_name = (os.environ.get("SITE_NAME") or "Welcome East Gwillimbury").strip()
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = f"{site_name} <{sender}>"
+            msg["To"] = to
+            if text_body:
+                msg.attach(MIMEText(text_body, "plain", "utf-8"))
+            msg.attach(MIMEText(html_body, "html", "utf-8"))
+            with smtplib.SMTP(host, port, timeout=20) as server:
+                server.starttls()
+                server.login(user, password)
+                server.sendmail(sender, to, msg.as_string())
+            return True
+        except Exception as exc:
+            print(f"Warning: SMTP failed for '{subject}': {exc}")
+    try:
+        return _send_via_edge(_get_supabase_config(), to, subject, html_body)
+    except Exception as exc:
+        print(f"Warning: Edge Function fallback failed for '{subject}': {exc}")
         return False
 
 

@@ -635,17 +635,23 @@
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
-            let { data, error } = await sbClient
-                .from("directory_listings")
-                .select("id, slug, old_slugs, name, category, community, location, phone, contact_email, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, weekly_report_enabled, monthly_report_enabled, created_at, updated_at")
-                .order("name", { ascending: true })
-                .limit(2000);
-            if (error && /gallery_urls/.test(error.message || "")) {
+            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "gallery_urls", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
+            const optionalCols = ["contact_email", "gallery_urls", "weekly_report_enabled", "monthly_report_enabled"];
+            let data = null, error = null;
+            for (let attempt = 0; attempt <= optionalCols.length; attempt++) {
                 ({ data, error } = await sbClient
                     .from("directory_listings")
-                    .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, status, listing_type, source, notes, menu_items, created_at, updated_at")
+                    .select(cols.join(", "))
                     .order("name", { ascending: true })
                     .limit(2000));
+                if (!error) break;
+                const msg = error.message || "";
+                const missing = optionalCols.find(c => cols.includes(c) && msg.includes(c));
+                if (missing) {
+                    cols = cols.filter(c => c !== missing);
+                    continue;
+                }
+                break;
             }
             if (error) {
                 showAlert("Failed to load directory listings: " + escapeHtml(error.message), "danger");
@@ -1522,22 +1528,19 @@
             btn.textContent = "Saving...";
             try {
                 let savedId = id;
-                if (id) {
-                    let res = await sbClient.from("directory_listings").update(payload).eq("id", id);
-                    if (res.error && /secondary_categories/.test(res.error.message || "")) {
-                        delete payload.secondary_categories;
-                        res = await sbClient.from("directory_listings").update(payload).eq("id", id);
+                const writePayload = Object.assign({}, payload);
+                const saveRow = async (p) => id
+                    ? await sbClient.from("directory_listings").update(p).eq("id", id)
+                    : await sbClient.from("directory_listings").insert([p]).select("id").single();
+                let res = await saveRow(writePayload);
+                for (const col of ["secondary_categories", "contact_email", "gallery_urls"]) {
+                    if (res.error && (res.error.message || "").includes(col)) {
+                        delete writePayload[col];
+                        res = await saveRow(writePayload);
                     }
-                    if (res.error) throw res.error;
-                } else {
-                    let res = await sbClient.from("directory_listings").insert([payload]).select("id").single();
-                    if (res.error && /secondary_categories/.test(res.error.message || "")) {
-                        delete payload.secondary_categories;
-                        res = await sbClient.from("directory_listings").insert([payload]).select("id").single();
-                    }
-                    if (res.error) throw res.error;
-                    savedId = res.data && res.data.id;
                 }
+                if (res.error) throw res.error;
+                if (!id) savedId = res.data && res.data.id;
 
                 if (savedId && currentUserIsAdmin && adminNotesTableReady) {
                     if (adminNotes) {
