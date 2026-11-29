@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
-import HeroGallery from '../components/HeroGallery';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 import { trackedLink, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import {
@@ -677,9 +676,6 @@ export default function DiningDetails() {
         </div>
 
         {/* The business's page and its other current offers */}
-        <div className="mt-6 rounded-2xl overflow-hidden border border-slate-200">
-          <HeroGallery />
-        </div>
         {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} />}
 
       </div>

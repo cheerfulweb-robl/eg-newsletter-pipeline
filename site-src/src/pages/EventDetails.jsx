@@ -10,7 +10,6 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import BusinessPanel from '../components/BusinessPanel';
-import HeroGallery from '../components/HeroGallery';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 
 
@@ -1525,11 +1524,6 @@ export default function EventDetails() {
           </div>
         </div>
 
-      </div>
-
-      {/* Sponsored strip (below main event details so title & logistics stay above the fold) */}
-      <div className="mt-6 rounded-2xl overflow-hidden border border-gray-200">
-        <HeroGallery />
       </div>
 
       {/* About the business + more from this business (v59) */}
