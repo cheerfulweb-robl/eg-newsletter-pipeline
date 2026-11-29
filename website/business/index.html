@@ -179,6 +179,18 @@
                 </div>
             </div>
 
+            <!-- Weekly (Tue-Mon) & Monthly Email Report Subscription Toggles -->
+            <div id="email-pref-bar" class="no-print" style="margin-bottom: 14px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <strong style="font-size: 13px; color: #0f172a;">&#128236; Automated Email Performance Reports</strong>
+                    <span class="muted" style="font-size: 12px; display: block;">Turn weekly (Tuesday&ndash;Monday) or monthly impression, view &amp; click summaries on or off.</span>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btn-toggle-weekly" class="btn btn-secondary btn-sm">Weekly Email (Tue&ndash;Mon): ON</button>
+                    <button type="button" id="btn-toggle-monthly" class="btn btn-secondary btn-sm">Monthly Email: ON</button>
+                </div>
+            </div>
+
             <!-- Admin-only Business Selector (hidden & ignored server-side for merchants) -->
             <div id="admin-biz-bar" class="no-print" style="display: none; margin-bottom: 14px; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;">
                 <label style="font-size: 13px; font-weight: 800; color: #1e3a8a; display: flex; flex-direction: column; gap: 6px; max-width: 440px;">
@@ -224,6 +236,9 @@
         <div id="panel-numbers" role="tabpanel" aria-labelledby="mode-numbers">
             <div class="biz-tiles" style="margin-bottom: 18px;">
                 <div class="biz-tile"><div class="n" id="t-total">0</div><div class="l">Total Clicks</div></div>
+                <div class="biz-tile"><div class="n" id="t-views">0</div><div class="l">Page Views</div></div>
+                <div class="biz-tile"><div class="n" id="t-gallery-imp">0</div><div class="l">Gallery Impressions</div></div>
+                <div class="biz-tile"><div class="n" id="t-gallery-clicks">0</div><div class="l">Gallery Clicks</div></div>
                 <div class="biz-tile"><div class="n" id="t-search">0</div><div class="l">Searches &amp; Search Results</div></div>
                 <div class="biz-tile"><div class="n" id="t-sponsored-imp">0</div><div class="l">Quick Search Impressions</div></div>
                 <div class="biz-tile"><div class="n" id="t-sponsored-ctr">0.0%</div><div class="l">Quick Search CTR</div></div>
@@ -288,6 +303,25 @@
                 </div>
             </div>
 
+            <!-- Photo Gallery Ads -->
+            <div class="biz-card">
+                <h2 style="font-size: 19px; margin: 0 0 10px 0;">&#128247; Photo Gallery Ads</h2>
+                <div class="biz-scroll">
+                    <table class="biz-table">
+                        <thead>
+                            <tr>
+                                <th>Photo Caption</th>
+                                <th>Sponsored</th>
+                                <th>Impressions</th>
+                                <th>Clicks</th>
+                                <th>CTR</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gallery-spots-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- By Day / By Month Numeric Table -->
             <div class="biz-card">
                 <h2 id="time-table-title" style="font-size: 19px; margin: 0 0 10px 0;">By Day</h2>
@@ -296,8 +330,11 @@
                         <thead>
                             <tr>
                                 <th id="time-col-label">Day</th>
+                                <th>Views</th>
+                                <th>Gallery Imp.</th>
+                                <th>Gallery Clicks</th>
                                 <th>Searches &amp; Results</th>
-                                <th>Impressions</th>
+                                <th>QS Impressions</th>
                                 <th>Business Page</th>
                                 <th>Listings</th>
                                 <th>Newsletter</th>
@@ -663,6 +700,7 @@
         document.getElementById("biz-name").textContent = data.business.name;
         document.getElementById("r-from").value = data.from;
         document.getElementById("r-to").value = data.to;
+        syncEmailPrefButtons(data.business.weekly_report_enabled !== false, data.business.monthly_report_enabled !== false);
         await loadArchiveDropdown(isAdmin ? (selectedBusinessId || null) : data.business.id);
         renderActiveView();
         show("report");
@@ -679,10 +717,50 @@
         if (viewMode === "chart") renderCharts();
     }
 
+    let weeklyPrefState = true;
+    let monthlyPrefState = true;
+    function syncEmailPrefButtons(w, m) {
+        weeklyPrefState = Boolean(w);
+        monthlyPrefState = Boolean(m);
+        const bw = document.getElementById("btn-toggle-weekly");
+        const bm = document.getElementById("btn-toggle-monthly");
+        if (bw) {
+            bw.textContent = `Weekly Email (Tue\u2013Mon): ${weeklyPrefState ? "ON" : "OFF"}`;
+            bw.style.background = weeklyPrefState ? "#ecfdf5" : "#f1f5f9";
+            bw.style.color = weeklyPrefState ? "#065f46" : "#475569";
+            bw.style.borderColor = weeklyPrefState ? "#a7f3d0" : "#cbd5e1";
+        }
+        if (bm) {
+            bm.textContent = `Monthly Email: ${monthlyPrefState ? "ON" : "OFF"}`;
+            bm.style.background = monthlyPrefState ? "#ecfdf5" : "#f1f5f9";
+            bm.style.color = monthlyPrefState ? "#065f46" : "#475569";
+            bm.style.borderColor = monthlyPrefState ? "#a7f3d0" : "#cbd5e1";
+        }
+    }
+    async function toggleEmailPref(cadence) {
+        const next = cadence === "monthly" ? !monthlyPrefState : !weeklyPrefState;
+        const bizId = (currentData && currentData.business && currentData.business.id) || selectedBusinessId || null;
+        const { data, error } = await client.rpc("wg_set_weekly_report_pref", {
+            subscribed_input: next,
+            business_id_input: bizId,
+            cadence_input: cadence
+        });
+        if (error || !data || !data.ok) {
+            showAlert("Could not update email report preference.", "warning");
+            return;
+        }
+        syncEmailPrefButtons(cadence === "weekly" ? next : weeklyPrefState, cadence === "monthly" ? next : monthlyPrefState);
+    }
+    document.getElementById("btn-toggle-weekly").onclick = () => toggleEmailPref("weekly");
+    document.getElementById("btn-toggle-monthly").onclick = () => toggleEmailPref("monthly");
+
     function renderNumbers() {
         const d = currentData;
         const t = d.totals || {};
         document.getElementById("t-total").textContent = Number(t.total_clicks ?? ((t.search_clicks || 0) + (t.business_page || 0) + (t.listings || 0) + (t.newsletter || 0))).toLocaleString("en-CA");
+        document.getElementById("t-views").textContent = Number(t.views || 0).toLocaleString("en-CA");
+        document.getElementById("t-gallery-imp").textContent = Number(t.gallery_impressions || 0).toLocaleString("en-CA");
+        document.getElementById("t-gallery-clicks").textContent = Number(t.gallery_clicks || 0).toLocaleString("en-CA");
         document.getElementById("t-search").textContent = Number(t.search_clicks ?? t.sponsored_clicks ?? 0).toLocaleString("en-CA");
         document.getElementById("t-sponsored-imp").textContent = Number(t.sponsored_impressions || 0).toLocaleString("en-CA");
         document.getElementById("t-sponsored-ctr").textContent = Number(t.sponsored_ctr || 0).toFixed(1) + "%";
@@ -723,18 +801,33 @@
             <td style="white-space:nowrap;">${escapeHtml(fmtWhen(i.last_click))}</td>
         </tr>`).join("") || `<tr><td colspan="5" class="muted">No business page or listing clicks in this period.</td></tr>`;
 
+        const galSpotsEl = document.getElementById("gallery-spots-body");
+        if (galSpotsEl) {
+            const gRows = (d.gallery_spots || []).filter(g => matchesSearch([g.caption, g.target_url]));
+            galSpotsEl.innerHTML = gRows.map(g => `<tr>
+                <td><strong>${escapeHtml(g.caption || "Gallery Photo")}</strong>${g.target_url ? `<br><span style="font-size:12px; color:#64748b; word-break:break-all;">${escapeHtml(g.target_url)}</span>` : ""}</td>
+                <td>${g.is_sponsored ? "Yes" : "No"}</td>
+                <td>${Number(g.impressions || 0).toLocaleString("en-CA")}</td>
+                <td><strong>${Number(g.clicks || 0).toLocaleString("en-CA")}</strong></td>
+                <td><strong style="color:#00008b;">${Number(g.ctr || 0).toFixed(1)}%</strong></td>
+            </tr>`).join("") || `<tr><td colspan="5" class="muted">No linked photo gallery items in this period.</td></tr>`;
+        }
+
         const isMonth = cadence === "month";
         document.getElementById("time-table-title").textContent = isMonth ? "By Month" : "By Day";
         document.getElementById("time-col-label").textContent = isMonth ? "Month" : "Day";
         const rows = isMonth ? (d.monthly || []).slice().reverse() : (d.daily || []).slice().reverse();
         document.getElementById("time-body").innerHTML = rows.map(r => `<tr>
             <td style="white-space: nowrap;">${escapeHtml(isMonth ? fmtMonth(r.month) : fmtDay(r.day))}</td>
+            <td>${Number(r.views || 0).toLocaleString("en-CA")}</td>
+            <td>${Number(r.gallery_impressions || 0).toLocaleString("en-CA")}</td>
+            <td>${Number(r.gallery_clicks || 0).toLocaleString("en-CA")}</td>
             <td><strong>${Number(r.search_clicks ?? r.sponsored_clicks ?? 0).toLocaleString("en-CA")}</strong></td>
             <td>${Number(r.sponsored_impressions || 0).toLocaleString("en-CA")}</td>
             <td>${Number(r.business_page || 0).toLocaleString("en-CA")}</td>
             <td>${Number(r.listings || 0).toLocaleString("en-CA")}</td>
             <td>${Number(r.newsletter || 0).toLocaleString("en-CA")}</td>
-        </tr>`).join("") || `<tr><td colspan="6" class="muted">No activity recorded in this period.</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="9" class="muted">No activity recorded in this period.</td></tr>`;
 
         document.querySelectorAll("table[data-table]").forEach(tbl => {
             const st = sortState[tbl.dataset.table];

@@ -472,17 +472,19 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const dining = ["dining", "restaurant", "food_and_drink", "dining_deals"].includes(cat);
             return `${dining ? "/dining/" : "/events/"}${encodeURIComponent(l.slug || l.id)}`;
         }
+        let bizOptions = [];
         async function loadTargets() {
             const [ev, biz] = await Promise.all([
                 client.from("vendor_events").select("id, title, business_name, category, slug").eq("status", "approved").order("created_at", { ascending: false }).limit(400),
-                client.from("directory_listings").select("name, slug").order("name", { ascending: true }).limit(1500)
+                client.from("directory_listings").select("id, name, slug").order("name", { ascending: true }).limit(1500)
             ]);
             targets = [];
+            bizOptions = (biz.data || []).filter(b => b.id && b.name);
             (ev.data || []).forEach(l => {
                 const t = String(l.title || "").replace(/^\[Sale\]\s*/i, "");
                 targets.push({ label: `${t}${l.business_name && l.business_name !== t ? " (" + l.business_name + ")" : ""}`, url: listingUrl(l) });
             });
-            (biz.data || []).forEach(b => { if (b.slug && b.name) targets.push({ label: `${b.name} (business page)`, url: `/businesses/${encodeURIComponent(b.slug)}` }); });
+            bizOptions.forEach(b => { if (b.slug && b.name) targets.push({ label: `${b.name} (business page)`, url: `/businesses/${encodeURIComponent(b.slug)}` }); });
             document.getElementById("gal-targets").innerHTML = targets.map(t => `<option value="${escapeHtml(t.label)}"></option>`).join("");
         }
         function urlForLabel(text) {
@@ -530,6 +532,12 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                         <label>Sponsor Name (if ad)
                             <input type="text" class="form-control" data-f="sponsor_name" maxlength="120" placeholder="Business or sponsor name" value="${escapeHtml(r.sponsor_name || "")}">
                         </label>
+                        <label>Business Account (for /business/ &amp; email reports)
+                            <select class="form-control" data-f="business_id">
+                                <option value="">— None —</option>
+                                ${bizOptions.map(b => `<option value="${escapeHtml(b.id)}"${r.business_id === b.id ? " selected" : ""}>${escapeHtml(b.name)}</option>`).join("")}
+                            </select>
+                        </label>
                         <label>Links to (event, sale, dining or business; or paste a web address)
                             <input type="text" class="form-control" data-f="link" list="gal-targets" maxlength="500" placeholder="No link" value="${escapeHtml(linkText)}">
                         </label>
@@ -547,7 +555,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                         <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="highlight"${r.highlight ? " checked" : ""}> Highlight (gold edge, "Local spotlight")</label>
                         <label style="display: flex; gap: 8px; align-items: center;"><input type="checkbox" data-f="active"${r.active ? " checked" : ""}> Show sitewide on public pages</label>
                         <div class="gal-actions">
-                            <span class="gal-order">#${i + 1} &middot; ${st} &middot; ${adBadge}${r.is_sponsored ? ` &middot; Clicks: <strong>${Number(r.clicks || 0)}</strong>` : ""}</span>
+                            <span class="gal-order">#${i + 1} &middot; ${st} &middot; ${adBadge} &middot; Imp: <strong>${Number(r.impressions || 0).toLocaleString()}</strong> &middot; Clicks: <strong>${Number(r.clicks || 0).toLocaleString()}</strong>${Number(r.impressions || 0) > 0 ? ` (${((Number(r.clicks || 0) / Number(r.impressions || 1)) * 100).toFixed(1)}% CTR)` : ""}</span>
                             <button type="button" class="btn btn-secondary btn-sm" data-move="-1"${i === 0 ? " disabled" : ""} aria-label="Move earlier">&#8592; Earlier</button>
                             <button type="button" class="btn btn-secondary btn-sm" data-move="1"${i === visibleRows.length - 1 ? " disabled" : ""} aria-label="Move later">Later &#8594;</button>
                             <button type="button" class="btn btn-primary btn-sm" data-save>Save</button>
@@ -591,6 +599,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const payload = {
                 hover_text: get("hover_text").value.trim() || DEFAULT_TEXT,
                 sponsor_name: get("sponsor_name").value.trim() || null,
+                business_id: get("business_id")?.value || null,
                 link_url,
                 link_label: link_url ? (get("link_label").value.trim() || null) : null,
                 starts_at: torontoLocalToIso(get("starts_at").value),

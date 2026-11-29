@@ -45,6 +45,7 @@ export default function BusinessPage() {
       setListing(row);
       setState('ok');
       document.title = `${row.name} | Welcome East Gwillimbury`;
+      Promise.resolve(supabase.rpc('increment_listing_impression', { target_table: 'directory_listings', target_id: row.id })).catch(() => {});
     })();
     return () => { alive = false; };
   }, [slug, navigate]);

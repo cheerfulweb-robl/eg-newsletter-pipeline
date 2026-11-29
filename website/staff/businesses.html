@@ -630,7 +630,7 @@
             if (!sbClient) return;
             let { data, error } = await sbClient
                 .from("directory_listings")
-                .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, created_at, updated_at")
+                .select("id, slug, old_slugs, name, category, community, location, phone, link, image_url, gallery_urls, status, listing_type, source, notes, menu_items, weekly_report_enabled, monthly_report_enabled, created_at, updated_at")
                 .order("name", { ascending: true })
                 .limit(2000);
             if (error && /gallery_urls/.test(error.message || "")) {
@@ -694,6 +694,25 @@
             renderBusinesses();
             const wrap = document.getElementById("biz-table-wrap");
             if (wrap) wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+
+        window.toggleBizReportPref = async function (bizId, cadence, nextEnabled) {
+            if (!sbClient) return;
+            const { error } = await sbClient.rpc("wg_set_weekly_report_pref", {
+                subscribed_input: !!nextEnabled,
+                business_id_input: bizId,
+                cadence_input: cadence
+            });
+            if (error) {
+                alert("Could not update " + cadence + " report setting: " + error.message);
+                return;
+            }
+            const item = allBusinesses.find(x => String(x.id) === String(bizId));
+            if (item) {
+                if (cadence === "weekly") item.weekly_report_enabled = !!nextEnabled;
+                if (cadence === "monthly") item.monthly_report_enabled = !!nextEnabled;
+            }
+            renderBusinesses();
         };
 
         function renderClaimsTable() {
@@ -847,6 +866,7 @@
                             <th>Website URL</th>
                             <th>Photo</th>
                             <th>Phone &amp; Category</th>
+                            <th>Email Reports</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -887,6 +907,12 @@
                                     <td>
                                         <div style="font-size:12px;">${escapeHtml(b.phone || "—")}</div>
                                         <div style="font-size:11px;color:#64748b;">${escapeHtml(b.category || "—")}</div>
+                                    </td>
+                                    <td style="white-space:nowrap;">
+                                        <div style="display:flex;flex-direction:column;gap:4px;">
+                                            <button type="button" class="btn btn-sm ${b.weekly_report_enabled !== false ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'weekly', ${b.weekly_report_enabled === false})">Weekly: ${b.weekly_report_enabled !== false ? "ON" : "OFF"}</button>
+                                            <button type="button" class="btn btn-sm ${b.monthly_report_enabled !== false ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'monthly', ${b.monthly_report_enabled === false})">Monthly: ${b.monthly_report_enabled !== false ? "ON" : "OFF"}</button>
+                                        </div>
                                     </td>
                                     <td><span class="badge">${escapeHtml(b.status || "approved")}</span></td>
                                     <td style="white-space:nowrap;">

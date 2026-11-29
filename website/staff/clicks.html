@@ -155,7 +155,10 @@
                             <thead>
                                 <tr>
                                     <th class="sort-th" data-sort="business">Business<span class="sort-ind"></span></th>
+                                    <th class="sort-th" data-sort="views">Views<span class="sort-ind"></span></th>
                                     <th class="sort-th" data-sort="clicks">Total Clicks<span class="sort-ind"></span></th>
+                                    <th class="sort-th" data-sort="gallery_impressions">Gallery Imp.<span class="sort-ind"></span></th>
+                                    <th class="sort-th" data-sort="gallery_clicks">Gallery Clicks<span class="sort-ind"></span></th>
                                     <th class="sort-th" data-sort="unique_visitors">Unique Visitors<span class="sort-ind"></span></th>
                                     <th class="sort-th" data-sort="search_clicks">Searches &amp; Results<span class="sort-ind"></span></th>
                                     <th class="sort-th" data-sort="website_clicks">Website<span class="sort-ind"></span></th>
@@ -233,7 +236,9 @@
                                 <thead>
                                     <tr>
                                         <th class="sort-th" data-sort="label" id="time-col-head">Day<span class="sort-ind"></span></th>
+                                        <th class="sort-th" data-sort="views">Views<span class="sort-ind"></span></th>
                                         <th class="sort-th" data-sort="clicks">Total Clicks<span class="sort-ind"></span></th>
+                                        <th class="sort-th" data-sort="gallery_impressions">Gallery Imp.<span class="sort-ind"></span></th>
                                         <th class="sort-th" data-sort="search_clicks">Searches<span class="sort-ind"></span></th>
                                         <th class="sort-th" data-sort="unique_visitors">Unique Visitors<span class="sort-ind"></span></th>
                                     </tr>
@@ -255,6 +260,24 @@
                                 <tbody id="page-tbody"></tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+                <div class="card" style="margin-top: 16px;">
+                    <h3 style="margin: 0 0 10px 0;">By Gallery Photo / Ad</h3>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Caption / Title</th>
+                                    <th>Business</th>
+                                    <th>Sponsored</th>
+                                    <th>Impressions</th>
+                                    <th>Clicks</th>
+                                    <th>CTR</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gallery-tbody"></tbody>
+                        </table>
                     </div>
                 </div>
             </section>
@@ -512,8 +535,8 @@
         }
         function timeRows() {
             const src = timeGrouping === "month"
-                ? ((report && report.by_month) || []).map(m => ({ label: m.month, clicks: Number(m.clicks || 0), search_clicks: Number(m.search_clicks || 0), unique_visitors: Number(m.unique_visitors || 0) }))
-                : ((report && report.by_day) || []).map(d => ({ label: d.day, clicks: Number(d.clicks || 0), search_clicks: Number(d.search_clicks || 0), unique_visitors: Number(d.unique_visitors || 0) }));
+                ? ((report && report.by_month) || []).map(m => ({ label: m.month, views: Number(m.views || 0), clicks: Number(m.clicks || 0), gallery_impressions: Number(m.gallery_impressions || 0), search_clicks: Number(m.search_clicks || 0), unique_visitors: Number(m.unique_visitors || 0) }))
+                : ((report && report.by_day) || []).map(d => ({ label: d.day, views: Number(d.views || 0), clicks: Number(d.clicks || 0), gallery_impressions: Number(d.gallery_impressions || 0), search_clicks: Number(d.search_clicks || 0), unique_visitors: Number(d.unique_visitors || 0) }));
             return sortRows(src, "time");
         }
         function pageRows() {
@@ -532,9 +555,13 @@
                 + ` • Generated ${fmtWhen(new Date().toISOString())}`;
 
             const t = report.totals || {};
-            const tile = (label, value) => `<div class="card" style="margin:0; padding:16px;"><div style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--muted);">${label}</div><div style="font-size:28px; font-weight:900; color:#00008b;">${Number(value || 0).toLocaleString("en-CA")}</div></div>`;
+            const tile = (label, value, raw) => `<div class="card" style="margin:0; padding:16px;"><div style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--muted);">${label}</div><div style="font-size:28px; font-weight:900; color:#00008b;">${raw ? escapeHtml(value) : Number(value || 0).toLocaleString("en-CA")}</div></div>`;
             document.getElementById("totals").innerHTML =
                 tile("Total Clicks", t.clicks) +
+                tile("Page Views", t.views) +
+                tile("Gallery Impressions", t.gallery_impressions) +
+                tile("Gallery Clicks", t.gallery_clicks) +
+                tile("Gallery CTR", `${Number(t.gallery_ctr || 0).toFixed(1)}%`, true) +
                 tile("Unique Visitors", t.unique_visitors) +
                 tile("Searches &amp; Results", t.search_clicks) +
                 tile("Website Clicks", t.website_clicks) +
@@ -545,14 +572,17 @@
 
             document.getElementById("biz-tbody").innerHTML = filteredBiz().map(b => `<tr>
                 <td><strong>${escapeHtml(b.business)}</strong></td>
+                <td>${Number(b.views || 0).toLocaleString("en-CA")}</td>
                 <td><strong>${Number(b.clicks || 0).toLocaleString("en-CA")}</strong></td>
+                <td>${Number(b.gallery_impressions || 0).toLocaleString("en-CA")}</td>
+                <td>${Number(b.gallery_clicks || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(b.unique_visitors || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(b.search_clicks || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(b.website_clicks || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(b.newsletter_clicks || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(b.listings || 0).toLocaleString("en-CA")}</td>
                 <td class="no-print">${b.business_id ? `<a href="/business/index.html?business=${encodeURIComponent(b.business_id)}" class="btn btn-secondary btn-sm" style="text-decoration:none; padding:4px 10px; min-height:32px;">View Stats &rarr;</a>` : `<span style="color:var(--muted); font-size:12px;">—</span>`}</td>
-            </tr>`).join("") || none(8);
+            </tr>`).join("") || none(11);
 
             document.getElementById("search-tbody").innerHTML = filteredSearch().map(i => `<tr>
                 <td><strong>${escapeHtml(i.title)}</strong>${i.target_url ? `<br><span style="font-size:12px; color:var(--muted); word-break:break-all;">${escapeHtml(i.target_url)}</span>` : ""}</td>
@@ -575,15 +605,30 @@
             document.getElementById("time-col-head").firstChild.textContent = timeGrouping === "month" ? "Month" : "Day";
             document.getElementById("day-tbody").innerHTML = timeRows().map(d => `<tr>
                 <td>${escapeHtml(timeGrouping === "month" ? fmtMonth(d.label) : d.label)}</td>
+                <td>${Number(d.views || 0).toLocaleString("en-CA")}</td>
                 <td><strong>${Number(d.clicks).toLocaleString("en-CA")}</strong></td>
+                <td>${Number(d.gallery_impressions || 0).toLocaleString("en-CA")}</td>
                 <td>${Number(d.search_clicks).toLocaleString("en-CA")}</td>
                 <td>${Number(d.unique_visitors).toLocaleString("en-CA")}</td>
-            </tr>`).join("") || none(4);
+            </tr>`).join("") || none(6);
 
             document.getElementById("page-tbody").innerHTML = pageRows().map(p => `<tr>
                 <td>${escapeHtml(p.page)}</td>
                 <td><strong>${Number(p.clicks).toLocaleString("en-CA")}</strong></td>
             </tr>`).join("") || none(2);
+
+            const galEl = document.getElementById("gallery-tbody");
+            if (galEl) {
+                const gRows = (report && report.by_gallery) || [];
+                galEl.innerHTML = gRows.map(g => `<tr>
+                    <td><strong>${escapeHtml(g.caption || "Untitled")}</strong>${g.target_url ? `<br><span style="font-size:12px;color:var(--muted);word-break:break-all;">${escapeHtml(g.target_url)}</span>` : ""}</td>
+                    <td>${escapeHtml(g.business_name || "—")}</td>
+                    <td>${g.is_sponsored ? "Yes" : "No"}</td>
+                    <td>${Number(g.impressions || 0).toLocaleString("en-CA")}</td>
+                    <td><strong>${Number(g.clicks || 0).toLocaleString("en-CA")}</strong></td>
+                    <td>${Number(g.ctr || 0).toFixed(1)}%</td>
+                </tr>`).join("") || none(6);
+            }
 
             updateSortIndicators();
         }

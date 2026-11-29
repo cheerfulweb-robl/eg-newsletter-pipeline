@@ -72,6 +72,9 @@ export default function MySubmissions() {
   const [email, setEmail] = useState('');
   const [linkSent, setLinkSent] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [weeklyPref, setWeeklyPref] = useState(true);
+  const [monthlyPref, setMonthlyPref] = useState(true);
+  const [prefBusy, setPrefBusy] = useState(false);
   const [editing, setEditing] = useState(null); // row being edited
   const [form, setForm] = useState({});
 
@@ -115,13 +118,18 @@ export default function MySubmissions() {
     if (!userEmail) return;
     setLoading(true);
     try {
-      const [mine, counts] = await Promise.all([
+      const [mine, counts, prefRes] = await Promise.all([
         supabase.rpc('get_my_submissions', { email_input: userEmail }),
         supabase.rpc('wg_my_click_counts'),
+        supabase.rpc('wg_get_weekly_report_pref', { business_id_input: null }).catch(() => ({ data: null })),
       ]);
       if (mine.error) throw mine.error;
       setRows(mine.data || []);
       setStats(counts.data || {});
+      if (prefRes?.data?.ok) {
+        setWeeklyPref(prefRes.data.subscribed !== false);
+        setMonthlyPref(prefRes.data.monthly_subscribed !== false);
+      }
     } catch (err) {
       setNotice({ tone: 'bad', text: `Could not load your submissions: ${err.message || err}` });
     } finally {
@@ -315,7 +323,39 @@ export default function MySubmissions() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
             <span>Signed in as <strong className="text-gray-900">{userEmail}</strong></span>
-            <button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:underline"><LogOut className="w-4 h-4" />Sign out</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={prefBusy}
+                onClick={async () => {
+                  const next = !weeklyPref;
+                  setPrefBusy(true);
+                  try {
+                    const { data } = await supabase.rpc('wg_set_weekly_report_pref', { subscribed_input: next, business_id_input: null, cadence_input: 'weekly' });
+                    if (data?.ok) setWeeklyPref(next);
+                  } finally { setPrefBusy(false); }
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-black border transition-colors ${weeklyPref ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-300'}`}
+              >
+                Weekly Email (Tue–Mon): {weeklyPref ? 'ON' : 'OFF'}
+              </button>
+              <button
+                type="button"
+                disabled={prefBusy}
+                onClick={async () => {
+                  const next = !monthlyPref;
+                  setPrefBusy(true);
+                  try {
+                    const { data } = await supabase.rpc('wg_set_weekly_report_pref', { subscribed_input: next, business_id_input: null, cadence_input: 'monthly' });
+                    if (data?.ok) setMonthlyPref(next);
+                  } finally { setPrefBusy(false); }
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-black border transition-colors ${monthlyPref ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-300'}`}
+              >
+                Monthly Email: {monthlyPref ? 'ON' : 'OFF'}
+              </button>
+              <button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:underline"><LogOut className="w-4 h-4" />Sign out</button>
+            </div>
           </div>
 
           {loading ? (

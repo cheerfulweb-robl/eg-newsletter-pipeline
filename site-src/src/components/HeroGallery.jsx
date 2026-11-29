@@ -122,6 +122,15 @@ export default function HeroGallery() {
   const [open, setOpen] = useState(-1);
   const openerRef = useRef(null);
   const enteredFullscreen = useRef(false);
+  const impRecordedRef = useRef(new Set());
+
+  useEffect(() => {
+    if (!photos || photos.length === 0) return;
+    const unseenIds = photos.map((p) => p.id).filter((id) => id && !impRecordedRef.current.has(id));
+    if (unseenIds.length === 0) return;
+    unseenIds.forEach((id) => impRecordedRef.current.add(id));
+    Promise.resolve(supabase.rpc('wg_record_gallery_impressions', { p_photo_ids: unseenIds })).catch(() => {});
+  }, [photos]);
 
   useEffect(() => {
     let alive = true;
@@ -221,9 +230,11 @@ export default function HeroGallery() {
   const handleItemClick = (e, p, origIndex) => {
     openerRef.current = e.currentTarget;
     setTip(null);
+    if (p?.id) {
+      Promise.resolve(supabase.rpc('wg_record_gallery_ad_event', { p_photo_id: p.id, p_event_type: 'click' })).catch(() => {});
+    }
 
     if (p.is_sponsored || p.is_complimentary) {
-      Promise.resolve(supabase.rpc('wg_record_gallery_ad_event', { p_photo_id: p.id, p_event_type: 'click' })).catch(() => {});
       const dest = (p.link_url || '').trim();
       if (dest.startsWith('/')) {
         navigate(dest);

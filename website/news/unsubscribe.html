@@ -158,6 +158,8 @@
         // (no typed email address), so nobody can remove someone else (migration 20261206).
         const params = new URLSearchParams(window.location.search);
         const tokenParam = (params.get("token") || "").trim();
+        const typeParam = (params.get("type") || "").trim().toLowerCase();
+        const cadenceParam = (params.get("cadence") || "both").trim().toLowerCase();
         const CONTACT = 'If you keep getting our emails, write to <a href="mailto:contact@welcomeeg.ca">contact@welcomeeg.ca</a> and we will remove you.';
 
         function showResult(kind, html) {
@@ -176,6 +178,20 @@
             try {
                 const client = window.GeorginaStore && window.GeorginaStore.getClient();
                 if (!client) throw new Error("No connection");
+                if (typeParam === "advertiser") {
+                    const { data, error } = await client.rpc("wg_unsubscribe_weekly_report", {
+                        token_input: tokenParam,
+                        cadence_input: cadenceParam
+                    });
+                    if (error) throw error;
+                    if (data && data.ok) {
+                        const label = cadenceParam === "weekly" ? "weekly" : (cadenceParam === "monthly" ? "monthly" : "weekly and monthly");
+                        showResult("success", `You have been unsubscribed from ${label} performance report emails. You can turn reports back on anytime from your Business Portal or My Submissions.`);
+                    } else {
+                        showResult("warning", "This unsubscribe link was not recognised. " + CONTACT);
+                    }
+                    return;
+                }
                 const { data, error } = await client.rpc("unsubscribe_reader", { token_input: tokenParam });
                 if (error) throw error;
                 if (data === true) {

@@ -1,0 +1,61 @@
+name: Advertiser Performance Reports (Weekly Tue-Mon & Monthly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cadence:
+        description: 'Report cadence: weekly (Tue-Mon) or monthly'
+        required: true
+        default: 'weekly'
+        type: choice
+        options:
+          - weekly
+          - monthly
+      dry_run:
+        description: 'Dry run (log recipients & metrics without sending emails)'
+        required: false
+        default: false
+        type: boolean
+      test_recipient:
+        description: 'Optional test email (sends only 1 sample email to this address)'
+        required: false
+        default: ''
+        type: string
+  schedule:
+    # Weekly Tue-Mon report: Tuesdays at 13:00 UTC (8:00 AM EST / 9:00 AM EDT Toronto)
+    - cron: '0 13 * * 2'
+    # Monthly report: 1st of every month at 13:30 UTC
+    - cron: '30 13 1 * *'
+
+jobs:
+  send-reports:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run advertiser performance report
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          CADENCE="${{ github.event.inputs.cadence }}"
+          if [ -z "$CADENCE" ]; then
+            if [ "${{ github.event.schedule }}" = "30 13 1 * *" ]; then
+              CADENCE="monthly"
+            else
+              CADENCE="weekly"
+            fi
+          fi
+          ARGS="--cadence $CADENCE"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ -n "${{ github.event.inputs.test_recipient }}" ]; then
+            ARGS="$ARGS --test-recipient ${{ github.event.inputs.test_recipient }}"
+          fi
+          python scripts/send_weekly_advertiser_reports.py $ARGS
