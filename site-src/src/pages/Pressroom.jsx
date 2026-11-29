@@ -42,27 +42,27 @@ export default function Pressroom() {
   return (
     <div className="max-w-[1440px] mx-auto w-full px-4 md:px-10 py-10 flex flex-col gap-10">
       {/* Pressroom Hero Banner */}
-      <div className="bg-[#00008b] text-white p-8 md:p-12 rounded-3xl shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="max-w-2xl">
+      <div className="bg-[#00008b] text-white p-6 sm:p-8 lg:p-12 rounded-3xl shadow-xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="w-full flex-1 min-w-0 max-w-2xl">
           <span className="inline-block text-xs uppercase tracking-widest font-black bg-white/10 px-3 py-1 rounded-full text-blue-200 mb-3">
             Official Town Citations &amp; Media
           </span>
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-3">
+          <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-3 break-words">
             East Gwillimbury Business Pressroom
           </h1>
-          <p className="text-blue-100 text-sm md:text-base leading-relaxed">
+          <p className="text-blue-100 text-base leading-relaxed">
             Verified press releases, business milestones, new openings, and local citation directories connecting East Gwillimbury commerce with residents and search engines.
           </p>
         </div>
 
-        <div className="shrink-0 bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 text-center md:text-left max-w-sm">
-          <h2 className="text-sm font-black uppercase tracking-wider mb-1 text-white">Publish a Press Release</h2>
-          <p className="text-xs text-blue-200 mb-3">
+        <div className="w-full lg:w-auto lg:shrink-0 bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 text-center lg:text-left lg:max-w-sm">
+          <h2 className="text-base font-black uppercase tracking-wider mb-1 text-white">Publish a Press Release</h2>
+          <p className="text-sm text-blue-200 mb-3">
             Boost your local Google citation authority and reach thousands of East Gwillimbury shoppers.
           </p>
           <a
             href="mailto:contact@welcomeeg.ca?subject=Press%20Release%20Inquiry"
-            className="inline-block bg-amber-500 hover:bg-amber-600 text-gray-950 font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all shadow-md"
+            className="min-h-[44px] inline-flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-gray-950 font-black text-sm uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all shadow-md"
           >
             Inquire for Publication
           </a>
