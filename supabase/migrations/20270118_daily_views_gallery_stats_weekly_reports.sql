@@ -251,8 +251,6 @@ as $$
       select 1 from public.home_gallery hg
        where hg.is_sponsored = true
          and hg.active = true
-         and (hg.sponsor_start_date is null or hg.sponsor_start_date <= current_date)
-         and (hg.sponsor_end_date is null or hg.sponsor_end_date >= current_date)
          and (
            (p_business_id is not null and hg.business_id = p_business_id)
            or (coalesce(btrim(p_business_name), '') <> '' and lower(btrim(coalesce(hg.sponsor_name, ''))) = lower(btrim(p_business_name)))
