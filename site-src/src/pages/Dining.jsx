@@ -1416,9 +1416,18 @@ export default function Dining() {
                       <h3 className="text-[22px] font-bold font-[700] text-slate-950 leading-snug group-hover:text-lake-800 transition-colors" style={{ fontWeight: 700 }}>
                         {restaurant.business_name}
                       </h3>
-                      <p className="text-[16px] font-semibold text-amber-900 mt-1">
-                        {stripServiceTags(restaurant.title) || restaurant.title}
-                      </p>
+                      {(() => {
+                        const cleanTitle = (stripServiceTags(restaurant.title) || restaurant.title || '').trim();
+                        const hasSpecial = Boolean(cleanTitle && !/^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(cleanTitle));
+                        return hasSpecial ? (
+                          <>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 mt-1.5">&#9733; Special Offer</span>
+                            <p className="text-[16px] font-semibold text-amber-900 mt-1">{cleanTitle}</p>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1.5">Regular Menu &bull; No Current Special</span>
+                        );
+                      })()}
                     </div>
 
                     {/* PHYSICAL ADDRESS, PHONE & SCHEDULE INFO */}

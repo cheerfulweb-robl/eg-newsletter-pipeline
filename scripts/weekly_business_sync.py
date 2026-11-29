@@ -1,0 +1,319 @@
+"""Weekly Business Sync: crawl verified directory_listings, classify into Dining (with Special Offer flag),
+dated Events, and active Sales, and detect new / same / removed content in Supabase.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlparse
+
+import requests
+from bs4 import BeautifulSoup
+
+DINING_KEYWORDS = (
+    "restaurant", "cafe", "coffee", "bakery", "bistro", "pub", "grill", "pizza",
+    "pizzeria", "diner", "eatery", "sushi", "thai", "indian", "italian", "chinese",
+    "burger", "taco", "ice cream", "gelato", "patio", "menu", "dining", "takeout",
+    "brewery", "winery", "catering", "deli", "bar & grill", "food",
+)
+OFFER_RE = re.compile(
+    r"(\b\d{1,2}%\s*off\b|\bhappy hour\b|\bdaily special\b|\bweekly special\b|"
+    r"\blunch special\b|\bdinner special\b|\bbogo\b|\bbuy one get one\b|"
+    r"\bcombo deal\b|\bfamily meal\b|\bspecial offer\b)",
+    re.I,
+)
+DEFAULT_DINING_TITLE = "Regular Menu & Dining Info"
+
+
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return s[:60] or "listing"
+
+
+def fetch_page_text(url: str, timeout: int = 12) -> str:
+    resp = requests.get(
+        url,
+        timeout=timeout,
+        headers={"User-Agent": "WelcomeLocalDirectoryBot/1.0 (+https://welcomeeg.ca)"},
+    )
+    resp.raise_for_status()
+    soup = BeautifulSoup(resp.text, "html.parser")
+    for tag in soup(["script", "style", "noscript", "svg"]):
+        tag.decompose()
+    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
+    return text[:8000]
+
+
+def heuristic_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
+    blob = " ".join([
+        str(biz.get("name") or ""),
+        str(biz.get("category") or ""),
+        str(biz.get("notes") or ""),
+        page_text[:2500],
+    ]).lower()
+    is_dining = any(k in blob for k in DINING_KEYWORDS)
+    offer_match = OFFER_RE.search(page_text)
+    offer_text = ""
+    if offer_match:
+        start = max(0, offer_match.start() - 30)
+        end = min(len(page_text), offer_match.end() + 70)
+        offer_text = re.sub(r"\s+", " ", page_text[start:end]).strip(" .,-|:")[:110]
+    return {
+        "is_dining": is_dining,
+        "has_special_offer": bool(offer_text),
+        "special_offer_text": offer_text,
+        "events": [],
+        "sales": [],
+    }
+
+
+def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
+    anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    prompt = (
+        "Classify this local business website text for a community directory.\n"
+        f"Business Name: {biz.get('name', '')}\n"
+        f"Category: {biz.get('category', '')}\n"
+        f"Website Text: {page_text[:4500]}\n\n"
+        "Return strict JSON only with keys:\n"
+        '{"is_dining": bool, "has_special_offer": bool, "special_offer_text": string, '
+        '"events": [{"title": string, "event_start_date": "YYYY-MM-DD"}], '
+        '"sales": [{"title": string, "expires_after": "YYYY-MM-DD or empty"}]}\n'
+        "Rules: Only include events with explicit upcoming dates. Only include sales with explicit promos/discounts."
+    )
+    try:
+        if anthropic_key:
+            r = requests.post(
+                "https://api.anthropic.com/v1/messages",
+                timeout=25,
+                headers={
+                    "x-api-key": anthropic_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": "claude-3-5-haiku-latest",
+                    "max_tokens": 500,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            r.raise_for_status()
+            raw = r.json()["content"][0]["text"]
+            m = re.search(r"\{.*\}", raw, re.S)
+            if m:
+                return json.loads(m.group(0))
+        elif openai_key:
+            r = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                timeout=25,
+                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "gpt-4o-mini",
+                    "response_format": {"type": "json_object"},
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            r.raise_for_status()
+            return json.loads(r.json()["choices"][0]["message"]["content"])
+    except Exception as exc:
+        print(f"  [AI fallback] {biz.get('name')}: {exc}")
+    return heuristic_classify(biz, page_text)
+
+
+class SupabaseRest:
+    def __init__(self, url: str, service_key: str) -> None:
+        self.base = url.rstrip("/") + "/rest/v1"
+        self.headers = {
+            "apikey": service_key,
+            "Authorization": f"Bearer {service_key}",
+            "Content-Type": "application/json",
+        }
+
+    def get(self, path: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=20)
+        r.raise_for_status()
+        return r.json()
+
+    def upsert(self, table: str, payload: dict[str, Any], on_conflict: str) -> None:
+        headers = {**self.headers, "Prefer": "resolution=merge-duplicates,return=minimal"}
+        r = requests.post(
+            f"{self.base}/{table}",
+            headers=headers,
+            params={"on_conflict": on_conflict},
+            json=payload,
+            timeout=20,
+        )
+        r.raise_for_status()
+
+    def patch(self, table: str, filters: dict[str, str], payload: dict[str, Any]) -> None:
+        headers = {**self.headers, "Prefer": "return=minimal"}
+        r = requests.patch(f"{self.base}/{table}", headers=headers, params=filters, json=payload, timeout=20)
+        r.raise_for_status()
+
+
+def sync_businesses(limit: int = 0, force: bool = False) -> None:
+    supa_url = os.environ.get("SUPABASE_URL", "").strip()
+    supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
+    if not supa_url or not supa_key:
+        print("Missing SUPABASE_URL or SUPABASE_SERVICE_KEY.", file=sys.stderr)
+        sys.exit(1)
+
+    db = SupabaseRest(supa_url, supa_key)
+    listings = db.get(
+        "directory_listings",
+        {"select": "id,name,category,community,location,link,phone,notes,status", "status": "eq.approved", "order": "name.asc"},
+    )
+    states = {s["directory_listing_id"]: s for s in db.get("business_scrape_state", {"select": "*"})}
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    counts = {"new": 0, "same": 0, "updated": 0, "removed": 0, "skipped": 0}
+    processed = 0
+    for biz in listings:
+        url = str(biz.get("link") or "").strip()
+        if not re.match(r"^https?://", url, re.I):
+            counts["skipped"] += 1
+            continue
+        host = (urlparse(url).hostname or "").lower()
+        if "welcomegeorgina.ca" in host or "welcomeeg.ca" in host:
+            counts["skipped"] += 1
+            continue
+        if limit and processed >= limit:
+            break
+        processed += 1
+
+        try:
+            text = fetch_page_text(url)
+        except Exception as exc:
+            print(f"[SKIP] {biz.get('name')} ({url}): {exc}")
+            counts["skipped"] += 1
+            continue
+
+        content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        prev = states.get(biz["id"])
+        if prev and prev.get("content_hash") == content_hash and not force:
+            db.upsert(
+                "business_scrape_state",
+                {"directory_listing_id": biz["id"], "change_status": "same", "last_checked_at": now_iso},
+                "directory_listing_id",
+            )
+            counts["same"] += 1
+            continue
+
+        info = ai_classify(biz, text)
+        is_dining = bool(info.get("is_dining"))
+        offer_text = str(info.get("special_offer_text") or "").strip()[:140]
+        has_offer = bool(info.get("has_special_offer") and offer_text)
+        events = info.get("events") if isinstance(info.get("events"), list) else []
+        sales = info.get("sales") if isinstance(info.get("sales"), list) else []
+
+        removed_anything = False
+        if prev:
+            if prev.get("has_special_offer") and not has_offer:
+                removed_anything = True
+            prev_ev_titles = {str(e.get("title") or "").strip() for e in (prev.get("last_events") or []) if isinstance(e, dict)}
+            curr_ev_titles = {str(e.get("title") or "").strip() for e in events if isinstance(e, dict)}
+            for gone_title in prev_ev_titles - curr_ev_titles:
+                if gone_title:
+                    db.patch("vendor_events", {"business_name": f"eq.{biz['name']}", "category": "eq.events", "title": f"eq.{gone_title}"}, {"status": "expired"})
+                    removed_anything = True
+            prev_sale_titles = {str(s.get("title") or "").strip() for s in (prev.get("last_sales") or []) if isinstance(s, dict)}
+            curr_sale_titles = {str(s.get("title") or "").strip() for s in sales if isinstance(s, dict)}
+            for gone_sale in prev_sale_titles - curr_sale_titles:
+                if gone_sale:
+                    db.patch("vendor_events", {"business_name": f"eq.{biz['name']}", "category": "eq.sales", "title": f"eq.{gone_sale}"}, {"status": "expired"})
+                    removed_anything = True
+
+        if is_dining:
+            dining_slug = f"{slugify(biz['name'])}-dining"
+            db.upsert(
+                "vendor_events",
+                {
+                    "slug": dining_slug,
+                    "title": offer_text if has_offer else DEFAULT_DINING_TITLE,
+                    "business_name": biz["name"],
+                    "category": "dining",
+                    "community": biz.get("community") or "",
+                    "location": biz.get("location") or "",
+                    "link": url,
+                    "contact_phone": biz.get("phone") or "",
+                    "summary": biz.get("notes") or "",
+                    "date_type": "ongoing",
+                    "status": "approved",
+                },
+                "slug",
+            )
+
+        for ev in events[:5]:
+            if not isinstance(ev, dict) or not ev.get("title") or not ev.get("event_start_date"):
+                continue
+            ev_slug = f"{slugify(biz['name'])}-{slugify(ev['title'])}-{ev['event_start_date']}"[:80]
+            db.upsert(
+                "vendor_events",
+                {
+                    "slug": ev_slug,
+                    "title": str(ev["title"])[:140],
+                    "business_name": biz["name"],
+                    "category": "events",
+                    "community": biz.get("community") or "",
+                    "location": biz.get("location") or "",
+                    "link": url,
+                    "event_start_date": ev["event_start_date"],
+                    "status": "pending",
+                },
+                "slug",
+            )
+
+        for sl in sales[:5]:
+            if not isinstance(sl, dict) or not sl.get("title"):
+                continue
+            sl_slug = f"{slugify(biz['name'])}-{slugify(sl['title'])}"[:80]
+            db.upsert(
+                "vendor_events",
+                {
+                    "slug": sl_slug,
+                    "title": str(sl["title"])[:140],
+                    "business_name": biz["name"],
+                    "category": "sales",
+                    "community": biz.get("community") or "",
+                    "location": biz.get("location") or "",
+                    "link": url,
+                    "expires_after": sl.get("expires_after") or None,
+                    "status": "pending",
+                },
+                "slug",
+            )
+
+        status_label = "removed" if removed_anything else ("updated" if prev else "new")
+        counts[status_label] += 1
+        db.upsert(
+            "business_scrape_state",
+            {
+                "directory_listing_id": biz["id"],
+                "source_url": url,
+                "content_hash": content_hash,
+                "classification": "dining" if is_dining else "other",
+                "has_special_offer": has_offer,
+                "last_offer_text": offer_text or None,
+                "last_events": events,
+                "last_sales": sales,
+                "change_status": status_label,
+                "last_checked_at": now_iso,
+                "last_changed_at": now_iso,
+            },
+            "directory_listing_id",
+        )
+        time.sleep(0.4)
+
+    print(f"Weekly business sync complete: {counts}")
+
+
+if __name__ == "__main__":
+    lim = int(os.environ.get("SYNC_LIMIT", "0") or "0")
+    frc = os.environ.get("SYNC_FORCE", "false").lower() == "true"
+    sync_businesses(limit=lim, force=frc)

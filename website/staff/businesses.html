@@ -62,6 +62,7 @@
                     <button type="button" class="btn btn-secondary" onclick="openUrlImportModal()">&#10024; Import by URL</button>
                     <button type="button" class="btn btn-secondary" onclick="openCsvImportModal()">&#128229; Import CSV</button>
                     <button type="button" class="btn btn-secondary" id="btn-autofill-desc" onclick="autoFillMissingDescriptions()">&#10024; Auto-Fill Missing Descriptions</button>
+                    <button type="button" class="btn btn-secondary" id="btn-sync-categories" onclick="syncBusinessesToCategories()">&#127869; Sync Dining / Events / Sales</button>
                     <button type="button" class="btn btn-secondary" onclick="exportBusinessesCsv()">&#11015; Export All Businesses (CSV)</button>
                     <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
@@ -807,6 +808,106 @@
             await loadBusinesses();
             const remaining = Math.max(0, candidates.length - batch.length);
             showAlert(`Auto-fill complete: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}. Remaining: ${remaining}. Click "AI Descriptions to Review" to edit Low/Medium items first.`, updated > 0 ? "success" : "warning");
+        };
+
+        window.syncBusinessesToCategories = async function () {
+            if (!sbClient || !Array.isArray(allBusinesses)) return;
+            const candidates = allBusinesses.filter(b => {
+                if (b.status !== "approved") return false;
+                const u = String(b.link || "").trim();
+                return /^https?:\/\//i.test(u) && !/welcomegeorgina\.ca|welcomeeg\.ca/i.test(u);
+            });
+            if (!candidates.length) { showAlert("No approved businesses with external websites found.", "info"); return; }
+            const batch = candidates.slice(0, 25);
+            if (!confirm(`Found ${candidates.length} approved business(es) with external websites.\n\nCrawl and classify the first ${batch.length} into Dining (with Special Offer flag), dated Events, and Sales now?`)) return;
+
+            const btn = document.getElementById("btn-sync-categories");
+            const panel = document.getElementById("autofill-progress-panel");
+            const pTitle = document.getElementById("autofill-progress-title");
+            const pBar = document.getElementById("autofill-progress-bar");
+            const pPct = document.getElementById("autofill-progress-pct");
+            const pSub = document.getElementById("autofill-progress-sub");
+            const pStats = document.getElementById("autofill-progress-stats");
+            const stopBtn = document.getElementById("btn-autofill-stop");
+            window.__STOP_AUTOFILL_DESC__ = false;
+            if (btn) { btn.disabled = true; btn.textContent = "Syncing categories..."; }
+            if (panel) panel.style.display = "block";
+            if (pTitle) pTitle.innerHTML = "&#127869; Crawling &amp; Classifying Dining / Events / Sales";
+            if (stopBtn) stopBtn.disabled = false;
+
+            const diningRx = /(restaurant|cafe|coffee|bakery|bistro|pub|grill|pizza|diner|eatery|sushi|thai|indian|italian|chinese|burger|taco|menu|dining|catering|brewery|winery|food)/i;
+            const slugify = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "listing";
+            let diningCnt = 0, specialCnt = 0, eventCnt = 0, saleCnt = 0, skipped = 0;
+
+            for (let i = 0; i < batch.length; i++) {
+                if (window.__STOP_AUTOFILL_DESC__) break;
+                const b = batch[i];
+                const pct = Math.round((i / batch.length) * 100);
+                if (pBar) { pBar.style.width = `${pct}%`; pBar.style.background = "linear-gradient(90deg,#0284c7,#2563eb)"; }
+                if (pPct) pPct.textContent = `${i} / ${batch.length} (${pct}%)`;
+                if (pSub) pSub.textContent = `Classifying (${i + 1}/${batch.length}): ${b.name || b.link}`;
+                if (pStats) pStats.innerHTML = `<span>Dining: ${diningCnt}</span><span>Specials: ${specialCnt}</span><span>Events: ${eventCnt}</span><span>Sales: ${saleCnt}</span><span>Skipped: ${skipped}</span>`;
+                try {
+                    const { data, error } = await sbClient.functions.invoke("admin-extract-listing", { body: { url: b.link, mode: "listing" } });
+                    if (error || !data) { skipped++; continue; }
+                    const items = Array.isArray(data.listings) ? data.listings : [];
+                    const diningItem = items.find(x => String(x.category || "").toLowerCase() === "dining");
+                    const isDining = Boolean(diningItem || diningRx.test(`${b.name || ""} ${b.category || ""} ${b.notes || ""}`));
+                    if (isDining) {
+                        const offerTitle = diningItem && String(diningItem.title || "").trim() ? String(diningItem.title).trim().slice(0, 140) : "Regular Menu & Dining Info";
+                        const { error: dErr } = await sbClient.from("vendor_events").upsert({
+                            slug: `${slugify(b.name)}-dining`,
+                            title: offerTitle,
+                            business_name: b.name,
+                            category: "dining",
+                            community: b.community || "",
+                            location: b.location || "",
+                            link: b.link,
+                            contact_phone: b.phone || "",
+                            summary: b.notes || (diningItem && diningItem.summary) || "",
+                            date_type: "ongoing",
+                            status: "approved"
+                        }, { onConflict: "slug" });
+                        if (!dErr) { diningCnt++; if (offerTitle !== "Regular Menu & Dining Info") specialCnt++; }
+                    }
+                    for (const ev of items.filter(x => String(x.category || "").toLowerCase() === "events" && x.title && x.event_start_date).slice(0, 3)) {
+                        const { error: eErr } = await sbClient.from("vendor_events").upsert({
+                            slug: `${slugify(b.name)}-${slugify(ev.title)}-${ev.event_start_date}`.slice(0, 80),
+                            title: String(ev.title).slice(0, 140),
+                            business_name: b.name,
+                            category: "events",
+                            community: b.community || "",
+                            location: b.location || "",
+                            link: b.link,
+                            event_start_date: ev.event_start_date,
+                            status: "pending"
+                        }, { onConflict: "slug" });
+                        if (!eErr) eventCnt++;
+                    }
+                    for (const sl of items.filter(x => String(x.category || "").toLowerCase() === "sales" && x.title).slice(0, 3)) {
+                        const { error: sErr } = await sbClient.from("vendor_events").upsert({
+                            slug: `${slugify(b.name)}-${slugify(sl.title)}`.slice(0, 80),
+                            title: String(sl.title).slice(0, 140),
+                            business_name: b.name,
+                            category: "sales",
+                            community: b.community || "",
+                            location: b.location || "",
+                            link: b.link,
+                            expires_after: sl.expires_after || null,
+                            status: "pending"
+                        }, { onConflict: "slug" });
+                        if (!sErr) saleCnt++;
+                    }
+                } catch (_) { skipped++; }
+                if (i < batch.length - 1 && !window.__STOP_AUTOFILL_DESC__) await new Promise(r => setTimeout(r, 1000));
+            }
+            if (pBar) { pBar.style.width = "100%"; pBar.style.background = "#16a34a"; }
+            if (pPct) pPct.textContent = `${batch.length} / ${batch.length} (100%)`;
+            if (pSub) pSub.textContent = "Category sync batch complete.";
+            if (pStats) pStats.innerHTML = `<span>Dining: ${diningCnt}</span><span>Specials: ${specialCnt}</span><span>Events: ${eventCnt}</span><span>Sales: ${saleCnt}</span><span>Skipped: ${skipped}</span>`;
+            if (stopBtn) stopBtn.disabled = true;
+            if (btn) { btn.disabled = false; btn.innerHTML = "&#127869; Sync Dining / Events / Sales"; }
+            showAlert(`Category sync complete: ${diningCnt} Dining (${specialCnt} with Special Offer), ${eventCnt} Events staged, ${saleCnt} Sales staged, ${skipped} skipped.`, "success");
         };
 
         window.exportBusinessesCsv = function () {
