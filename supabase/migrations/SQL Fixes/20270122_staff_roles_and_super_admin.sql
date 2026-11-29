@@ -6,6 +6,45 @@
 --   viewer        : View admin pages only, make no changes
 -- Existing listing/business submitter roles (submitter, vendor, merchant, merchant_staff, resident) remain unchanged.
 
+-- 0. Expand user_profiles_role_check to allow staff roles alongside any existing roles
+do $$
+declare
+  v_roles text[];
+begin
+  select array_agg(distinct r) into v_roles
+  from (
+    select unnest(array[
+      'super_admin',
+      'second_admin',
+      'content_admin',
+      'viewer',
+      'admin',
+      'staff',
+      'member',
+      'resident',
+      'submitter',
+      'vendor',
+      'merchant',
+      'merchant_staff',
+      'business_owner',
+      'owner',
+      'manager',
+      'editor',
+      'moderator',
+      'user',
+      'guest'
+    ]) as r
+    union
+    select distinct role from public.user_profiles where role is not null
+  ) t;
+
+  alter table public.user_profiles drop constraint if exists user_profiles_role_check;
+  execute format(
+    'alter table public.user_profiles add constraint user_profiles_role_check check (role = any (%L::text[]))',
+    v_roles
+  );
+end $$;
+
 -- 1. Ensure Robert Lee's owner/admin accounts are boosted to super_admin
 insert into public.user_profiles (id, email, role, active, full_name)
 select
