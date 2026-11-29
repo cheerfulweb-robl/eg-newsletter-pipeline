@@ -203,10 +203,10 @@
                 ].map(function (o) {
                     return '<option value="' + o[0] + '"' + (role === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
                 }).join("");
-                const inviteBadge = recent ? ' <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;">Invite Sent' + (recent.sentAt ? ' (' + escapeHtml(recent.sentAt) + ')' : '') + '</span>' : '';
+                const inviteBadge = (row.pending || recent) ? ' <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Pending Invite' + (recent && recent.sentAt ? ' (' + escapeHtml(recent.sentAt) + ')' : '') + '</span>' : '';
                 const statusHtml = row._pendingLocal
-                    ? '<span style="color:#047857;font-weight:700;">Invite Sent</span>'
-                    : (row.active ? '<span style="color:#047857;font-weight:700;">Active</span>' + inviteBadge : '<span style="color:#b91c1c;font-weight:700;">Disabled</span>');
+                    ? '<span style="color:#92400e;font-weight:700;">Pending Invite</span>'
+                    : (row.active ? (row.pending ? '<span style="color:#92400e;font-weight:700;">Pending Invite</span>' : '<span style="color:#047857;font-weight:700;">Active</span>') + (row.pending ? '' : inviteBadge) : '<span style="color:#b91c1c;font-weight:700;">Disabled</span>');
                 return '<tr>' +
                     '<td><strong>' + escapeHtml(row.email || "(no email)") + '</strong>' + (isSelf ? ' <span style="font-size:12px;color:#0284c7;">(You)</span>' : '') + '</td>' +
                     '<td>' + escapeHtml(row.full_name || "—") + '</td>' +

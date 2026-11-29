@@ -112,10 +112,12 @@ begin
     jsonb_agg(
       jsonb_build_object(
         'id', up.id,
-        'email', coalesce(u.email, ''),
+        'email', coalesce(u.email, up.email, ''),
         'full_name', coalesce(up.full_name, ''),
         'role', lower(trim(coalesce(up.role, ''))),
         'active', coalesce(up.active, false),
+        'pending', (u.last_sign_in_at is null),
+        'last_sign_in_at', u.last_sign_in_at,
         'created_at', up.created_at
       )
       order by up.created_at desc nulls last
