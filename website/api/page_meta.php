@@ -233,19 +233,21 @@ function wg_lookup(string $kind, string $slug): ?array {
         return ['title' => $title, 'description' => $desc, 'image' => $img, 'path' => $path, 'schema' => $schema];
     }
     if ($kind === 'businesses') {
-        $rows = wg_get_json('/rest/v1/directory_listings?select=name,category,community,location,phone,link,slug&' . $match . '&status=eq.approved&limit=1');
+        $rows = wg_get_json('/rest/v1/directory_listings?select=name,category,community,location,phone,link,slug,notes&' . $match . '&status=eq.approved&limit=1');
         if (!$rows) return null;
         $b = $rows[0];
         $name = wg_clean_text($b['name'] ?? '', 90);
         if ($name === '') return null;
         $where = wg_clean_text($b['community'] ?? '', 60) ?: 'East Gwillimbury';
         $cat = wg_clean_text(str_replace('_', ' ', (string) ($b['category'] ?? '')), 60);
+        $notesDesc = wg_clean_text($b['notes'] ?? '', 300);
         $path = '/businesses/' . rawurlencode((string) ($b['slug'] ?? $slug));
         $extLink = trim((string) ($b['link'] ?? ''));
         $schema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'LocalBusiness',
             'name' => $name,
+            'description' => $notesDesc ?: null,
             'url' => WG_SITE . $path,
             'sameAs' => wg_is_external_url($extLink) ? $extLink : null,
             'telephone' => trim((string) ($b['phone'] ?? '')) ?: null,
@@ -259,7 +261,7 @@ function wg_lookup(string $kind, string $slug): ?array {
         ]);
         return [
             'title' => $name,
-            'description' => wg_clean_text(($cat ? "$cat in $where, East Gwillimbury, Ontario." : "Local business in $where, East Gwillimbury, Ontario.") . ' Find hours, location and current events, sales and dining specials on Welcome East Gwillimbury.', 200),
+            'description' => $notesDesc ? wg_clean_text($notesDesc, 200) : wg_clean_text(($cat ? "$cat in $where, East Gwillimbury, Ontario." : "Local business in $where, East Gwillimbury, Ontario.") . ' Find hours, location and current events, sales and dining specials on Welcome East Gwillimbury.', 200),
             'image' => '',
             'path' => $path,
             'schema' => $schema,

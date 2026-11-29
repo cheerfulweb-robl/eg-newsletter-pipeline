@@ -120,6 +120,7 @@ export default function BusinessPage() {
               '@context': 'https://schema.org',
               '@type': 'LocalBusiness',
               name: listing.name,
+              description: (listing.notes || '').trim() || undefined,
               url: `https://welcomeeg.ca/businesses/${listing.slug || slug}`,
               sameAs: listing.link && !/^https?:\/\/(www\.)?welcomeeg\.ca(\/|$)/i.test(listing.link) ? listing.link : undefined,
               telephone: listing.phone || undefined,
