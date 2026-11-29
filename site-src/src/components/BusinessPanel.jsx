@@ -157,7 +157,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
       }}
       className={page === 'business'
-        ? 'w-full max-w-[400px] lg:w-[400px] aspect-square object-cover rounded-2xl border border-gray-200 bg-gray-50'
+        ? 'w-full sm:max-w-[400px] lg:w-[400px] h-auto sm:aspect-square object-contain sm:object-cover rounded-2xl border border-gray-200 bg-gray-50'
         : 'w-14 h-14 sm:w-20 sm:h-20 aspect-square object-cover rounded-xl border border-gray-200 bg-gray-50 shrink-0'}
     />
   ) : null;

@@ -47,8 +47,8 @@ export default function Directory() {
   // Search & Filter state derived from searchParams or component state
   const currentLetter = (searchParams.get('letter') || 'ALL').toUpperCase();
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCommunity, setSelectedCommunity] = useState('All');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
+  const [selectedCommunity, setSelectedCommunity] = useState(() => searchParams.get('community') || 'All');
   const [hiddenGemsOnly, setHiddenGemsOnly] = useState(false);
   const [claimedIds, setClaimedIds] = useState(new Set());
   const [claimTarget, setClaimTarget] = useState(null);

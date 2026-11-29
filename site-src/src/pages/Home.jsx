@@ -1286,6 +1286,18 @@ function Home() {
 
 
 
+  const handleBusinessSearch = () => {
+    const bp = new URLSearchParams();
+    const term = searchTerm.trim();
+    if (term) bp.set('q', term);
+    const area = COMMUNITY_PICKER.find((c) => c.value === searchCommunity);
+    if (area && area.value !== 'all' && area.value !== 'east_gwillimbury') {
+      bp.set('community', area.label);
+    }
+    const qs = bp.toString();
+    navigate(qs ? `/directory?${qs}` : '/directory');
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     // Typed words: search on Discovery (events, sales and dining specials). /events only shows the
@@ -1757,6 +1769,14 @@ function Home() {
                 >
                   <span>Search</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBusinessSearch}
+                  title="Search local businesses only"
+                  className="min-h-[48px] px-5 rounded-[1.25rem] bg-lake-900 hover:bg-lake-800 text-white font-black text-sm uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0 focus-ring-dark"
+                >
+                  <span>Businesses</span>
                 </button>
               </form>
             </Reveal>

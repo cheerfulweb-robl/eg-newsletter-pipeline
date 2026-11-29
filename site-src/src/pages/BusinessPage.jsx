@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
+import HeroGallery from '../components/HeroGallery';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 import { isUuid, slugOrAliasFilter } from '../utils/links';
 
@@ -136,6 +137,9 @@ export default function BusinessPage() {
           <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight break-words">{listing.name}</h1>
           {listing.community && <p className="text-sm text-gray-600 mt-1">{listing.community}</p>}
           <BusinessPanel listing={listing} page="business" />
+          <div className="mt-6 rounded-2xl overflow-hidden border border-gray-200">
+            <HeroGallery />
+          </div>
         </>
       )}
     </div>

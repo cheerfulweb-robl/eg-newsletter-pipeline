@@ -217,6 +217,14 @@ function ProtectedRoute({ children, checkPermission, fallbackPath = '/login' }) 
   return children;
 }
 
+function TopHeroGallery() {
+  const { pathname } = useLocation();
+  if (/^\/(events|sales|dining|businesses)\/[^/]+/i.test(pathname) && !/^\/events\/login/i.test(pathname)) {
+    return null;
+  }
+  return <HeroGallery />;
+}
+
 function App() {
 
   return (
@@ -227,7 +235,7 @@ function App() {
       <div className="min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip pb-16 lg:pb-0">
 
         <Navbar />
-        <HeroGallery />
+        <TopHeroGallery />
 
         <main id="main-content" className="flex-1 w-full min-w-0 flex flex-col overflow-x-clip max-w-full">
 

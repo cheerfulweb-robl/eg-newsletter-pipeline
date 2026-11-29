@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
+import HeroGallery from '../components/HeroGallery';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 import { trackedLink, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import {
@@ -402,14 +403,14 @@ export default function DiningDetails() {
               <img
                 src={restaurant.image_url || '/placeholder-eg-500x500.png'}
                 alt={restaurant.image_url ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
-                className={`block w-full max-w-[500px] mx-auto rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${restaurant.image_url ? 'max-h-[260px] sm:max-h-[360px] lg:max-h-none object-cover lg:object-contain h-auto' : 'h-auto'}`}
+                className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${restaurant.image_url ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto' : 'h-auto'}`}
                 loading="lazy"
                 onError={(e) => {
                   if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                 }}
               />
               {Array.isArray(restaurant.gallery_urls) && restaurant.gallery_urls.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 mt-3 max-w-[500px] mx-auto">
+                <div className="grid grid-cols-3 gap-2 mt-3 sm:max-w-[500px] mx-auto">
                   {restaurant.gallery_urls.slice(0, 6).map((src, idx) => (
                     <button
                       key={idx}
@@ -676,6 +677,9 @@ export default function DiningDetails() {
         </div>
 
         {/* The business's page and its other current offers */}
+        <div className="mt-6 rounded-2xl overflow-hidden border border-slate-200">
+          <HeroGallery />
+        </div>
         {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} />}
 
       </div>

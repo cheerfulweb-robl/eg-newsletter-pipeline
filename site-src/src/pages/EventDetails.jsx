@@ -10,6 +10,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import BusinessPanel from '../components/BusinessPanel';
+import HeroGallery from '../components/HeroGallery';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 
 
@@ -1206,13 +1207,13 @@ export default function EventDetails() {
                   onClick={realImage ? () => window.open(realImage, '_blank', 'noopener,noreferrer') : undefined}
                   title={realImage ? 'Click to view the image full screen in a new window' : undefined}
                   loading="lazy"
-                  className={`block w-full max-w-[500px] mx-auto rounded-2xl border border-gray-200 shadow-sm bg-gray-100 ${realImage ? 'max-h-[260px] sm:max-h-[360px] lg:max-h-none object-cover lg:object-contain h-auto cursor-pointer hover:opacity-95' : 'h-auto'}`}
+                  className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-gray-200 shadow-sm bg-gray-100 ${realImage ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto cursor-pointer hover:opacity-95' : 'h-auto'}`}
                   onError={(e) => {
                     if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                   }}
                 />
                 {Array.isArray(event.gallery_urls) && event.gallery_urls.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-3 max-w-[500px] mx-auto">
+                  <div className="grid grid-cols-3 gap-2 mt-3 sm:max-w-[500px] mx-auto">
                     {event.gallery_urls.slice(0, 6).map((src, idx) => (
                       <button
                         key={idx}
@@ -1524,6 +1525,11 @@ export default function EventDetails() {
           </div>
         </div>
 
+      </div>
+
+      {/* Sponsored strip (below main event details so title & logistics stay above the fold) */}
+      <div className="mt-6 rounded-2xl overflow-hidden border border-gray-200">
+        <HeroGallery />
       </div>
 
       {/* About the business + more from this business (v59) */}
