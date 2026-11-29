@@ -99,7 +99,7 @@ export default function ClaimBenefits() {
             <div>
               <h3 className="font-bold text-slate-900">Click &amp; View Analytics</h3>
               <p className="text-sm text-slate-600 mt-0.5">
-                Track resident views and click-throughs right inside the Business Portal.
+                Track resident views and click-throughs inside the Business Portal, with free weekly &amp; monthly email reports for claimed businesses (subject to account verification) and full impression, view &amp; click analytics for advertisers.
               </p>
             </div>
           </div>

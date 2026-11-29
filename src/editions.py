@@ -572,6 +572,15 @@ def build_edition_html(
                     </td>
                 </tr>
                 <tr>
+                    <td class="pad" style="padding: 0 24px 24px 24px;">
+                        <div style="background-color: #fffbeb; border: 2px solid #fde68a; border-radius: 12px; padding: 18px 20px;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #92400e; font-weight: 900;">Own a local business? Get your free Local Visibility Report</h3>
+                            <p style="margin: 0 0 12px 0; font-size: 14px; color: #334155; line-height: 1.55;">Claim your business to see how many local residents view your page and click your website, phone, or directions &mdash; free weekly &amp; monthly reports (subject to account verification), plus full impression analytics for advertisers.</p>
+                            <a href="{main_site}/claim-benefits" style="display: inline-block; background-color: #b45309; color: #ffffff; font-size: 13px; font-weight: 800; padding: 9px 18px; border-radius: 9999px; text-decoration: none;">Claim Your Business →</a>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
                     <td style="background-color: #00008b; padding: 22px; text-align: center; color: #bfdbfe; font-size: 12px; line-height: 1.6;">
                         <strong style="color: #ffffff; font-size: 13px;">Welcome East Gwillimbury</strong><br>
                         Monday edition: Monday to Friday &bull; Thursday edition: This coming weekend &amp; next weekend (Friday to Sunday)<br>

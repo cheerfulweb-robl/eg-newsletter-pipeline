@@ -39,7 +39,7 @@ const SITE_OFFERINGS = [
   {
     icon: Store,
     title: 'Business Directory, Menus & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to manage details, view daily page views & click stats, and toggle Weekly (Tue–Mon) or Monthly email performance reports.',
+    desc: 'Search local East Gwillimbury businesses by community or category, browse published business menus & price lists, or claim your listing to manage details and receive free weekly & monthly view & click reports (subject to account verification).',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },
@@ -67,7 +67,7 @@ const SITE_OFFERINGS = [
   {
     icon: Megaphone,
     title: 'Advertising & Sponsorships',
-    desc: 'Promote your business with Quick Search Sponsored pills, Sitewide Photo Gallery slider spots (with full impression, click, and CTR tracking), Newsletter Ads, or Sponsored Press Releases, plus automated Weekly (Tue–Mon) and Monthly email performance reports.',
+    desc: 'Promote your business with Quick Search Sponsored pills, Sitewide Photo Gallery slider spots (with full impression, click, and CTR tracking), Newsletter Ads, or Sponsored Press Releases—with automated performance reports (subject to account verification).',
     links: [{ label: 'View Ad Options', to: '/advertise' }],
   },
   {

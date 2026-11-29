@@ -2388,6 +2388,61 @@ function Home() {
           </div>
         </section>
 
+        {/* FREE LOCAL VISIBILITY REPORTING BLURB WITH ANIMATED GRAPH */}
+        <section className="max-w-[1440px] mx-auto px-4 pb-12">
+          <style>{`
+            @keyframes wgBarGrow {
+              0%, 100% { transform: scaleY(0.78); }
+              50% { transform: scaleY(1); }
+            }
+            .wg-anim-bar {
+              transform-origin: bottom;
+              animation: wgBarGrow 3.4s ease-in-out infinite;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .wg-anim-bar { animation: none; }
+            }
+          `}</style>
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-lake-950 via-lake-900 to-[#00008b] border-2 border-lake-800 shadow-card p-6 sm:p-8 lg:p-10 text-white">
+            {/* Background animated traffic bars */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 sm:h-52 flex items-end justify-end gap-2 sm:gap-3 px-6 opacity-25">
+              {[34, 48, 42, 62, 56, 74, 68, 86, 80, 96, 92, 100].map((pct, idx) => (
+                <div
+                  key={idx}
+                  className="wg-anim-bar flex-1 max-w-[36px] rounded-t-xl bg-gradient-to-t from-amber-400/70 via-sky-300/80 to-white"
+                  style={{ height: `${pct}%`, animationDelay: `${idx * 0.22}s` }}
+                />
+              ))}
+            </div>
+
+            <div className="relative z-10 max-w-3xl">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-black uppercase tracking-wider mb-3">
+                Live Local Visibility Reporting
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                See how many East Gwillimbury residents view &amp; click your business
+              </h2>
+              <p className="mt-3 text-base text-lake-100 leading-relaxed">
+                Claim your business to unlock <strong className="text-white">free weekly &amp; monthly traffic and click reports</strong> (subject to account verification). Advertising partners also receive full impression, view, and click-through analytics across Quick Search, Photo Gallery, and Newsletter placements.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  to="/claim-benefits"
+                  className="min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-lake-950 font-black text-base transition-colors"
+                >
+                  Claim Your Business &rarr;
+                </Link>
+                <Link
+                  to="/advertise"
+                  className="min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-base transition-colors"
+                >
+                  Advertiser Options &rarr;
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {selectedDayModal && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto pt-6 pb-8 px-4 bg-lake-950/70 backdrop-blur-sm animate-fadeIn" onClick={() => setSelectedDayModal(null)}>
             <div role="dialog" aria-modal="true" aria-labelledby="day-modal-title" onClick={e => e.stopPropagation()} className="bg-white rounded-[2rem] max-w-lg w-full p-6 md:p-7 shadow-2xl border-t-8 border-coral-500 relative max-h-[85vh] flex flex-col">

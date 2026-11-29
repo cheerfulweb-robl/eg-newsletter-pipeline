@@ -183,12 +183,15 @@
             <div id="email-pref-bar" class="no-print" style="margin-bottom: 14px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                 <div>
                     <strong style="font-size: 13px; color: #0f172a;">&#128236; Automated Email Performance Reports</strong>
-                    <span class="muted" style="font-size: 12px; display: block;">Turn weekly (Tuesday&ndash;Monday) or monthly impression, view &amp; click summaries on or off.</span>
+                    <span id="email-pref-hint" class="muted" style="font-size: 12px; display: block;">Turn weekly (Wednesday) or monthly (3rd) impression, view &amp; click summaries on or off (subject to account verification).</span>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btn-toggle-weekly" class="btn btn-secondary btn-sm">Weekly Email (Tue&ndash;Mon): ON</button>
-                    <button type="button" id="btn-toggle-monthly" class="btn btn-secondary btn-sm">Monthly Email: ON</button>
+                    <button type="button" id="btn-toggle-weekly" class="btn btn-secondary btn-sm">Weekly Email (Tue&ndash;Mon): OFF</button>
+                    <button type="button" id="btn-toggle-monthly" class="btn btn-secondary btn-sm">Monthly Email: OFF</button>
                 </div>
+            </div>
+            <div id="ad-upsell-bar" class="no-print" style="display: none; margin-bottom: 14px; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; font-size: 13px; color: #92400e;">
+                <strong>Want more local impressions?</strong> Quick Search &amp; Photo Gallery spots drive extra local visibility from $7/week &mdash; <a href="/advertise" style="color: #00008b; font-weight: 800; text-decoration: underline;">View Advertising Options &rarr;</a>
             </div>
 
             <!-- Admin-only Business Selector (hidden & ignored server-side for merchants) -->
@@ -736,6 +739,12 @@
             bm.style.color = monthlyPrefState ? "#065f46" : "#475569";
             bm.style.borderColor = monthlyPrefState ? "#a7f3d0" : "#cbd5e1";
         }
+        const hintEl = document.getElementById("email-pref-hint");
+        if (hintEl) {
+            hintEl.textContent = (!weeklyPrefState && !monthlyPrefState)
+                ? "Want your stats emailed automatically? Turn ON Weekly (Wed) or Monthly (3rd) Performance Reports \u2014 free (subject to account verification)."
+                : "Turn weekly (Wednesday) or monthly (3rd) impression, view & click summaries on or off (subject to account verification).";
+        }
     }
     async function toggleEmailPref(cadence) {
         const next = cadence === "monthly" ? !monthlyPrefState : !weeklyPrefState;
@@ -761,6 +770,11 @@
         document.getElementById("t-views").textContent = Number(t.views || 0).toLocaleString("en-CA");
         document.getElementById("t-gallery-imp").textContent = Number(t.gallery_impressions || 0).toLocaleString("en-CA");
         document.getElementById("t-gallery-clicks").textContent = Number(t.gallery_clicks || 0).toLocaleString("en-CA");
+        const upsellBar = document.getElementById("ad-upsell-bar");
+        if (upsellBar) {
+            const totalImp = Number(t.gallery_impressions || 0) + Number(t.sponsored_impressions || 0);
+            upsellBar.style.display = totalImp === 0 ? "block" : "none";
+        }
         document.getElementById("t-search").textContent = Number(t.search_clicks ?? t.sponsored_clicks ?? 0).toLocaleString("en-CA");
         document.getElementById("t-sponsored-imp").textContent = Number(t.sponsored_impressions || 0).toLocaleString("en-CA");
         document.getElementById("t-sponsored-ctr").textContent = Number(t.sponsored_ctr || 0).toFixed(1) + "%";

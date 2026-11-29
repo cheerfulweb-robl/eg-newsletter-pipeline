@@ -350,7 +350,9 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           <div className="min-w-0 flex-1">
             <p className="text-sm font-black text-gray-900 break-words">Own or manage {listing?.name || businessName}?</p>
             <p className="text-xs text-gray-600 mt-0.5 break-words">
-              Post free events, dining specials, or store sales—or join the Welcome Hamper to reach new East Gwillimbury residents.
+              {alreadyClaimed
+                ? 'Manage your listing, post free events or specials, and view your free traffic & click reports (subject to account verification) or full advertiser analytics.'
+                : 'Claim this business to unlock free weekly & monthly view and click reports (subject to account verification), post free events, dining specials, or sales—or get full impression, view & click reporting as an advertiser.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 min-w-0">

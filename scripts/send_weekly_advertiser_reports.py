@@ -148,7 +148,8 @@ def render_email(site_name: str, domain: str, row: dict, start_d: date, end_d: d
             </td>
           </tr>
         </table>
-        <p style="margin:0 0 18px;font-size:14px;color:#334155;">View daily charts, monthly archives, and manage your email preferences anytime in your Business Portal:</p>
+        <p style="margin:0 0 18px;font-size:14px;color:#334155;">View daily charts, monthly archives, and manage your email preferences anytime in your Business Portal (subject to account verification):</p>
+        {"<p style='margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e;'><strong>Want more local impressions?</strong> Add a Quick Search or Photo Gallery spot from $7/week at <a href='https://" + html.escape(domain) + "/advertise' style='color:#00008b;font-weight:800;'>" + html.escape(domain) + "/advertise</a>.</p>" if imp == 0 else ""}
         <p style="margin:0 0 22px;">
           <a href="{portal_url}" style="display:inline-block;padding:12px 22px;border-radius:9999px;background:#00008b;color:#ffffff;font-weight:800;font-size:14px;text-decoration:none;">Open Business Stats Portal &rarr;</a>
         </p>
