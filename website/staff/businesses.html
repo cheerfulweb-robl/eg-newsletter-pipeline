@@ -122,6 +122,7 @@
                         <li><strong>Run a Batch (Up to 25 at a Time):</strong> Click <strong>&#10024; Auto-Fill Missing Descriptions</strong> in the top toolbar and confirm the batch. Processing up to 25 per run prevents browser timeouts and website rate limits.</li>
                         <li><strong>Safe Non-Destructive Updates:</strong> The tool reads each business website via <code>admin-extract-listing</code> and writes a clean summary of services/offerings into <code>notes</code> <strong>only when <code>notes</code> is empty</strong>—existing descriptions are never overwritten.</li>
                         <li><strong>Review Remaining Items:</strong> When the batch finishes, click <strong>&#128221; Missing Description</strong> again to run another batch or manually edit any businesses whose websites block automated reading.</li>
+                        <li><strong>Confidence Rating &amp; Priority Review:</strong> Each newly scraped description receives an <strong>AI Confidence Rating</strong> (<code>Low &lt;55%</code>, <code>Medium 55–79%</code>, <code>High 80%+</code>). Click <strong>&#128269; AI Descriptions to Review</strong> to sort lowest-confidence items first so you know what to manually edit and approve first. Clicking <strong>Edit &rarr; Save Changes</strong> (or <strong>Approve Desc</strong>) clears the review badge.</li>
                     </ol>
                 </div>
             </details>
@@ -137,6 +138,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-addr" onclick="setReviewFilter('missing_addr')">&#128205; Missing Address (<span id="cnt-missing-addr">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-photo" onclick="setReviewFilter('missing_photo')">&#128247; Missing Photo (<span id="cnt-missing-photo">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-desc" onclick="setReviewFilter('missing_desc')">&#128221; Missing Description (<span id="cnt-missing-desc">0</span>)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="pill-desc-review" onclick="setReviewFilter('desc_review')">&#128269; AI Descriptions to Review (<span id="cnt-desc-review">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-claims" onclick="setReviewFilter('claims')" style="display:none;">&#127991;&#65039; Business Claims (<span id="cnt-claims">0</span>)</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="pill-edits" onclick="setReviewFilter('edits')" style="display:none;">&#9999;&#65039; Profile Edits (<span id="cnt-edits">0</span>)</button>
             </div>
@@ -592,7 +594,7 @@
         window.setReviewFilter = function (f) {
             reviewFilter = f;
             currentBizPage = 1;
-            ["all", "pending", "approved", "rejected", "review", "internal", "missing-addr", "missing-photo", "missing-desc", "claims", "edits"].forEach(k => {
+            ["all", "pending", "approved", "rejected", "review", "internal", "missing-addr", "missing-photo", "missing-desc", "desc-review", "claims", "edits"].forEach(k => {
                 const btn = document.getElementById("pill-" + k);
                 if (!btn) return;
                 const active = (k === "all" && f === "all") ||
@@ -604,6 +606,7 @@
                     (k === "missing-addr" && f === "missing_addr") ||
                     (k === "missing-photo" && f === "missing_photo") ||
                     (k === "missing-desc" && f === "missing_desc") ||
+                    (k === "desc-review" && f === "desc_review") ||
                     (k === "claims" && f === "claims") ||
                     (k === "edits" && f === "edits");
                 btn.className = active ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
@@ -647,6 +650,63 @@
             }
         }
 
+        const DESC_CONF_KEY = "eg_desc_confidence_v1";
+        function getDescConfidenceMap() {
+            try { return JSON.parse(localStorage.getItem(DESC_CONF_KEY) || "{}") || {}; } catch (_) { return {}; }
+        }
+        function setDescConfidence(id, entry) {
+            try {
+                const map = getDescConfidenceMap();
+                map[String(id)] = entry;
+                localStorage.setItem(DESC_CONF_KEY, JSON.stringify(map));
+            } catch (_) {}
+        }
+        window.clearDescConfidence = function (id, reRender) {
+            try {
+                const map = getDescConfidenceMap();
+                delete map[String(id)];
+                localStorage.setItem(DESC_CONF_KEY, JSON.stringify(map));
+            } catch (_) {}
+            if (reRender) {
+                const cntEl = document.getElementById("cnt-desc-review");
+                if (cntEl) {
+                    const m = getDescConfidenceMap();
+                    cntEl.textContent = allBusinesses.filter(b => m[String(b.id)]).length;
+                }
+                renderBusinesses();
+            }
+        };
+        function scoreExtractedDescription(bizName, notes, pageNotes) {
+            const text = String(notes || "").trim();
+            const lower = text.toLowerCase();
+            let score = 0;
+            const reasons = [];
+            if (text.length >= 140) score += 40;
+            else if (text.length >= 80) { score += 25; reasons.push("moderate length"); }
+            else if (text.length >= 40) { score += 10; reasons.push("short summary"); }
+            else { reasons.push("very short text"); }
+
+            if (/[,.]/.test(text) && text.split(/\s+/).length >= 12) score += 20;
+            else reasons.push("limited service detail");
+
+            const nameWords = String(bizName || "").toLowerCase().split(/\s+/).filter(w => w.length >= 4);
+            const nameMatch = nameWords.some(w => lower.includes(w));
+            if (nameMatch || (!/blocked|error|timeout|captcha|403/i.test(String(pageNotes || "")))) score += 25;
+            else reasons.push("weak business match or page warning");
+
+            if (!/(not specified|no description|enable javascript|access denied|cloudflare|cookie)/i.test(lower)) score += 15;
+            else reasons.push("possible boilerplate/block text");
+
+            score = Math.max(5, Math.min(100, score));
+            const tier = score >= 80 ? "high" : (score >= 55 ? "medium" : "low");
+            return {
+                score,
+                tier,
+                reason: reasons.length ? reasons.join("; ") : "Detailed services & clean extraction",
+                updated_at: new Date().toISOString()
+            };
+        }
+
         window.autoFillMissingDescriptions = async function () {
             if (!sbClient || !Array.isArray(allBusinesses)) return;
             const candidates = allBusinesses.filter(b => {
@@ -667,7 +727,7 @@
             }
             const btn = document.getElementById("btn-autofill-desc");
             if (btn) { btn.disabled = true; btn.textContent = "Auto-filling..."; }
-            let updated = 0, skipped = 0;
+            let updated = 0, skipped = 0, highCnt = 0, medCnt = 0, lowCnt = 0;
             for (let i = 0; i < batch.length; i++) {
                 const b = batch[i];
                 showAlert(`Auto-filling descriptions (${i + 1}/${batch.length}): ${escapeHtml(b.name || b.link)}...`, "info");
@@ -684,8 +744,14 @@
                                 .from("directory_listings")
                                 .update({ notes: extractedNotes })
                                 .eq("id", b.id);
-                            if (!upErr) updated++;
-                            else skipped++;
+                            if (!upErr) {
+                                updated++;
+                                const conf = scoreExtractedDescription(b.name, extractedNotes, data.page_notes || "");
+                                setDescConfidence(b.id, conf);
+                                if (conf.tier === "high") highCnt++;
+                                else if (conf.tier === "medium") medCnt++;
+                                else lowCnt++;
+                            } else skipped++;
                         } else {
                             skipped++;
                         }
@@ -700,7 +766,7 @@
             if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
             await loadBusinesses();
             const remaining = Math.max(0, candidates.length - batch.length);
-            showAlert(`Auto-fill batch complete: updated ${updated}, skipped/unavailable ${skipped}. Remaining queued: ${remaining}.`, updated > 0 ? "success" : "warning");
+            showAlert(`Auto-fill complete: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}. Remaining: ${remaining}. Click "AI Descriptions to Review" to edit Low/Medium items first.`, updated > 0 ? "success" : "warning");
         };
 
         window.exportBusinessesCsv = function () {
@@ -821,6 +887,9 @@
             document.getElementById("cnt-missing-addr").textContent = allBusinesses.filter(b => !String(b.location || "").trim()).length;
             document.getElementById("cnt-missing-photo").textContent = allBusinesses.filter(b => !String(b.image_url || "").trim()).length;
             document.getElementById("cnt-missing-desc").textContent = allBusinesses.filter(b => (b.status || "approved") === "approved" && !String(b.notes || "").trim()).length;
+            const descConfMap = getDescConfidenceMap();
+            const cntDescReview = document.getElementById("cnt-desc-review");
+            if (cntDescReview) cntDescReview.textContent = allBusinesses.filter(b => descConfMap[String(b.id)]).length;
             renderBusinesses();
         };
 
@@ -1023,6 +1092,7 @@
             const comm = document.getElementById("biz-filter-community").value;
             const st = document.getElementById("biz-filter-status").value;
 
+            const descConfMap = getDescConfidenceMap();
             const filtered = allBusinesses.filter(b => {
                 if (reviewFilter === "pending" && b.status !== "pending") return false;
                 if (reviewFilter === "approved" && (b.status || "approved") !== "approved") return false;
@@ -1032,6 +1102,7 @@
                 if (reviewFilter === "missing_addr" && String(b.location || "").trim()) return false;
                 if (reviewFilter === "missing_photo" && String(b.image_url || "").trim()) return false;
                 if (reviewFilter === "missing_desc" && ((b.status || "approved") !== "approved" || String(b.notes || "").trim())) return false;
+                if (reviewFilter === "desc_review" && !descConfMap[String(b.id)]) return false;
                 if (comm !== "all" && (b.community || "") !== comm) return false;
                 if (st !== "all" && (b.status || "approved") !== st) return false;
                 if (q) {
@@ -1040,6 +1111,9 @@
                 }
                 return true;
             });
+            if (reviewFilter === "desc_review") {
+                filtered.sort((a, b) => (descConfMap[String(a.id)]?.score ?? 100) - (descConfMap[String(b.id)]?.score ?? 100));
+            }
 
             document.getElementById("shown-count").textContent = filtered.length;
             const wrap = document.getElementById("biz-table-wrap");
@@ -1100,6 +1174,15 @@
                                         <strong>${escapeHtml(b.name)}</strong>
                                         ${adminNotesByBizId[b.id] ? `<span title="Has private admin note" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:#fef9c3;color:#854d0e;border:1px solid #fde047;font-size:10px;font-weight:800;">&#128274; Note</span>` : ""}
                                         ${!String(b.notes || "").trim() ? `<span title="Missing public description" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:10px;font-weight:800;">No description</span>` : ""}
+                                        ${(() => {
+                                            const dc = descConfMap[String(b.id)];
+                                            if (!dc) return "";
+                                            const bg = dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2");
+                                            const fg = dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c");
+                                            const bd = dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca");
+                                            const lbl = dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low");
+                                            return `<span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:10px;font-weight:800;">AI: ${lbl} ${dc.score}%</span> <button type="button" class="btn btn-secondary btn-sm" style="font-size:10px;padding:1px 6px;min-height:22px;margin-left:2px;" onclick="clearDescConfidence('${escapeHtml(b.id)}', true)">&#10003; Approve Desc</button>`;
+                                        })()}
                                         <div style="font-size:11px;color:#64748b;">
                                             <a href="/businesses/${encodeURIComponent(b.slug || slugify(b.name))}" target="_blank" rel="noopener">/businesses/${escapeHtml(b.slug || slugify(b.name))} &#8599;</a>
                                         </div>
@@ -1683,6 +1766,7 @@
                 if (status === "approved" && link) {
                     await ensureScrapeSourceForBiz(payload).catch(() => {});
                 }
+                if (savedId) clearDescConfidence(savedId, false);
                 closeBusinessModal();
                 showAlert(`Saved <strong>${escapeHtml(name)}</strong>.`, "success");
                 const urlFilter = new URLSearchParams(window.location.search).get("filter");
