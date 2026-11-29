@@ -570,62 +570,72 @@ export default function Dining() {
 
 
 
-  // Combined pool of restaurants: Supabase dynamic + baseline verified
-
-
-
+  // Combined pool of restaurants: Supabase dynamic + baseline verified, grouping all active specials per restaurant
   const allRestaurants = useMemo(() => {
-
-
+    const isRegularMenuTitle = (t) => {
+      const clean = (stripServiceTags(t) || t || '').trim();
+      return !clean || /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(clean);
+    };
 
     const map = new Map();
-
-
-
-    // Dynamic approved first
-
-
-
-    for (const r of dbDining) {
-
-
-
+    const addEntry = (r) => {
       const key = (r.business_name || '').toLowerCase().trim();
+      if (!key) return;
+      const cleanTitle = (stripServiceTags(r.title) || r.title || '').trim();
+      const isSpecial = !isRegularMenuTitle(cleanTitle);
+      const offerObj = {
+        id: r.id,
+        slug: r.slug || r.id,
+        title: cleanTitle || 'Dining Feature',
+        isSpecial,
+        event_date_label: r.event_date_label || '',
+        event_start_date: r.event_start_date,
+        expires_after: r.expires_after,
+        summary: r.summary || '',
+      };
 
+      if (!map.has(key)) {
+        map.set(key, {
+          ...r,
+          offers: [offerObj],
+        });
+      } else {
+        const existing = map.get(key);
+        const dup = existing.offers.some((o) => o.id === offerObj.id || o.title.toLowerCase() === offerObj.title.toLowerCase());
+        if (!dup) {
+          existing.offers.push(offerObj);
+        }
+        // Merge service types
+        for (const st of (r.service_types || [])) {
+          if (!existing.service_types.includes(st)) existing.service_types.push(st);
+        }
+        // If existing primary row was a generic "Regular Menu" placeholder and this row is a real Special Offer, promote the real Special Offer to primary
+        if (isRegularMenuTitle(existing.title) && isSpecial) {
+          const mergedOffers = existing.offers.filter((o) => o.isSpecial);
+          map.set(key, {
+            ...r,
+            service_types: existing.service_types,
+            phone: r.phone || existing.phone,
+            location: r.location || existing.location,
+            image_url: r.image_url || existing.image_url,
+            offers: mergedOffers.length ? mergedOffers : existing.offers,
+          });
+        } else if (existing.offers.some((o) => o.isSpecial)) {
+          existing.offers = existing.offers.filter((o) => o.isSpecial);
+        }
+      }
+    };
 
+    for (const r of dbDining) addEntry(r);
+    for (const r of BASELINE_RESTAURANTS) addEntry(r);
 
-      if (key && !map.has(key)) map.set(key, r);
-
-
-
-    }
-
-
-
-    // Baseline next
-
-
-
-    for (const r of BASELINE_RESTAURANTS) {
-
-
-
-      const key = (r.business_name || '').toLowerCase().trim();
-
-
-
-      if (!map.has(key)) map.set(key, r);
-
-
-
-    }
-
-
-
-    return Array.from(map.values());
-
-
-
+    // Sort restaurants with active Special Offers first, then alphabetically
+    return Array.from(map.values()).sort((a, b) => {
+      const aHasSpecial = (a.offers || []).some((o) => o.isSpecial);
+      const bHasSpecial = (b.offers || []).some((o) => o.isSpecial);
+      if (aHasSpecial !== bHasSpecial) return aHasSpecial ? -1 : 1;
+      return (a.business_name || '').localeCompare(b.business_name || '');
+    });
   }, [dbDining]);
 
 
@@ -700,7 +710,8 @@ export default function Dining() {
 
       // Search term (forgiving plurals + typos)
       if (searchTerm.trim()) {
-        const text = `${r.business_name} ${r.title} ${r.summary} ${r.location} ${r.service_types.join(' ')}`;
+        const offersText = (r.offers || []).map((o) => `${o.title} ${o.summary} ${o.event_date_label}`).join(' ');
+        const text = `${r.business_name} ${r.title} ${r.summary} ${r.location} ${r.service_types.join(' ')} ${offersText}`;
         if (!matchesQuery(text, searchTerm)) return false;
       }
 
@@ -1417,15 +1428,38 @@ export default function Dining() {
                         {restaurant.business_name}
                       </h3>
                       {(() => {
+                        const specialOffers = (restaurant.offers || []).filter((o) => o.isSpecial);
                         const cleanTitle = (stripServiceTags(restaurant.title) || restaurant.title || '').trim();
-                        const hasSpecial = Boolean(cleanTitle && !/^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(cleanTitle));
-                        return hasSpecial ? (
-                          <>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 mt-1.5">&#9733; Special Offer</span>
-                            <p className="text-[16px] font-semibold text-amber-900 mt-1">{cleanTitle}</p>
-                          </>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1.5">Regular Menu &bull; No Current Special</span>
+                        const hasSpecial = specialOffers.length > 0 || Boolean(cleanTitle && !/^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(cleanTitle));
+                        if (!hasSpecial) {
+                          return (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1.5">Regular Menu &bull; No Current Special</span>
+                          );
+                        }
+                        if (specialOffers.length <= 1) {
+                          return (
+                            <>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 mt-1.5">&#9733; Special Offer</span>
+                              <p className="text-[16px] font-semibold text-amber-900 mt-1">{specialOffers[0]?.title || cleanTitle}</p>
+                            </>
+                          );
+                        }
+                        return (
+                          <div className="mt-1.5 space-y-1.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                              &#9733; {specialOffers.length} Active Special Offers
+                            </span>
+                            <ul className="space-y-1">
+                              {specialOffers.map((off) => (
+                                <li key={off.id} className="text-[15px] font-semibold text-amber-900 leading-snug">
+                                  <Link to={`/dining/${off.slug || off.id}`} className="hover:text-lake-800 hover:underline inline-flex items-start gap-1.5">
+                                    <span className="text-amber-600 shrink-0">&bull;</span>
+                                    <span>{off.title}</span>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         );
                       })()}
                     </div>

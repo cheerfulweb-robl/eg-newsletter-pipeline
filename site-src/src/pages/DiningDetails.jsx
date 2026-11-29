@@ -29,6 +29,7 @@ export default function DiningDetails() {
   const location = useLocation();
   const from = location.state?.from || null;
   const [restaurant, setRestaurant] = useState(null);
+  const [otherSpecials, setOtherSpecials] = useState([]);
   const [businessSlug, setBusinessSlug] = useState(null);
   const [businessDir, setBusinessDir] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -39,8 +40,10 @@ export default function DiningDetails() {
     let alive = true;
     const bName = String(restaurant?.business_name || '').trim();
     const dirId = restaurant?.directory_listing_id || null;
+    const curId = restaurant?.id || null;
     setBusinessSlug(null);
     setBusinessDir(null);
+    setOtherSpecials([]);
     if (!dirId && bName.length < 2) return undefined;
     (async () => {
       try {
@@ -66,10 +69,32 @@ export default function DiningDetails() {
           if (row.slug) setBusinessSlug(row.slug);
           setBusinessDir(row);
         }
+
+        // Load all other active dining specials for this restaurant so they display together at the top
+        if (bName.length >= 3) {
+          const shortBase = bName.replace(/^the\s+/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
+          const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, '\\$&');
+          const today = new Date().toISOString().slice(0, 10);
+          let sq = supabase
+            .from('vendor_events')
+            .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, price_text, summary')
+            .eq('status', 'approved')
+            .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
+            .or(`expires_after.is.null,expires_after.gte.${today}`)
+            .ilike('business_name', `%${fuzzyBase}%`)
+            .order('event_start_date', { ascending: true, nullsFirst: false })
+            .limit(12);
+          if (curId) sq = sq.neq('id', curId);
+          const { data: spRows } = await sq;
+          if (alive && Array.isArray(spRows)) {
+            const isRegular = (t) => /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test((stripServiceTags(t) || t || '').trim());
+            setOtherSpecials(spRows.filter((s) => !isRegular(s.title)));
+          }
+        }
       } catch (_) {}
     })();
     return () => { alive = false; };
-  }, [restaurant?.business_name, restaurant?.directory_listing_id]);
+  }, [restaurant?.id, restaurant?.business_name, restaurant?.directory_listing_id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -586,7 +611,7 @@ export default function DiningDetails() {
 
             </div>
 
-            {/* Full Description Section */}
+              {/* Full Description Section */}
             <div className="p-5 sm:p-8 border-b border-slate-100">
               <h2 className="text-lg sm:text-xl font-bold text-slate-950 mb-3 flex items-center gap-2">
                 <Utensils className="w-5 h-5 text-[#00008b]" />
@@ -595,6 +620,52 @@ export default function DiningDetails() {
               <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-5 rounded-2xl border border-slate-200">
                 {restaurant.summary ? restaurant.summary : 'No additional description provided.'}
               </div>
+
+              {/* Other Current Dining Specials at This Restaurant — displayed right here with the main special */}
+              {otherSpecials.length > 0 && (
+                <div className="mt-5 p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Also Available at {restaurant.business_name} ({otherSpecials.length} More {otherSpecials.length === 1 ? 'Special' : 'Specials'})</span>
+                    </h3>
+                  </div>
+                  <div className="grid gap-2.5">
+                    {otherSpecials.map((sp) => {
+                      const spTitle = stripServiceTags(sp.title) || sp.title;
+                      const spSchedule = [sp.event_date_label, sp.price_text].filter(Boolean).join(' • ');
+                      return (
+                        <Link
+                          key={sp.id}
+                          to={detailPath(sp)}
+                          className="block p-3.5 rounded-xl bg-white border border-amber-200/90 hover:border-[#00008b] shadow-2xs transition-all group"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-base font-extrabold text-slate-950 group-hover:text-[#00008b] break-words">
+                                &#9733; {spTitle}
+                              </div>
+                              {spSchedule && (
+                                <div className="text-xs font-semibold text-amber-900 mt-0.5">
+                                  {spSchedule}
+                                </div>
+                              )}
+                              {sp.summary && (
+                                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                                  {sp.summary}
+                                </p>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
+                              View Special &rarr;
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Menu / Website Link */}
               {restaurant.link && restaurant.link !== 'https://welcomeeg.ca/dining' && (
@@ -765,7 +836,7 @@ export default function DiningDetails() {
         </div>
 
         {/* The business's page and its other current offers */}
-        {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} />}
+        {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} hideDiningSpecials />}
 
       </div>
     </div>

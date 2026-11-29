@@ -51,14 +51,14 @@ function shortDate(item) {
 }
 
 const GROUPS = [
-  { key: 'event', label: 'Events', Icon: Calendar },
   { key: 'dining', label: 'Dining specials', Icon: Utensils },
   { key: 'sale', label: 'Sales & offers', Icon: Tag },
+  { key: 'event', label: 'Events', Icon: Calendar },
 ];
 
 // Used on listing pages (event = the listing being shown) and on the business page
 // (/businesses/<name>: listing passed in directly, page = 'business').
-export default function BusinessPanel({ event, listing: listingProp = null, page = 'event-details' }) {
+export default function BusinessPanel({ event, listing: listingProp = null, page = 'event-details', hideDiningSpecials = false }) {
   const location = useLocation();
   const [listing, setListing] = useState(listingProp);
   const [related, setRelated] = useState([]);
@@ -132,7 +132,14 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     return () => { alive = false; };
   }, [businessName, excludeId, listingProp]);
 
-  if (!listing && related.length === 0 && page !== 'business') return null;
+  const isGenericMenuRow = (item) => /^(regular menu(\s*&\s*dining info)?)$/i.test(String(item?.title || '').trim());
+  const rawFilteredRelated = hideDiningSpecials ? related.filter((it) => kindOf(it) !== 'dining') : related;
+  const hasRealDiningSpecial = rawFilteredRelated.some((it) => kindOf(it) === 'dining' && !isGenericMenuRow(it));
+  const visibleRelated = hasRealDiningSpecial
+    ? rawFilteredRelated.filter((it) => !(kindOf(it) === 'dining' && isGenericMenuRow(it)))
+    : rawFilteredRelated;
+
+  if (!listing && visibleRelated.length === 0 && page !== 'business') return null;
 
   const siteLink = listing && hasMerchantLink(listing.link)
     ? (trackedLink('directory', listing.id, page === 'business' ? 'business-page' : 'event-details-business') || safeHref(listing.link))
@@ -162,6 +169,57 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     />
   ) : null;
 
+  const relatedSection = visibleRelated.length > 0 ? (
+    <div className={page === 'business' ? 'rounded-2xl border border-amber-200 bg-amber-50/50 p-4 sm:p-5 space-y-4' : 'space-y-4'}>
+      <h3 className="text-sm font-black uppercase tracking-wider text-gray-800">{page === 'business' ? 'Current Specials, Events & Offers' : `More from ${listing?.name || businessName}`}</h3>
+      {GROUPS.map(({ key, label, Icon }) => {
+        const items = visibleRelated.filter((it) => kindOf(it) === key);
+        if (!items.length) return null;
+        const isExpanded = !!expandedGroups[key];
+        const visibleItems = isExpanded ? items : items.slice(0, 4);
+        return (
+          <div key={key}>
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-gray-600 mb-2">
+              <Icon className="w-3.5 h-3.5 text-amber-700" /> {label}
+            </p>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {visibleItems.map((it) => (
+                <li key={it.id}>
+                  <Link
+                    to={detailPath(it)}
+                    state={page === 'business' && listing?.slug ? {
+                      from: {
+                        path: `/businesses/${listing.slug}`,
+                        label: listing.name,
+                        sectionPath: key === 'dining' ? '/dining' : key === 'sale' ? '/sales' : '/events',
+                        sectionLabel: key === 'dining' ? 'Dining' : key === 'sale' ? 'Sales' : 'Events',
+                      },
+                    } : undefined}
+                    className="block p-3 rounded-xl border border-gray-200 bg-white hover:border-amber-400 transition shadow-sm"
+                  >
+                    <span className="block text-sm font-bold text-gray-900 break-words">{it.title}</span>
+                    <span className="block text-xs text-gray-600 mt-0.5">
+                      {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {items.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }))}
+                className="mt-2.5 text-xs font-bold text-[#00008b] hover:underline"
+              >
+                {isExpanded ? 'Show fewer' : `Show all ${items.length} ${label.toLowerCase()}`}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <section className="mt-8 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6">
       <div className={page === 'business' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start gap-6' : 'space-y-6'}>
@@ -183,9 +241,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             </div>
           </div>
 
-      {listing?.notes && String(listing.notes).trim() && (
-        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{String(listing.notes).trim()}</p>
-      )}
+      {page === 'business' && relatedSection}
 
       {listing && (
         <div className={page === 'business' ? 'grid gap-3 sm:grid-cols-2 text-sm' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm'}>
@@ -223,6 +279,10 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         </div>
       )}
 
+      {listing?.notes && String(listing.notes).trim() && (
+        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{String(listing.notes).trim()}</p>
+      )}
+
       {listing?.slug && page !== 'business' && (
         <Link to={businessPath(listing)} state={fromState} className="inline-flex items-center gap-1 text-sm font-black text-[#00008b] hover:underline">
           See the {listing.name} page <ArrowRight className="w-4 h-4" />
@@ -236,60 +296,11 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         )}
       </div>
 
-      {page === 'business' && related.length === 0 && (
+      {page === 'business' && visibleRelated.length === 0 && (
         <p className="text-sm text-gray-500">No upcoming events, dining specials or sales right now. Check back soon.</p>
       )}
 
-      {related.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wider text-gray-800">{page === 'business' ? 'Specials, Events & Offers' : `More from ${listing?.name || businessName}`}</h3>
-          {GROUPS.map(({ key, label, Icon }) => {
-            const items = related.filter((it) => kindOf(it) === key);
-            if (!items.length) return null;
-            const isExpanded = !!expandedGroups[key];
-            const visibleItems = isExpanded ? items : items.slice(0, 4);
-            return (
-              <div key={key}>
-                <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-gray-500 mb-2">
-                  <Icon className="w-3.5 h-3.5" /> {label}
-                </p>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {visibleItems.map((it) => (
-                    <li key={it.id}>
-                      <Link
-                        to={detailPath(it)}
-                        state={page === 'business' && listing?.slug ? {
-                          from: {
-                            path: `/businesses/${listing.slug}`,
-                            label: listing.name,
-                            sectionPath: key === 'dining' ? '/dining' : key === 'sale' ? '/sales' : '/events',
-                            sectionLabel: key === 'dining' ? 'Dining' : key === 'sale' ? 'Sales' : 'Events',
-                          },
-                        } : undefined}
-                        className="block p-3 rounded-xl border border-gray-200 bg-gray-50 hover:border-blue-400 transition"
-                      >
-                        <span className="block text-sm font-bold text-gray-900 break-words">{it.title}</span>
-                        <span className="block text-xs text-gray-600 mt-0.5">
-                          {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {items.length > 4 && (
-                  <button
-                    type="button"
-                    onClick={() => setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }))}
-                    className="mt-2.5 text-xs font-bold text-[#00008b] hover:underline"
-                  >
-                    {isExpanded ? 'Show fewer' : `Show all ${items.length} ${label.toLowerCase()}`}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {page !== 'business' && relatedSection}
 
       {Array.isArray(listing?.gallery_urls) && listing.gallery_urls.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
