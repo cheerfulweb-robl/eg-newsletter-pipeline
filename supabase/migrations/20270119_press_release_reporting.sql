@@ -4,6 +4,15 @@
 
 begin;
 
+create table if not exists public.listing_daily_views (
+  day date not null,
+  item_kind text not null check (item_kind in ('listing', 'directory', 'partner', 'press')),
+  item_id uuid not null,
+  business_id uuid references public.directory_listings(id) on delete set null,
+  views integer not null default 0,
+  primary key (day, item_kind, item_id)
+);
+
 alter table public.press_articles
   add column if not exists view_count integer not null default 0,
   add column if not exists daily_report_enabled boolean not null default false,
