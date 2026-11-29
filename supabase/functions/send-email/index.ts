@@ -715,7 +715,6 @@ serve(async (req) => {
           id: userId,
           role: staffRole,
           active: true,
-          is_admin: staffRole === 'super_admin' || staffRole === 'second_admin',
           ...(fullName ? { full_name: fullName } : {}),
         }),
       });

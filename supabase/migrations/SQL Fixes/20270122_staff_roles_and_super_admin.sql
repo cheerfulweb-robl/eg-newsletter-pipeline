@@ -7,11 +7,10 @@
 -- Existing listing/business submitter roles (submitter, vendor, merchant, merchant_staff, resident) remain unchanged.
 
 -- 1. Ensure Robert Lee's owner/admin accounts are boosted to super_admin
-insert into public.user_profiles (id, role, active, is_admin, full_name)
+insert into public.user_profiles (id, role, active, full_name)
 select
   u.id,
   'super_admin',
-  true,
   true,
   coalesce(nullif(trim(u.raw_user_meta_data->>'full_name'), ''), 'Robert Lee')
 from auth.users u
@@ -24,8 +23,7 @@ where lower(u.email) in (
 )
 on conflict (id) do update
   set role = 'super_admin',
-      active = true,
-      is_admin = true;
+      active = true;
 
 -- 2. Helper: return normalized active staff role for current authenticated user
 create or replace function public.wg_current_staff_role()
@@ -88,8 +86,7 @@ begin
   left join auth.users u on u.id = up.id
   where lower(trim(coalesce(up.role, ''))) in (
     'super_admin', 'second_admin', 'admin', 'content_admin', 'editorial', 'viewer', 'staff', 'sales_rep'
-  )
-  or up.is_admin = true;
+  );
 
   return jsonb_build_object('ok', true, 'accounts', v_rows);
 end;
@@ -131,8 +128,7 @@ begin
 
   update public.user_profiles
      set role = v_clean_role,
-         active = coalesce(is_active, true),
-         is_admin = (v_clean_role in ('super_admin', 'second_admin'))
+         active = coalesce(is_active, true)
    where id = target_user_id;
 
   if not found then
