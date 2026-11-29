@@ -162,10 +162,13 @@
             try { sessionStorage.setItem("wg_recent_staff_invites", JSON.stringify(map)); } catch (_) {}
         }
 
-        function showInviteBanner(msg) {
+        function showInviteBanner(msg, isError) {
             ["invite-sent-banner", "staff-list-banner"].forEach(function (id) {
                 const el = document.getElementById(id);
                 if (!el) return;
+                el.style.background = isError ? "#fef2f2" : "#ecfdf5";
+                el.style.borderColor = isError ? "#ef4444" : "#10b981";
+                el.style.color = isError ? "#991b1b" : "#065f46";
                 el.textContent = msg;
                 el.style.display = "block";
             });
@@ -268,7 +271,10 @@
                 try {
                     const { data: s } = await sbClient.auth.getSession();
                     const token = s && s.session ? s.session.access_token : "";
-                    const cfg = window.WG_CONFIG || {};
+                    const cfg = window.GEORGINA_CONFIG || window.GeorginaStore || {};
+                    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+                        throw new Error("Supabase configuration is not loaded.");
+                    }
                     const res = await fetch(cfg.SUPABASE_URL + "/functions/v1/send-email", {
                         method: "POST",
                         headers: {
@@ -292,7 +298,9 @@
                     document.getElementById("create-staff-form").reset();
                     await loadStaffAccounts();
                 } catch (err) {
-                    showAlert("Could not create staff account: " + (err.message || err), "error");
+                    const errMsg = "Could not create staff account: " + (err.message || err);
+                    showAlert(errMsg, "error");
+                    showInviteBanner(errMsg, true);
                 } finally {
                     btn.disabled = false;
                     btn.textContent = "Create Account & Send Invite";
