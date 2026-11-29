@@ -225,7 +225,7 @@ def main() -> int:
 
     today_tor = datetime.now(TORONTO).date()
     if args.cadence == "daily":
-        start_d = end_d = today_tor - timedelta(days=1)
+        start_d = end_d = today_tor - timedelta(days=2)
     elif args.cadence == "monthly":
         start_d, end_d = previous_month_window(today_tor)
     else:
