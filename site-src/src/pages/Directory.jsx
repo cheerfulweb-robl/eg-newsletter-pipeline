@@ -97,7 +97,7 @@ export default function Directory() {
           Promise.all([
             supabase
               .from('directory_listings')
-              .select('id, name, category, community, location, link, phone, slug, status, is_featured, description')
+              .select('id, name, category, community, location, link, phone, slug, status, notes')
               .eq('status', 'approved')
               .order('name', { ascending: true }),
             supabase
