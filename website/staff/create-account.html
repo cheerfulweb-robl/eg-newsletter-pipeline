@@ -91,6 +91,7 @@
                             <button type="submit" id="btn-create-staff" class="btn btn-primary" style="width:100%;">Create Account &amp; Send Invite</button>
                         </div>
                     </form>
+                    <div id="invite-sent-banner" style="display:none;margin-top:14px;padding:12px 14px;border-radius:8px;background:#ecfdf5;border:1px solid #10b981;color:#065f46;font-weight:700;font-size:13.5px;"></div>
                 </section>
 
                 <section class="card">
@@ -101,6 +102,7 @@
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="loadStaffAccounts()">Refresh</button>
                     </div>
+                    <div id="staff-list-banner" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;background:#ecfdf5;border:1px solid #10b981;color:#065f46;font-weight:700;font-size:13.5px;"></div>
                     <div class="table-wrap">
                         <table class="data-table">
                             <thead>
@@ -139,6 +141,36 @@
             return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
 
+        function getRecentInvites() {
+            try {
+                const raw = sessionStorage.getItem("wg_recent_staff_invites");
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === "object" ? parsed : {};
+            } catch (_) { return {}; }
+        }
+
+        function saveRecentInvite(email, fullName, role) {
+            const key = String(email || "").trim().toLowerCase();
+            if (!key) return;
+            const map = getRecentInvites();
+            map[key] = {
+                email: key,
+                full_name: fullName || "",
+                role: role || "viewer",
+                sentAt: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+            };
+            try { sessionStorage.setItem("wg_recent_staff_invites", JSON.stringify(map)); } catch (_) {}
+        }
+
+        function showInviteBanner(msg) {
+            ["invite-sent-banner", "staff-list-banner"].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = msg;
+                el.style.display = "block";
+            });
+        }
+
         window.loadStaffAccounts = async function () {
             const tbody = document.getElementById("staff-tbody");
             if (!sbClient || !tbody) return;
@@ -147,14 +179,22 @@
                 tbody.innerHTML = '<tr><td colspan="5">Could not load staff accounts: ' + escapeHtml((error && error.message) || (data && data.error) || "Run 20270122_staff_roles_and_super_admin.sql in Supabase SQL Editor.") + "</td></tr>";
                 return;
             }
-            const rows = Array.isArray(data.accounts) ? data.accounts : [];
+            const recentMap = getRecentInvites();
+            const dbRows = Array.isArray(data.accounts) ? data.accounts : [];
+            const seenEmails = new Set(dbRows.map(function (r) { return String(r.email || "").trim().toLowerCase(); }));
+            const pendingOnly = Object.keys(recentMap).filter(function (k) { return !seenEmails.has(k); }).map(function (k) {
+                return { id: "", email: recentMap[k].email, full_name: recentMap[k].full_name, role: recentMap[k].role, active: true, _pendingLocal: true };
+            });
+            const rows = pendingOnly.concat(dbRows);
             if (!rows.length) {
                 tbody.innerHTML = '<tr><td colspan="5">No staff accounts found.</td></tr>';
                 return;
             }
             tbody.innerHTML = rows.map(function (row) {
-                const isSelf = row.id === currentUserId;
+                const isSelf = row.id && row.id === currentUserId;
                 const role = row.role || "viewer";
+                const emailKey = String(row.email || "").trim().toLowerCase();
+                const recent = recentMap[emailKey];
                 const opts = [
                     ["viewer", "Viewer"],
                     ["content_admin", "Content Admin"],
@@ -163,13 +203,18 @@
                 ].map(function (o) {
                     return '<option value="' + o[0] + '"' + (role === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
                 }).join("");
+                const inviteBadge = recent ? ' <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;">Invite Sent' + (recent.sentAt ? ' (' + escapeHtml(recent.sentAt) + ')' : '') + '</span>' : '';
+                const statusHtml = row._pendingLocal
+                    ? '<span style="color:#047857;font-weight:700;">Invite Sent</span>'
+                    : (row.active ? '<span style="color:#047857;font-weight:700;">Active</span>' + inviteBadge : '<span style="color:#b91c1c;font-weight:700;">Disabled</span>');
                 return '<tr>' +
                     '<td><strong>' + escapeHtml(row.email || "(no email)") + '</strong>' + (isSelf ? ' <span style="font-size:12px;color:#0284c7;">(You)</span>' : '') + '</td>' +
                     '<td>' + escapeHtml(row.full_name || "—") + '</td>' +
-                    '<td><select id="role-' + escapeHtml(row.id) + '" class="form-control" style="min-width:170px;"' + (isSelf ? ' disabled' : '') + '>' + opts + '</select></td>' +
-                    '<td>' + (row.active ? '<span style="color:#047857;font-weight:700;">Active</span>' : '<span style="color:#b91c1c;font-weight:700;">Disabled</span>') + '</td>' +
+                    '<td><select id="role-' + escapeHtml(row.id || emailKey) + '" class="form-control" style="min-width:170px;"' + ((isSelf || row._pendingLocal) ? ' disabled' : '') + '>' + opts + '</select></td>' +
+                    '<td>' + statusHtml + '</td>' +
                     '<td style="display:flex;gap:8px;flex-wrap:wrap;">' +
                         (isSelf ? '<span style="color:var(--muted);">Locked (self)</span>' :
+                        row._pendingLocal ? '<span style="color:var(--muted);font-size:12px;">Click Refresh to manage</span>' :
                         '<button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(\'' + escapeHtml(row.id) + '\', true)">Save Role</button>' +
                         '<button type="button" class="btn btn-secondary btn-sm" onclick="saveStaffRow(\'' + escapeHtml(row.id) + '\', ' + (!row.active ? 'true' : 'false') + ')">' + (row.active ? 'Disable' : 'Enable') + '</button>') +
                     '</td>' +
@@ -240,7 +285,10 @@
                     if (!res.ok || !out.success) {
                         throw new Error(out.error || ("HTTP " + res.status));
                     }
-                    showAlert("Account created and set-password invite sent to " + email + " (" + staffRole + ").", "success");
+                    saveRecentInvite(email, fullName, staffRole);
+                    const inviteMsg = "Invite sent to " + email + " (" + staffRole + ").";
+                    showAlert("Account created and " + inviteMsg, "success");
+                    showInviteBanner(inviteMsg);
                     document.getElementById("create-staff-form").reset();
                     await loadStaffAccounts();
                 } catch (err) {
