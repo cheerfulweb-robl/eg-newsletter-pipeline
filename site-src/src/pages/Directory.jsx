@@ -380,6 +380,17 @@ export default function Directory() {
               <span>50 Listings Per Directory Page</span>
             </span>
           </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a
+              href="/hamper/apply.html"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl bg-sun-400 hover:bg-sun-300 text-lake-950 font-black text-base shadow-lg transition-all"
+            >
+              <Store className="w-5 h-5" aria-hidden="true" />
+              <span>Submit Your Business and Add Your Specials</span>
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
 
