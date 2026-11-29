@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
-import { trackedLink, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
+import { trackedLink, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS, hasMerchantLink } from '../utils/links';
 import {
   Utensils,
   MapPin,
@@ -28,6 +28,7 @@ export default function DiningDetails() {
   const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState(null);
   const [businessSlug, setBusinessSlug] = useState(null);
+  const [businessDir, setBusinessDir] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -37,8 +38,9 @@ export default function DiningDetails() {
     const bName = String(restaurant?.business_name || '').trim();
     const dirId = restaurant?.directory_listing_id || null;
     setBusinessSlug(null);
+    setBusinessDir(null);
     if (!dirId && bName.length < 2) return undefined;
-    let q = supabase.from('directory_listings').select('slug').eq('status', 'approved');
+    let q = supabase.from('directory_listings').select('id, slug, link').eq('status', 'approved');
     if (dirId) {
       q = q.eq('id', dirId);
     } else {
@@ -47,7 +49,10 @@ export default function DiningDetails() {
     }
     q.limit(1)
       .then(({ data }) => {
-        if (alive && data && data[0] && data[0].slug) setBusinessSlug(data[0].slug);
+        if (alive && data && data[0]) {
+          if (data[0].slug) setBusinessSlug(data[0].slug);
+          setBusinessDir(data[0]);
+        }
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -373,17 +378,31 @@ export default function DiningDetails() {
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Directions &amp; Reviews</span>
               </a>
-              {restaurant.link && restaurant.link !== 'https://welcomeeg.ca/dining' && (
-                <a
-                  href={trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>Menu &bull; Website</span>
-                </a>
-              )}
+              {(() => {
+                const hasOwnLink = hasMerchantLink(restaurant.link);
+                const hasDirLink = Boolean(businessDir && hasMerchantLink(businessDir.link));
+                const outHref = hasOwnLink
+                  ? (trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link)
+                  : hasDirLink
+                  ? (trackedLink('directory', businessDir.id, 'dining-details') || businessDir.link)
+                  : null;
+                return outHref ? (
+                  <a
+                    href={outHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>Menu &bull; Website</span>
+                  </a>
+                ) : (
+                  <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>No website listed</span>
+                  </span>
+                );
+              })()}
               <button
                 type="button"
                 onClick={handleNativeShare}

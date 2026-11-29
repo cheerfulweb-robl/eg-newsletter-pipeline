@@ -542,7 +542,7 @@ export default function Directory() {
       {paginatedListings.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
           {paginatedListings.map((item, idx) => {
-            const hasExternal = item.link && item.link.startsWith('http');
+            const hasExternal = hasMerchantLink(item.link);
             const mapQuery = `${item.name}, ${item.location || ''}${item.location && item.location.toLowerCase().includes('georgina') ? '' : ', East Gwillimbury, ON'}`.trim();
             const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
 

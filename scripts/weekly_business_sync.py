@@ -157,6 +157,23 @@ class SupabaseRest:
         r = requests.patch(f"{self.base}/{table}", headers=headers, params=filters, json=payload, timeout=20)
         r.raise_for_status()
 
+    def upsert_vendor_event(self, payload: dict[str, Any]) -> None:
+        slug = payload.get("slug")
+        existing = self.get("vendor_events", {"select": "id", "slug": f"eq.{slug}", "limit": "1"}) if slug else []
+        headers = {**self.headers, "Prefer": "return=minimal"}
+        if existing and existing[0].get("id"):
+            r = requests.patch(
+                f"{self.base}/vendor_events",
+                headers=headers,
+                params={"id": f"eq.{existing[0]['id']}"},
+                json=payload,
+                timeout=20,
+            )
+        else:
+            r = requests.post(f"{self.base}/vendor_events", headers=headers, json=payload, timeout=20)
+        if not r.ok:
+            print(f"  [WARN] vendor_events save ({slug}): HTTP {r.status_code} {r.text[:200]}")
+
 
 def resolve_supabase_client(supa_url: str) -> SupabaseRest:
     candidates = []
@@ -192,6 +209,21 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
         "directory_listings",
         {"select": "id,name,category,community,location,link,phone,notes,status", "status": "eq.approved", "order": "name.asc"},
     )
+    dir_link_by_name = {
+        str(b.get("name") or "").strip().lower(): str(b.get("link") or "").strip()
+        for b in listings
+        if b.get("name") and re.match(r"^https?://", str(b.get("link") or "").strip(), re.I)
+        and not re.search(r"welcome(eg|georgina)\.ca", str(b.get("link") or ""), re.I)
+    }
+    try:
+        ve_rows = db.get("vendor_events", {"select": "id,business_name,link"})
+        for vr in ve_rows:
+            vlink = str(vr.get("link") or "").strip()
+            if not vlink or re.search(r"^https?://(www\.)?welcome(eg|georgina)\.ca(/|$)", vlink, re.I):
+                real_link = dir_link_by_name.get(str(vr.get("business_name") or "").strip().lower(), "")
+                db.patch("vendor_events", {"id": f"eq.{vr['id']}"}, {"link": real_link or None})
+    except Exception as exc:
+        print(f"Warning: vendor_events link repair skipped: {exc}")
     has_state_table = True
     try:
         states = {s["directory_listing_id"]: s for s in db.get("business_scrape_state", {"select": "*"})}
@@ -261,8 +293,7 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
 
         if is_dining:
             dining_slug = f"{slugify(biz['name'])}-dining"
-            db.upsert(
-                "vendor_events",
+            db.upsert_vendor_event(
                 {
                     "slug": dining_slug,
                     "title": offer_text if has_offer else DEFAULT_DINING_TITLE,
@@ -275,16 +306,14 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
                     "summary": biz.get("notes") or "",
                     "date_type": "ongoing",
                     "status": "approved",
-                },
-                "slug",
+                }
             )
 
         for ev in events[:5]:
             if not isinstance(ev, dict) or not ev.get("title") or not ev.get("event_start_date"):
                 continue
             ev_slug = f"{slugify(biz['name'])}-{slugify(ev['title'])}-{ev['event_start_date']}"[:80]
-            db.upsert(
-                "vendor_events",
+            db.upsert_vendor_event(
                 {
                     "slug": ev_slug,
                     "title": str(ev["title"])[:140],
@@ -295,16 +324,14 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
                     "link": url,
                     "event_start_date": ev["event_start_date"],
                     "status": "pending",
-                },
-                "slug",
+                }
             )
 
         for sl in sales[:5]:
             if not isinstance(sl, dict) or not sl.get("title"):
                 continue
             sl_slug = f"{slugify(biz['name'])}-{slugify(sl['title'])}"[:80]
-            db.upsert(
-                "vendor_events",
+            db.upsert_vendor_event(
                 {
                     "slug": sl_slug,
                     "title": str(sl["title"])[:140],
@@ -315,8 +342,7 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
                     "link": url,
                     "expires_after": sl.get("expires_after") or None,
                     "status": "pending",
-                },
-                "slug",
+                }
             )
 
         status_label = "removed" if removed_anything else ("updated" if prev else "new")

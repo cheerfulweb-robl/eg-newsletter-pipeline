@@ -837,6 +837,13 @@
 
             const diningRx = /(restaurant|cafe|coffee|bakery|bistro|pub|grill|pizza|diner|eatery|sushi|thai|indian|italian|chinese|burger|taco|menu|dining|catering|brewery|winery|food)/i;
             const slugify = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "listing";
+            const saveVendorEventBySlug = async (payload) => {
+                const { data: ex } = await sbClient.from("vendor_events").select("id").eq("slug", payload.slug).limit(1);
+                if (ex && ex[0] && ex[0].id) {
+                    return await sbClient.from("vendor_events").update(payload).eq("id", ex[0].id);
+                }
+                return await sbClient.from("vendor_events").insert(payload);
+            };
             let diningCnt = 0, specialCnt = 0, eventCnt = 0, saleCnt = 0, skipped = 0;
 
             for (let i = 0; i < batch.length; i++) {
@@ -855,7 +862,7 @@
                     const isDining = Boolean(diningItem || diningRx.test(`${b.name || ""} ${b.category || ""} ${b.notes || ""}`));
                     if (isDining) {
                         const offerTitle = diningItem && String(diningItem.title || "").trim() ? String(diningItem.title).trim().slice(0, 140) : "Regular Menu & Dining Info";
-                        const { error: dErr } = await sbClient.from("vendor_events").upsert({
+                        const { error: dErr } = await saveVendorEventBySlug({
                             slug: `${slugify(b.name)}-dining`,
                             title: offerTitle,
                             business_name: b.name,
@@ -867,11 +874,11 @@
                             summary: b.notes || (diningItem && diningItem.summary) || "",
                             date_type: "ongoing",
                             status: "approved"
-                        }, { onConflict: "slug" });
+                        });
                         if (!dErr) { diningCnt++; if (offerTitle !== "Regular Menu & Dining Info") specialCnt++; }
                     }
                     for (const ev of items.filter(x => String(x.category || "").toLowerCase() === "events" && x.title && x.event_start_date).slice(0, 3)) {
-                        const { error: eErr } = await sbClient.from("vendor_events").upsert({
+                        const { error: eErr } = await saveVendorEventBySlug({
                             slug: `${slugify(b.name)}-${slugify(ev.title)}-${ev.event_start_date}`.slice(0, 80),
                             title: String(ev.title).slice(0, 140),
                             business_name: b.name,
@@ -881,11 +888,11 @@
                             link: b.link,
                             event_start_date: ev.event_start_date,
                             status: "pending"
-                        }, { onConflict: "slug" });
+                        });
                         if (!eErr) eventCnt++;
                     }
                     for (const sl of items.filter(x => String(x.category || "").toLowerCase() === "sales" && x.title).slice(0, 3)) {
-                        const { error: sErr } = await sbClient.from("vendor_events").upsert({
+                        const { error: sErr } = await saveVendorEventBySlug({
                             slug: `${slugify(b.name)}-${slugify(sl.title)}`.slice(0, 80),
                             title: String(sl.title).slice(0, 140),
                             business_name: b.name,
@@ -895,7 +902,7 @@
                             link: b.link,
                             expires_after: sl.expires_after || null,
                             status: "pending"
-                        }, { onConflict: "slug" });
+                        });
                         if (!sErr) saleCnt++;
                     }
                 } catch (_) { skipped++; }
