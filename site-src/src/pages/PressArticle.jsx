@@ -83,6 +83,9 @@ export default function PressArticle() {
           setArticle(data);
           // Set page title for SEO
           document.title = `${data.title} | Welcome East Gwillimbury Pressroom`;
+          Promise.resolve(
+            supabase.rpc('increment_listing_impression', { target_table: 'press_articles', target_id: data.id })
+          ).catch(() => {});
         }
       } catch (err) {
         console.error('Error fetching press article:', err);

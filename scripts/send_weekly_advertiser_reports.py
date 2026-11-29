@@ -164,11 +164,46 @@ def render_email(site_name: str, domain: str, row: dict, start_d: date, end_d: d
     return subject, body
 
 
+def render_press_email(site_name: str, domain: str, row: dict, start_d: date, end_d: date, cadence: str) -> tuple[str, str]:
+    title = html.escape(str(row.get("title") or "Press Release"))
+    biz = html.escape(str(row.get("business_name") or ""))
+    slug = urllib.parse.quote(str(row.get("slug") or ""))
+    views = int(row.get("views") or 0)
+    clicks = int(row.get("clicks") or 0)
+    period_label = f"{start_d:%b %d, %Y}" if cadence == "daily" else (f"{start_d:%b %d} – {end_d:%b %d, %Y}" if cadence == "weekly" else f"{start_d:%B %Y}")
+    cadence_title = cadence.title()
+    article_url = f"https://{domain}/press/{slug}" if slug else f"https://{domain}/press"
+    subject = f"{site_name}: {cadence_title} Press Release Report ({period_label}) — {row.get('title') or 'Pressroom'}"
+    body = f"""
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#f8fafc;">
+      <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;">
+        <p style="margin:0 0 6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0b3b5c;">{html.escape(site_name)} &bull; {cadence_title} Press Release Report</p>
+        <h1 style="margin:0 0 6px;font-size:20px;color:#0f172a;">{title}</h1>
+        <p style="margin:0 0 18px;font-size:14px;color:#475569;">{biz} &bull; <strong>{html.escape(period_label)}</strong></p>
+        <table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin:0 -10px 22px;">
+          <tr>
+            <td style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px;text-align:center;width:50%;">
+              <div style="font-size:26px;font-weight:900;color:#166534;">{views:,}</div>
+              <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#475569;">Article Views</div>
+            </td>
+            <td style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:14px;text-align:center;width:50%;">
+              <div style="font-size:26px;font-weight:900;color:#c2410c;">{clicks:,}</div>
+              <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#475569;">Outbound Clicks</div>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:0;"><a href="{article_url}" style="display:inline-block;padding:12px 22px;border-radius:9999px;background:#00008b;color:#ffffff;font-weight:800;font-size:14px;text-decoration:none;">View Published Press Release &rarr;</a></p>
+      </div>
+    </div>
+    """
+    return subject, body
+
+
 def main() -> int:
     import urllib.parse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cadence", choices=["weekly", "monthly"], default="weekly")
+    parser.add_argument("--cadence", choices=["daily", "weekly", "monthly"], default="weekly")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--test-recipient", default="")
     args = parser.parse_args()
@@ -189,34 +224,60 @@ def main() -> int:
     sender_email = cfg.get("contactEmail", f"contact@{domain}")
 
     today_tor = datetime.now(TORONTO).date()
-    if args.cadence == "monthly":
+    if args.cadence == "daily":
+        start_d = end_d = today_tor - timedelta(days=1)
+    elif args.cadence == "monthly":
         start_d, end_d = previous_month_window(today_tor)
     else:
         start_d, end_d = tue_to_mon_window(today_tor)
 
-    rows = sb_rpc(
+    sent = 0
+    if args.cadence in ("weekly", "monthly"):
+        rows = sb_rpc(
+            sb_url,
+            svc_key,
+            "wg_weekly_advertiser_rollup",
+            {"p_week_start": start_d.isoformat(), "p_week_end": end_d.isoformat(), "p_cadence": args.cadence},
+        ) or []
+        print(f"{args.cadence.title()} rollup {start_d}..{end_d}: {len(rows)} subscribed recipients")
+
+        for row in rows:
+            raw_email = str(row.get("email") or "").strip()
+            if raw_email.lower().startswith("crawler@"):
+                continue
+            to_email = args.test_recipient.strip() or raw_email
+            if not to_email or to_email.lower().startswith("crawler@"):
+                continue
+            subject, html_body = render_email(site_name, domain, row, start_d, end_d, args.cadence)
+            if args.dry_run:
+                print(f"[DRY-RUN] -> {to_email}: {subject} (imp={row.get('impressions')}, views={row.get('views')}, clicks={row.get('clicks')})")
+            else:
+                send_brevo(brevo_key, site_name, sender_email, to_email, subject, html_body)
+                if not args.test_recipient:
+                    sb_mark_sent(sb_url, svc_key, str(row.get("email")), args.cadence, end_d)
+            sent += 1
+            if args.test_recipient:
+                break
+
+    pr_rows = sb_rpc(
         sb_url,
         svc_key,
-        "wg_weekly_advertiser_rollup",
-        {"p_week_start": start_d.isoformat(), "p_week_end": end_d.isoformat(), "p_cadence": args.cadence},
+        "wg_press_release_report_rollup",
+        {"p_start_date": start_d.isoformat(), "p_end_date": end_d.isoformat(), "p_cadence": args.cadence},
     ) or []
-    print(f"{args.cadence.title()} rollup {start_d}..{end_d}: {len(rows)} subscribed recipients")
-
-    sent = 0
-    for row in rows:
-        raw_email = str(row.get("email") or "").strip()
+    print(f"{args.cadence.title()} press release rollup {start_d}..{end_d}: {len(pr_rows)} opted-in articles")
+    for pr in pr_rows:
+        raw_email = str(pr.get("email") or "").strip()
         if raw_email.lower().startswith("crawler@"):
             continue
         to_email = args.test_recipient.strip() or raw_email
         if not to_email or to_email.lower().startswith("crawler@"):
             continue
-        subject, html_body = render_email(site_name, domain, row, start_d, end_d, args.cadence)
+        subject, html_body = render_press_email(site_name, domain, pr, start_d, end_d, args.cadence)
         if args.dry_run:
-            print(f"[DRY-RUN] -> {to_email}: {subject} (imp={row.get('impressions')}, views={row.get('views')}, clicks={row.get('clicks')})")
+            print(f"[DRY-RUN PRESS] -> {to_email}: {subject} (views={pr.get('views')}, clicks={pr.get('clicks')})")
         else:
             send_brevo(brevo_key, site_name, sender_email, to_email, subject, html_body)
-            if not args.test_recipient:
-                sb_mark_sent(sb_url, svc_key, str(row.get("email")), args.cadence, end_d)
         sent += 1
         if args.test_recipient:
             break

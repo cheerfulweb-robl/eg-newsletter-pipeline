@@ -559,6 +559,7 @@
                         <tr>
                             <th>Headline &amp; Business (NAP)</th>
                             <th>Status</th>
+                            <th>Reports (Default OFF)</th>
                             <th>Published</th>
                             <th>Actions</th>
                         </tr>
@@ -574,6 +575,13 @@
                                     <div style="font-size:11px;color:#64748b;"><code>/press/${escapeHtml(r.slug)}</code></div>
                                 </td>
                                 <td>${r.status === "published" ? '<span class="pr-badge-pub">Published</span>' : '<span class="pr-badge-draft">Draft</span>'}</td>
+                                <td style="white-space:nowrap;">
+                                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                                        <button type="button" class="btn btn-sm ${r.daily_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 7px;" onclick="togglePressReportPref('${r.id}', 'daily', ${r.daily_report_enabled !== true})">Daily: ${r.daily_report_enabled === true ? "ON" : "OFF"}</button>
+                                        <button type="button" class="btn btn-sm ${r.weekly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 7px;" onclick="togglePressReportPref('${r.id}', 'weekly', ${r.weekly_report_enabled !== true})">Weekly: ${r.weekly_report_enabled === true ? "ON" : "OFF"}</button>
+                                        <button type="button" class="btn btn-sm ${r.monthly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 7px;" onclick="togglePressReportPref('${r.id}', 'monthly', ${r.monthly_report_enabled !== true})">Monthly: ${r.monthly_report_enabled === true ? "ON" : "OFF"}</button>
+                                    </div>
+                                </td>
                                 <td style="font-size:12px;white-space:nowrap;">${r.published_at ? escapeHtml(new Date(r.published_at).toLocaleDateString("en-CA")) : "—"}</td>
                                 <td style="white-space:nowrap;">
                                     <button type="button" class="btn btn-secondary btn-sm" onclick="editArticle('${r.id}')">Edit</button>
@@ -586,6 +594,26 @@
                 </table>
             `;
         }
+
+        window.togglePressReportPref = async function (articleId, cadence, nextEnabled) {
+            if (!sbClient) return;
+            const { data, error } = await sbClient.rpc("wg_set_press_report_pref", {
+                article_id_input: articleId,
+                cadence_input: cadence,
+                subscribed_input: !!nextEnabled
+            });
+            if (error || !data || !data.ok) {
+                alert("Could not update press release report setting: " + (error?.message || data?.error || "Unknown error"));
+                return;
+            }
+            const item = cachedArticles.find((a) => String(a.id) === String(articleId));
+            if (item) {
+                if (cadence === "daily") item.daily_report_enabled = !!nextEnabled;
+                if (cadence === "weekly") item.weekly_report_enabled = !!nextEnabled;
+                if (cadence === "monthly") item.monthly_report_enabled = !!nextEnabled;
+            }
+            await loadPressReleases();
+        };
 
         async function loadBusinessPicker() {
             const sel = document.getElementById("pr-biz-picker");

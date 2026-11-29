@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       cadence:
-        description: 'Report cadence: weekly (Tue-Mon) or monthly'
+        description: 'Report cadence: daily (press releases), weekly (Tue-Mon), or monthly'
         required: true
         default: 'weekly'
         type: choice
         options:
+          - daily
           - weekly
           - monthly
       dry_run:
@@ -22,6 +23,8 @@ on:
         default: ''
         type: string
   schedule:
+    # Daily press release report: every day at 13:15 UTC
+    - cron: '15 13 * * *'
     # Weekly Tue-Mon report: Tuesdays at 13:00 UTC (8:00 AM EST / 9:00 AM EDT Toronto)
     - cron: '0 13 * * 2'
     # Monthly report: 1st of every month at 13:30 UTC
@@ -47,6 +50,8 @@ jobs:
           if [ -z "$CADENCE" ]; then
             if [ "${{ github.event.schedule }}" = "30 13 1 * *" ]; then
               CADENCE="monthly"
+            elif [ "${{ github.event.schedule }}" = "15 13 * * *" ]; then
+              CADENCE="daily"
             else
               CADENCE="weekly"
             fi
