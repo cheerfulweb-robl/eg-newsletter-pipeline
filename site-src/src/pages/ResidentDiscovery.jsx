@@ -5399,7 +5399,7 @@ export default function ResidentDiscovery() {
 
 
 
-                            to={`/events/${evt.slug || evt.id}`}
+                            to={detailPath(evt)}
 
 
 
@@ -5952,7 +5952,7 @@ export default function ResidentDiscovery() {
 
 
 
-                            to={`/events/${evt.slug || evt.id}`}
+                            to={detailPath(evt)}
 
 
 

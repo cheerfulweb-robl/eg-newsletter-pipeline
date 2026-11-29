@@ -3,12 +3,12 @@ import { mapsQuery } from '../utils/communities';
 
 
 
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 
 
 
 import { supabase } from '../supabaseClient';
-import { trackedLink, detailPath, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
+import { trackedLink, detailPath, listingKind, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 
@@ -48,6 +48,7 @@ import {
 
 
   ArrowLeft, 
+  ChevronRight, 
 
 
 
@@ -136,11 +137,9 @@ export default function EventDetails() {
 
   const { slug } = useParams();
 
-
-
   const navigate = useNavigate();
-
-
+  const location = useLocation();
+  const from = location.state?.from || null;
 
   const [event, setEvent] = useState(null);
   const [businessSlug, setBusinessSlug] = useState(null);
@@ -148,20 +147,34 @@ export default function EventDetails() {
   useEffect(() => {
     let alive = true;
     const bName = String(event?.business_name || '').trim();
+    const dirId = event?.directory_listing_id || null;
     setBusinessSlug(null);
-    if (bName.length < 2) return undefined;
-    const pattern = bName.replace(/[\\%_]/g, '\\$&');
-    supabase.from('directory_listings')
-      .select('slug')
-      .eq('status', 'approved')
-      .ilike('name', pattern)
-      .limit(1)
-      .then(({ data }) => {
-        if (alive && data && data[0] && data[0].slug) setBusinessSlug(data[0].slug);
-      })
-      .catch(() => {});
+    if (!dirId && bName.length < 2) return undefined;
+    (async () => {
+      try {
+        let row = null;
+        if (dirId) {
+          const { data } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').eq('id', dirId).limit(1);
+          if (data && data[0]) row = data[0];
+        }
+        if (!row && bName.length >= 2) {
+          const pattern = bName.replace(/[\\%_]/g, '\\$&');
+          const { data } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').ilike('name', pattern).limit(1);
+          if (data && data[0]) row = data[0];
+          if (!row) {
+            const stripped = bName.replace(/^the\s+/i, '').trim();
+            if (stripped.length >= 3) {
+              const sPat = stripped.replace(/[\\%_]/g, '\\$&');
+              const { data: fb } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
+              if (fb && fb[0]) row = fb[0];
+            }
+          }
+        }
+        if (alive && row && row.slug) setBusinessSlug(row.slug);
+      } catch (_) {}
+    })();
     return () => { alive = false; };
-  }, [event?.business_name]);
+  }, [event?.business_name, event?.directory_listing_id]);
 
 
 
@@ -242,8 +255,19 @@ export default function EventDetails() {
             .eq('old_slug', slug)
             .maybeSingle();
           if (redir?.target_slug && isMounted) {
-            const base = redir.target_kind === 'dining' ? '/dining' : redir.target_kind === 'sales' ? '/sales' : '/events';
+            const base = redir.target_kind === 'businesses' ? '/businesses' : redir.target_kind === 'dining' ? '/dining' : redir.target_kind === 'sales' ? '/sales' : '/events';
             navigate(`${base}/${redir.target_slug}`, { replace: true });
+            return;
+          }
+          const { data: dirRow } = await supabase
+            .from('directory_listings')
+            .select('slug')
+            .eq('status', 'approved')
+            .or(slugOrAliasFilter(slug))
+            .limit(1)
+            .maybeSingle();
+          if (dirRow?.slug && isMounted) {
+            navigate(`/businesses/${dirRow.slug}`, { replace: true });
             return;
           }
         }
@@ -897,89 +921,69 @@ export default function EventDetails() {
 
 
   const saved = isItemSaved(event.id);
-
-
-
   const expired = isExpired(event.expires_after);
-
-
-
   const isNewsOrArticle = event.category === 'local_news' || event.category === 'municipal_news' || event.category === 'news' || (!event.event_start_date && event.category !== 'dining' && event.category !== 'special_sale');
-
-
-
-
-
-
+  const kind = listingKind(event);
+  const sectionPath = kind === 'sale' ? '/sales' : kind === 'dining' ? '/dining' : '/events';
+  const sectionLabel = kind === 'sale' ? 'Sales' : kind === 'dining' ? 'Dining' : 'Events';
+  const toBusinessState = {
+    from: {
+      path: `${location.pathname}${location.search}`,
+      label: event.title || event.business_name,
+      sectionPath,
+      sectionLabel,
+    },
+  };
 
   return (
-
-
-
     <div className="w-full max-w-[1440px] min-w-0 mx-auto px-4 md:px-6 py-8">
-
-
-
       {/* Schema.org JSON-LD */}
-
-
-
       {structuredData && (
-
-
-
         <script
-
-
-
           type="application/ld+json"
-
-
-
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
-
-
-
         />
-
-
-
       )}
 
+      {/* Navigation Breadcrumb & Back Button */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        {from?.path ? (
+          <Link
+            to={from.path}
+            className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span className="truncate max-w-[240px] sm:max-w-[360px]">Back to {from.label || 'previous page'}</span>
+          </Link>
+        ) : (
+          <Link
+            to={sectionPath}
+            className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Back to {sectionLabel}</span>
+          </Link>
+        )}
 
-
-
-
-
-
-      {/* Breadcrumb Navigation */}
-
-
-
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-500 mb-6 min-w-0 max-w-full">
-
-
-
-        <Link to="/" className="hover:text-[#00008b] shrink-0">Home</Link>
-
-
-
-        <span className="shrink-0">/</span>
-
-
-
-        <Link to="/events" className="hover:text-[#00008b] shrink-0">Events</Link>
-
-
-
-        <span className="shrink-0">/</span>
-
-
-
-        <span className="text-gray-900 font-bold min-w-0 max-w-full break-words">{event.title}</span>
-
-
-
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
+          <Link to="/" className="hover:text-blue-900 shrink-0">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Link to={sectionPath} className="hover:text-blue-900 shrink-0">{sectionLabel}</Link>
+          {event.business_name && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              {businessSlug ? (
+                <Link to={`/businesses/${businessSlug}`} state={toBusinessState} className="text-[#00008b] hover:underline font-bold min-w-0 max-w-full break-words">
+                  {event.business_name}
+                </Link>
+              ) : (
+                <span className="text-slate-800 font-bold min-w-0 max-w-full break-words">{event.business_name}</span>
+              )}
+            </>
+          )}
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="text-slate-800 font-bold min-w-0 max-w-[260px] truncate">{event.title}</span>
+        </nav>
       </div>
 
 
@@ -1170,7 +1174,7 @@ export default function EventDetails() {
             <span className="min-w-0 break-words">
               Presented by:{' '}
               {businessSlug ? (
-                <Link to={`/businesses/${businessSlug}`} className="font-bold text-[#00008b] hover:underline">
+                <Link to={`/businesses/${businessSlug}`} state={toBusinessState} className="font-bold text-[#00008b] hover:underline">
                   {event.business_name}
                 </Link>
               ) : (

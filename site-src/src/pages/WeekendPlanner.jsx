@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
+import { PUBLIC_LISTING_COLUMNS, notEndedFilter, detailPath } from '../utils/links';
 import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity, mapsQuery } from '../utils/communities';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
 
@@ -1278,7 +1278,7 @@ export default function WeekendPlanner() {
 
 
 
-                      to={`/events/${event.slug || event.id}`}
+                      to={detailPath(event)}
 
 
 

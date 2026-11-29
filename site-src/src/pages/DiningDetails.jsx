@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
-import { trackedLink, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS, hasMerchantLink } from '../utils/links';
+import { trackedLink, detailPath, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS, hasMerchantLink } from '../utils/links';
 import {
   Utensils,
   MapPin,
@@ -26,6 +26,8 @@ import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/co
 export default function DiningDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || null;
   const [restaurant, setRestaurant] = useState(null);
   const [businessSlug, setBusinessSlug] = useState(null);
   const [businessDir, setBusinessDir] = useState(null);
@@ -40,21 +42,32 @@ export default function DiningDetails() {
     setBusinessSlug(null);
     setBusinessDir(null);
     if (!dirId && bName.length < 2) return undefined;
-    let q = supabase.from('directory_listings').select('id, slug, link').eq('status', 'approved');
-    if (dirId) {
-      q = q.eq('id', dirId);
-    } else {
-      const pattern = bName.replace(/[\\%_]/g, '\\$&');
-      q = q.ilike('name', pattern);
-    }
-    q.limit(1)
-      .then(({ data }) => {
-        if (alive && data && data[0]) {
-          if (data[0].slug) setBusinessSlug(data[0].slug);
-          setBusinessDir(data[0]);
+    (async () => {
+      try {
+        let row = null;
+        if (dirId) {
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').eq('id', dirId).limit(1);
+          if (data && data[0]) row = data[0];
         }
-      })
-      .catch(() => {});
+        if (!row && bName.length >= 2) {
+          const pattern = bName.replace(/[\\%_]/g, '\\$&');
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').ilike('name', pattern).limit(1);
+          if (data && data[0]) row = data[0];
+          if (!row) {
+            const stripped = bName.replace(/^the\s+/i, '').trim();
+            if (stripped.length >= 3) {
+              const sPat = stripped.replace(/[\\%_]/g, '\\$&');
+              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
+              if (fb && fb[0]) row = fb[0];
+            }
+          }
+        }
+        if (alive && row) {
+          if (row.slug) setBusinessSlug(row.slug);
+          setBusinessDir(row);
+        }
+      } catch (_) {}
+    })();
     return () => { alive = false; };
   }, [restaurant?.business_name, restaurant?.directory_listing_id]);
 
@@ -98,11 +111,50 @@ export default function DiningDetails() {
           }
         }
 
+        if (!data && !isUuid && isMounted) {
+          const { data: redir } = await supabase
+            .from('listing_redirects')
+            .select('target_slug, target_kind')
+            .eq('old_slug', slug)
+            .maybeSingle();
+          if (redir?.target_slug && isMounted) {
+            const base = redir.target_kind === 'businesses' ? '/businesses' : redir.target_kind === 'dining' ? '/dining' : redir.target_kind === 'sales' ? '/sales' : '/events';
+            navigate(`${base}/${redir.target_slug}`, { replace: true });
+            return;
+          }
+          const { data: dirRow } = await supabase
+            .from('directory_listings')
+            .select('id, slug, name')
+            .eq('status', 'approved')
+            .or(slugOrAliasFilter(slug))
+            .limit(1)
+            .maybeSingle();
+          if (dirRow && isMounted) {
+            const bPat = String(dirRow.name || '').replace(/[\\%_]/g, '\\$&');
+            const { data: veRow } = await supabase
+              .from('vendor_events')
+              .select('slug')
+              .eq('status', 'approved')
+              .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
+              .ilike('business_name', bPat)
+              .limit(1)
+              .maybeSingle();
+            if (veRow?.slug && isMounted) {
+              navigate(`/dining/${veRow.slug}`, { replace: true });
+              return;
+            }
+            if (dirRow.slug && isMounted) {
+              navigate(`/businesses/${dirRow.slug}`, { replace: true });
+              return;
+            }
+          }
+        }
+
         if (data && isMounted) {
-          // v61: always show the friendly address (old names and ids forward to it)
-          if (data.slug && data.slug !== slug) {
-            // The page loads again at the new address; count the view there, not twice.
-            navigate(`/dining/${data.slug}`, { replace: true });
+          // v61: always show the friendly address (old names, ids, or non-dining items forward to their canonical path)
+          const canonical = detailPath(data);
+          if (canonical !== window.location.pathname) {
+            navigate(canonical, { replace: true });
             return;
           }
           // Parse service types
@@ -257,6 +309,14 @@ export default function DiningDetails() {
   }
 
   const cleanOfferTitle = stripServiceTags(restaurant.title) || restaurant.title;
+  const toBusinessState = {
+    from: {
+      path: `${location.pathname}${location.search}`,
+      label: cleanOfferTitle || restaurant.business_name,
+      sectionPath: '/dining',
+      sectionLabel: 'Dining',
+    },
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 py-8 px-4 sm:px-6 lg:px-8">
@@ -264,13 +324,23 @@ export default function DiningDetails() {
         
         {/* Navigation Breadcrumb & Back Button */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <Link
-            to="/dining"
-            className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Dining Guide</span>
-          </Link>
+          {from?.path ? (
+            <Link
+              to={from.path}
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-[240px] sm:max-w-[360px]">Back to {from.label || 'previous page'}</span>
+            </Link>
+          ) : (
+            <Link
+              to="/dining"
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Dining Guide</span>
+            </Link>
+          )}
 
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
             <Link to="/" className="hover:text-blue-900 shrink-0">Home</Link>
@@ -278,7 +348,7 @@ export default function DiningDetails() {
             <Link to="/dining" className="hover:text-blue-900 shrink-0">Dining</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             {businessSlug ? (
-              <Link to={`/businesses/${businessSlug}`} className="text-[#00008b] hover:underline font-bold min-w-0 max-w-full break-words">
+              <Link to={`/businesses/${businessSlug}`} state={toBusinessState} className="text-[#00008b] hover:underline font-bold min-w-0 max-w-full break-words">
                 {restaurant.business_name}
               </Link>
             ) : (
@@ -349,7 +419,7 @@ export default function DiningDetails() {
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-slate-950 tracking-tight leading-tight break-words">
               {businessSlug ? (
-                <Link to={`/businesses/${businessSlug}`} className="hover:text-[#00008b] hover:underline">
+                <Link to={`/businesses/${businessSlug}`} state={toBusinessState} className="hover:text-[#00008b] hover:underline">
                   {restaurant.business_name}
                 </Link>
               ) : restaurant.business_name}

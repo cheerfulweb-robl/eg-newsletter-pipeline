@@ -256,7 +256,18 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {visibleItems.map((it) => (
                     <li key={it.id}>
-                      <Link to={detailPath(it)} className="block p-3 rounded-xl border border-gray-200 bg-gray-50 hover:border-blue-400 transition">
+                      <Link
+                        to={detailPath(it)}
+                        state={page === 'business' && listing?.slug ? {
+                          from: {
+                            path: `/businesses/${listing.slug}`,
+                            label: listing.name,
+                            sectionPath: key === 'dining' ? '/dining' : key === 'sale' ? '/sales' : '/events',
+                            sectionLabel: key === 'dining' ? 'Dining' : key === 'sale' ? 'Sales' : 'Events',
+                          },
+                        } : undefined}
+                        className="block p-3 rounded-xl border border-gray-200 bg-gray-50 hover:border-blue-400 transition"
+                      >
                         <span className="block text-sm font-bold text-gray-900 break-words">{it.title}</span>
                         <span className="block text-xs text-gray-600 mt-0.5">
                           {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}

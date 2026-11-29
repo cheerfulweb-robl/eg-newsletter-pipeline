@@ -3454,8 +3454,10 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 if (findErr || (existing && existing.length)) return;
                 const rawLink = String(item.link || "").trim();
                 const isInternalWg = /^https?:\/\/(www\.)?welcomeeg\.ca(\/|$)/i.test(rawLink);
+                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "business";
                 const { error: insErr } = await client.from("directory_listings").insert([{
                     name: name,
+                    slug: slug,
                     category: wgDirectoryCategoryFor(item.category),
                     community: item.community || "East Gwillimbury",
                     location: item.location || "East Gwillimbury, ON",

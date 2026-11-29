@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
+import { PUBLIC_LISTING_COLUMNS, notEndedFilter, detailPath } from '../utils/links';
 
 
 
@@ -1850,7 +1850,7 @@ function Home() {
               </div>
               <div className="flex flex-col sm:flex-row items-stretch gap-2 shrink-0 self-stretch sm:self-auto">
                 <Link
-                  to={featuredWeekendSpotlight.slug ? `/events/${featuredWeekendSpotlight.slug}` : `/events/${featuredWeekendSpotlight.id}`}
+                  to={detailPath(featuredWeekendSpotlight)}
                   className="wg-shimmer min-h-[44px] inline-flex items-center justify-center px-5 rounded-full bg-lake-950 hover:bg-lake-800 text-white font-black text-xs uppercase tracking-wider transition-colors"
                 >
                   View Listing &rarr;
@@ -2629,7 +2629,7 @@ function Home() {
 
               <div className="flex gap-3 pt-2">
                 <Link
-                  to={`/events/${selectedModalEvent.slug || selectedModalEvent.id}`}
+                  to={detailPath(selectedModalEvent)}
                   onClick={() => setSelectedModalEvent(null)}
                   className="wg-shimmer flex-1 min-h-[48px] inline-flex items-center justify-center text-center bg-lake-800 hover:bg-coral-600 text-white font-black text-xs uppercase tracking-wider px-4 rounded-full transition-colors"
                 >

@@ -39,7 +39,38 @@ export default function BusinessPage() {
         }
       }
       if (!alive) return;
-      const row = data && data[0];
+      let row = data && data[0];
+      if (!row && !isUuid(slug)) {
+        const { data: redir } = await supabase
+          .from('listing_redirects')
+          .select('target_slug, target_kind')
+          .eq('old_slug', slug)
+          .maybeSingle();
+        if (!alive) return;
+        if (redir?.target_slug) {
+          const base = redir.target_kind === 'businesses' ? '/businesses' : redir.target_kind === 'dining' ? '/dining' : redir.target_kind === 'sales' ? '/sales' : '/events';
+          navigate(`${base}/${redir.target_slug}`, { replace: true });
+          return;
+        }
+        const { data: veRow } = await supabase
+          .from('vendor_events')
+          .select('slug, category')
+          .eq('status', 'approved')
+          .or(slugOrAliasFilter(slug))
+          .limit(1)
+          .maybeSingle();
+        if (!alive) return;
+        if (veRow?.slug) {
+          const cat = String(veRow.category || '').toLowerCase();
+          const base = ['dining', 'restaurant', 'food_and_drink', 'dining_deals'].includes(cat)
+            ? '/dining'
+            : ['sale', 'sales', 'local_sales', 'special_sale', 'sales_deal'].includes(cat)
+            ? '/sales'
+            : '/events';
+          navigate(`${base}/${veRow.slug}`, { replace: true });
+          return;
+        }
+      }
       if (!row) { setState('missing'); return; }
       if (row.slug && row.slug !== slug) { navigate(`/businesses/${row.slug}`, { replace: true }); return; }
       setListing(row);
@@ -49,6 +80,12 @@ export default function BusinessPage() {
     })();
     return () => { alive = false; };
   }, [slug, navigate]);
+
+  const isDiningBusiness = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|food|bar|brewery|winery|catering)/i.test(String(listing?.category || ''));
+  const defaultSectionPath = isDiningBusiness ? '/dining' : '/directory';
+  const defaultSectionLabel = isDiningBusiness ? 'Dining' : 'Businesses';
+  const sectionPath = from?.sectionPath || defaultSectionPath;
+  const sectionLabel = from?.sectionLabel || defaultSectionLabel;
 
   return (
     <div className="max-w-[1440px] mx-auto w-full px-4 md:px-8 py-8">
@@ -62,6 +99,14 @@ export default function BusinessPage() {
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span className="truncate max-w-[240px] sm:max-w-[360px]">Back to {from.label || 'previous page'}</span>
             </Link>
+          ) : isDiningBusiness ? (
+            <Link
+              to="/dining"
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all min-h-[44px]"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>Back to Dining Guide</span>
+            </Link>
           ) : (
             <Link
               to="/directory"
@@ -74,23 +119,8 @@ export default function BusinessPage() {
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 min-w-0 max-w-full">
             <Link to="/" className="hover:text-blue-900 shrink-0">Home</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            {from?.path ? (
-              <>
-                {from.sectionPath && from.sectionLabel && (
-                  <>
-                    <Link to={from.sectionPath} className="hover:text-blue-900 shrink-0">{from.sectionLabel}</Link>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  </>
-                )}
-                <Link to={from.path} className="hover:text-blue-900 min-w-0 max-w-[200px] truncate">{from.label}</Link>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              </>
-            ) : (
-              <>
-                <Link to="/directory" className="hover:text-blue-900 shrink-0">Businesses</Link>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              </>
-            )}
+            <Link to={sectionPath} className="hover:text-blue-900 shrink-0">{sectionLabel}</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="text-slate-800 font-bold min-w-0 max-w-full break-words">{listing?.name || 'Business'}</span>
           </nav>
         </div>
