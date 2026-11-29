@@ -486,9 +486,9 @@
         const BIZ_PAGE_SIZE = 50;
 
         const COMMUNITIES = [
-            "Baldwin", "Franklin", "Brown Hill", "Egypt", "Brown Hill",
+            "Baldwin", "Franklin", "Brown Hill", "Egypt",
             "Sharon", "Holland Landing", "Queensville", "Ravenshoe", "Zephyr",
-            "Holt", "Mount Albert", "Brown Hill", "Virginia", "River Drive Park", "Out of Area"
+            "Holt", "Mount Albert", "Virginia", "River Drive Park", "Out of Area"
         ];
 
         function formatBizPhoneValue(raw) {
@@ -2007,7 +2007,7 @@
                 </div>`);
                 const catOpts = Array.from(document.querySelectorAll("#edit-biz-category option"))
                     .map(o => o.value).filter(Boolean);
-                const commOpts = [["East Gwillimbury", "East Gwillimbury"], ...COMMUNITIES.map(c => [c, c]), ["Out of Area", "Out of Area"]];
+                const commOpts = Array.from(new Set(["East Gwillimbury", ...COMMUNITIES])).map(c => [c, c]);
                 parts.push(urlBizDrafts.map((b, i) => {
                     const catList = Array.from(new Set([b.category || "Local Business", ...catOpts])).sort().map(c => [c, c]);
                     return `<form class="url-biz-draft" data-index="${i}" onsubmit="saveUrlBizDraft(event, this)" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:14px;">
@@ -2043,7 +2043,7 @@
                     <strong style="font-size:14px;color:#5b21b6;">&#128197; Events, Dining Specials, Sales &amp; News (${urlListingDrafts.length})</strong>
                     ${saveAllListBtn}
                 </div>`);
-                const commOpts = [["East Gwillimbury", "East Gwillimbury"], ...COMMUNITIES.map(c => [c, c]), ["Out of Area", "Out of Area"]];
+                const commOpts = Array.from(new Set(["East Gwillimbury", ...COMMUNITIES])).map(c => [c, c]);
                 parts.push(urlListingDrafts.map((d, i) => {
                     const kindLabel = d.kind === "dining" ? "Dining special" : d.kind === "sale" ? "Sale" : d.kind === "news" ? "News story" : "Event";
                     return `<form class="url-list-draft" data-index="${i}" onsubmit="saveUrlListingDraft(event, this)" style="border:1px solid #ddd6fe;background:#faf5ff;border-radius:12px;padding:14px;">
