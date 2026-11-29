@@ -136,6 +136,27 @@ class SupabaseRest:
         if send_bearer:
             self.headers["Authorization"] = f"Bearer {service_key}"
 
+    def get(self, path: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=20)
+        r.raise_for_status()
+        return r.json()
+
+    def upsert(self, table: str, payload: dict[str, Any], on_conflict: str) -> None:
+        headers = {**self.headers, "Prefer": "resolution=merge-duplicates,return=minimal"}
+        r = requests.post(
+            f"{self.base}/{table}",
+            headers=headers,
+            params={"on_conflict": on_conflict},
+            json=payload,
+            timeout=20,
+        )
+        r.raise_for_status()
+
+    def patch(self, table: str, filters: dict[str, str], payload: dict[str, Any]) -> None:
+        headers = {**self.headers, "Prefer": "return=minimal"}
+        r = requests.patch(f"{self.base}/{table}", headers=headers, params=filters, json=payload, timeout=20)
+        r.raise_for_status()
+
 
 def resolve_supabase_client(supa_url: str) -> SupabaseRest:
     candidates = []
@@ -158,27 +179,6 @@ def resolve_supabase_client(supa_url: str) -> SupabaseRest:
             last_err = f"{env_name} (bearer={send_bearer}, prefix={key[:10]}...): HTTP {r.status_code} {r.text[:200]}"
     print(f"Supabase auth failed for all configured keys. Last error: {last_err}", file=sys.stderr)
     sys.exit(1)
-
-    def get(self, path: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
-        r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=20)
-        r.raise_for_status()
-        return r.json()
-
-    def upsert(self, table: str, payload: dict[str, Any], on_conflict: str) -> None:
-        headers = {**self.headers, "Prefer": "resolution=merge-duplicates,return=minimal"}
-        r = requests.post(
-            f"{self.base}/{table}",
-            headers=headers,
-            params={"on_conflict": on_conflict},
-            json=payload,
-            timeout=20,
-        )
-        r.raise_for_status()
-
-    def patch(self, table: str, filters: dict[str, str], payload: dict[str, Any]) -> None:
-        headers = {**self.headers, "Prefer": "return=minimal"}
-        r = requests.patch(f"{self.base}/{table}", headers=headers, params=filters, json=payload, timeout=20)
-        r.raise_for_status()
 
 
 def sync_businesses(limit: int = 0, force: bool = False) -> None:
