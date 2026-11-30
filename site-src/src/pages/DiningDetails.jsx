@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Share2,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Calendar,
   Sparkles,
@@ -22,6 +23,38 @@ import {
 } from 'lucide-react';
 import { formatPhoneNumber, formatDDMonthYYYY } from '../services/discoveryService';
 import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
+
+const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
+
+function isRegularMenuTitle(t) {
+  const clean = (stripServiceTags(t) || t || '').trim();
+  return !clean || REGULAR_MENU_RE.test(clean);
+}
+
+function inferDiningServiceTypes(data, dirRow) {
+  const out = [];
+  const add = (st) => {
+    if (st && !out.includes(st)) out.push(st);
+  };
+  const dirOpts = dirRow?.menu_items?.service_options;
+  if (Array.isArray(dirOpts)) {
+    for (const s of ['Eat In', 'Take Out', 'Delivery']) {
+      if (dirOpts.includes(s)) add(s);
+    }
+  }
+  if (data) {
+    for (const s of serviceTypesFor(data)) add(s);
+  }
+  if (out.length > 0) return out;
+  const blob = `${data?.business_name || dirRow?.name || ''} ${dirRow?.category || data?.category || ''} ${data?.title || ''} ${data?.summary || dirRow?.notes || ''}`.toLowerCase();
+  const takeoutOnly = /\b(take[\s-]?out\s+only|delivery\s+only|catering\s+only)\b/.test(blob);
+  if (!takeoutOnly) add('Eat In');
+  add('Take Out');
+  if (/\b(deliver|pizza|pizzeria|wings|sushi|chinese|thai|shawarma|subs|sub\b|indian|burger|takeout|take-out)\b/.test(blob)) {
+    add('Delivery');
+  }
+  return out;
+}
 
 export default function DiningDetails() {
   const { slug } = useParams();
@@ -49,18 +82,18 @@ export default function DiningDetails() {
       try {
         let row = null;
         if (dirId) {
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').eq('id', dirId).limit(1);
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').eq('id', dirId).limit(1);
           if (data && data[0]) row = data[0];
         }
         if (!row && bName.length >= 2) {
           const pattern = bName.replace(/[\\%_]/g, '\\$&');
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').ilike('name', pattern).limit(1);
+          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', pattern).limit(1);
           if (data && data[0]) row = data[0];
           if (!row) {
             const stripped = bName.replace(/^the\s+/i, '').trim();
             if (stripped.length >= 3) {
               const sPat = stripped.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
+              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
               if (fb && fb[0]) row = fb[0];
             }
           }
@@ -84,17 +117,16 @@ export default function DiningDetails() {
             .ilike('business_name', `%${fuzzyBase}%`)
             .order('event_start_date', { ascending: true, nullsFirst: false })
             .limit(12);
-          if (curId) sq = sq.neq('id', curId);
+          if (curId && !restaurant?._fromDirectoryOnly) sq = sq.neq('id', curId);
           const { data: spRows } = await sq;
           if (alive && Array.isArray(spRows)) {
-            const isRegular = (t) => /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test((stripServiceTags(t) || t || '').trim());
-            setOtherSpecials(spRows.filter((s) => !isRegular(s.title)));
+            setOtherSpecials(spRows.filter((s) => !isRegularMenuTitle(s.title)));
           }
         }
       } catch (_) {}
     })();
     return () => { alive = false; };
-  }, [restaurant?.id, restaurant?.business_name, restaurant?.directory_listing_id]);
+  }, [restaurant?.id, restaurant?.business_name, restaurant?.directory_listing_id, restaurant?._fromDirectoryOnly]);
 
   useEffect(() => {
     let isMounted = true;
@@ -120,7 +152,7 @@ export default function DiningDetails() {
         }
 
         // Try approved first
-        let { data, error } = await query.eq('status', 'approved').maybeSingle();
+        let { data } = await query.eq('status', 'approved').maybeSingle();
 
         // Fallback: If not found under approved (e.g. testing right after submission), check by slug/id
         if (!data) {
@@ -149,7 +181,7 @@ export default function DiningDetails() {
           }
           const { data: dirRow } = await supabase
             .from('directory_listings')
-            .select('id, slug, name')
+            .select('id, slug, name, category, community, location, phone, link, image_url, notes')
             .eq('status', 'approved')
             .or(slugOrAliasFilter(slug))
             .limit(1)
@@ -158,33 +190,45 @@ export default function DiningDetails() {
             const bPat = String(dirRow.name || '').replace(/[\\%_]/g, '\\$&');
             const { data: veRow } = await supabase
               .from('vendor_events')
-              .select('slug')
+              .select('slug, title')
               .eq('status', 'approved')
               .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
               .ilike('business_name', bPat)
               .limit(1)
               .maybeSingle();
-            if (veRow?.slug && isMounted) {
+            if (veRow?.slug && !isRegularMenuTitle(veRow.title) && isMounted) {
               navigate(`/dining/${veRow.slug}`, { replace: true });
               return;
             }
-            if (dirRow.slug && isMounted) {
-              navigate(`/businesses/${dirRow.slug}`, { replace: true });
-              return;
-            }
+            data = {
+              id: dirRow.id,
+              slug: dirRow.slug || slug,
+              directory_listing_id: dirRow.id,
+              business_name: String(dirRow.name || 'Local Restaurant').replace(/\bQv\b/g, 'QV'),
+              title: 'Regular Menu • No Current Specials',
+              category: 'dining',
+              community: dirRow.community || '',
+              location: dirRow.location || 'East Gwillimbury, ON',
+              contact_phone: dirRow.phone || '',
+              image_url: dirRow.image_url || null,
+              summary: dirRow.notes || '',
+              link: dirRow.link || '',
+              status: 'approved',
+              _fromDirectoryOnly: true,
+              _dirRow: dirRow,
+            };
           }
         }
 
         if (data && isMounted) {
-          // v61: always show the friendly address (old names, ids, or non-dining items forward to their canonical path)
-          const canonical = detailPath(data);
-          if (canonical !== window.location.pathname) {
-            navigate(canonical, { replace: true });
-            return;
+          if (!data._fromDirectoryOnly) {
+            const canonical = detailPath(data);
+            if (canonical !== window.location.pathname) {
+              navigate(canonical, { replace: true });
+              return;
+            }
           }
-          // Parse service types
-          const rawText = `${data.title || ''} ${data.summary || ''}`.toLowerCase();
-          const sTypes = serviceTypesFor(data);
+          const sTypes = inferDiningServiceTypes(data, data._dirRow || null);
 
           // Extract phone
           const phoneMatch = data.summary?.match(/(?:📞|Phone:?)\s*([0-9\-\(\)\s\.\+]{7,})/i);
@@ -192,7 +236,6 @@ export default function DiningDetails() {
           const formattedPhone = formatPhoneNumber(rawPhone);
 
           // Extract community
-          const loc = (data.location || '').toLowerCase();
           const comm = resolveCommunity(data.community, data.location);
 
           // Clean image URL
@@ -205,7 +248,7 @@ export default function DiningDetails() {
             id: data.id,
             slug: data.slug || data.id,
             directory_listing_id: data.directory_listing_id || null,
-            business_name: data.business_name || 'Local Restaurant',
+            business_name: String(data.business_name || 'Local Restaurant').replace(/\bQv\b/g, 'QV'),
             title: data.title || 'Dining Feature',
             category: data.category || 'dining',
             service_types: sTypes,
@@ -220,18 +263,19 @@ export default function DiningDetails() {
             event_date_label: data.event_date_label || '',
             summary: data.summary || '',
             link: data.link || '',
-            status: data.status
+            status: data.status,
+            _fromDirectoryOnly: Boolean(data._fromDirectoryOnly)
           };
 
           setRestaurant(parsed);
 
           // Update page title
-          document.title = `${parsed.business_name} - Dining Special | Welcome East Gwillimbury`;
+          document.title = `${parsed.business_name} - Dining Guide | Welcome East Gwillimbury`;
 
           // Track impression if approved
           try {
             await supabase.rpc('increment_listing_impression', {
-              target_table: 'vendor_events',
+              target_table: data._fromDirectoryOnly ? 'directory_listings' : 'vendor_events',
               target_id: data.id
             });
           } catch (_) {}
@@ -251,7 +295,7 @@ export default function DiningDetails() {
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, navigate]);
 
   // Social sharing helpers
   const shareUrl = typeof window !== 'undefined' ? window.location.href : `https://welcomeeg.ca/dining/${slug}`;
@@ -286,10 +330,6 @@ export default function DiningDetails() {
   const twitterShareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`;
   const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
   const whatsAppShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareTitle + ' ' + shareUrl)}`;
-
-  const gmapsUrl = restaurant
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.business_name} ${restaurant.location}`)}`
-    : '#';
 
   if (loading) {
     return (
@@ -334,6 +374,7 @@ export default function DiningDetails() {
   }
 
   const cleanOfferTitle = stripServiceTags(restaurant.title) || restaurant.title;
+  const isNoCurrentSpecial = isRegularMenuTitle(cleanOfferTitle) && otherSpecials.length === 0;
   const effectivePhone = restaurant.phone || (businessDir?.phone ? formatPhoneNumber(businessDir.phone) : '');
   const effectiveCommunity = (restaurant.community && !/^east gwillimbury$/i.test(restaurant.community))
     ? restaurant.community
@@ -342,10 +383,12 @@ export default function DiningDetails() {
     ? restaurant.location
     : (businessDir?.location || restaurant.location || 'East Gwillimbury, ON');
   const effectiveImage = restaurant.image_url || (businessDir?.image_url ? String(businessDir.image_url).replace(/^pending:/, '').trim() : null);
+  const effectiveSummary = restaurant.summary || businessDir?.notes || '';
+  const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.business_name} ${effectiveLocation}`)}`;
   const hasOwnLink = hasMerchantLink(restaurant.link);
   const hasDirLink = Boolean(businessDir && hasMerchantLink(businessDir.link));
   const effectiveOutHref = hasOwnLink
-    ? (trackedLink('listing', restaurant.id, 'dining-details') || restaurant.link)
+    ? (trackedLink(restaurant._fromDirectoryOnly ? 'directory' : 'listing', restaurant.id, 'dining-details') || restaurant.link)
     : hasDirLink
     ? (trackedLink('directory', businessDir.id, 'dining-details') || businessDir.link)
     : null;
@@ -397,7 +440,9 @@ export default function DiningDetails() {
             {cleanOfferTitle && (
               <>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-slate-800 font-bold min-w-0 max-w-[260px] truncate">{cleanOfferTitle}</span>
+                <span className="text-slate-800 font-bold min-w-0 max-w-[260px] truncate">
+                  {isNoCurrentSpecial ? 'Regular Menu • No Current Specials' : cleanOfferTitle}
+                </span>
               </>
             )}
           </nav>
@@ -409,14 +454,14 @@ export default function DiningDetails() {
             '@context': 'https://schema.org',
             '@type': ['LocalBusiness', 'FoodEstablishment'],
             name: restaurant.business_name,
-            description: restaurant.summary || restaurant.title,
+            description: effectiveSummary || restaurant.title,
             url: `https://welcomeeg.ca/dining/${restaurant.slug}`,
-            telephone: restaurant.phone || undefined,
-            image: restaurant.image_url || undefined,
+            telephone: effectivePhone || undefined,
+            image: effectiveImage || undefined,
             address: {
               '@type': 'PostalAddress',
-              streetAddress: restaurant.location || 'East Gwillimbury, ON',
-              addressLocality: restaurant.community || 'East Gwillimbury',
+              streetAddress: effectiveLocation || 'East Gwillimbury, ON',
+              addressLocality: effectiveCommunity || 'East Gwillimbury',
               addressRegion: 'ON',
               addressCountry: 'CA',
             },
@@ -465,7 +510,7 @@ export default function DiningDetails() {
               ) : restaurant.business_name}
             </h1>
             <p className="text-lg sm:text-2xl font-bold text-amber-900 mt-1.5">
-              {cleanOfferTitle}
+              {isNoCurrentSpecial ? 'Regular Menu • No Current Specials' : cleanOfferTitle}
             </p>
 
             {/* 1-Tap Quick-Action Row */}
@@ -515,21 +560,20 @@ export default function DiningDetails() {
             </div>
           </div>
 
-          {/* Desktop 12-col split: main logistics + description on left, photo on right.
-              On mobile, hide the generic WG placeholder so key info is immediately above the fold. */}
-          <div className="lg:grid lg:grid-cols-12">
-            <aside className={`lg:col-span-5 lg:order-2 p-5 sm:p-8 lg:pl-0 border-b lg:border-b-0 border-slate-100 ${effectiveImage ? '' : 'hidden lg:block'}`}>
+          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + logistics right 50%; stacked on mobile with blurb under image) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 sm:p-8 border-b border-slate-100 items-start">
+            <aside className="w-full min-w-0">
               <img
                 src={effectiveImage || '/placeholder-eg-500x500.png'}
                 alt={effectiveImage ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
-                className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${effectiveImage ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto' : 'h-auto'}`}
+                className="block w-full aspect-square object-contain sm:object-cover rounded-2xl border border-slate-200 shadow-sm bg-slate-100"
                 loading="lazy"
                 onError={(e) => {
                   if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                 }}
               />
               {Array.isArray(restaurant.gallery_urls) && restaurant.gallery_urls.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 mt-3 sm:max-w-[500px] mx-auto">
+                <div className="grid grid-cols-3 gap-2 mt-3">
                   {restaurant.gallery_urls.slice(0, 6).map((src, idx) => (
                     <button
                       key={idx}
@@ -544,92 +588,132 @@ export default function DiningDetails() {
                 </div>
               )}
             </aside>
-            <div className="lg:col-span-7 lg:order-1 min-w-0">
-            {/* Compact 3-Item Logistics Grid */}
-            <div className="p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50/60 border-b border-slate-100">
 
-              {/* Dates & Schedule */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-start gap-3 sm:col-span-2">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Dates &amp; Schedule</div>
-                  <div className="text-base font-semibold text-slate-900 mt-0.5">
-                    {restaurant.event_date_label || (restaurant.expires_after ? `Valid until ${formatDDMonthYYYY(restaurant.expires_after)}` : 'Ongoing Special')}
+            <div className="min-w-0 space-y-5">
+              {/* When there are no current specials, show the submission blurb right where the specials are otherwise placed */}
+              {isNoCurrentSpecial && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-white text-slate-700 border border-slate-200">
+                      Regular Menu &bull; No Current Specials
+                    </span>
                   </div>
-                  {restaurant.event_start_date && (
-                    <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>Starts: {formatDDMonthYYYY(restaurant.event_start_date)}</span>
+                  <h2 className="text-base sm:text-lg font-black text-slate-950">
+                    How to Submit a Dining Special or Menu
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                    We don&apos;t have a current special posted for <strong>{restaurant.business_name}</strong> right now. Restaurant owners, staff, or local patrons can share one in seconds:
+                  </p>
+                  <ul className="text-sm text-slate-700 space-y-2 leading-relaxed list-disc pl-5">
+                    <li>
+                      <strong>Take a Picture or Screenshot:</strong> Snap a quick photo of a <strong>menu</strong>, <strong>specials board</strong>, or a screenshot of a <strong>Facebook or Instagram post</strong>.
+                    </li>
+                    <li>
+                      <strong>Upload &amp; Submit:</strong> Open our quick dining submission form, attach the photo (or paste the menu/post link and details), and choose the dates or weekly schedule.
+                    </li>
+                    <li>
+                      <strong>Fast Local Verification:</strong> Confirm via email so our team can verify and publish it to the Dining Guide &amp; community newsletter.
+                    </li>
+                  </ul>
+                  <div className="pt-1">
+                    <Link
+                      to="/submission?tab=dining"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-colors shadow-xs"
+                    >
+                      <span>+ Submit Dining Special or Menu Photo</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {/* Compact 3-Item Logistics Grid */}
+              <div className="grid grid-cols-1 gap-3.5 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/80">
+                {!isNoCurrentSpecial && (
+                  <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                      <Clock className="w-4 h-4" />
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Address */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Address</div>
-                  <div className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">{effectiveLocation}</div>
-                  <a
-                    href={gmapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-green-800 hover:underline mt-1.5"
-                  >
-                    <span>Directions &amp; Reviews</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Phone Number */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                  <Phone className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Phone Number</div>
-                  {effectivePhone ? (
-                    <>
-                      <div className="text-base font-bold text-emerald-900 mt-0.5">
-                        <a href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`} className="hover:underline">
-                          {effectivePhone}
-                        </a>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Dates &amp; Schedule</div>
+                      <div className="text-base font-semibold text-slate-900 mt-0.5">
+                        {restaurant.event_date_label || (restaurant.expires_after ? `Valid until ${formatDDMonthYYYY(restaurant.expires_after)}` : 'Ongoing Special')}
                       </div>
-                      <a
-                        href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:underline mt-1.5"
-                      >
-                        <span>Click to Call Restaurant</span>
-                        <Phone className="w-3 h-3" />
-                      </a>
-                    </>
-                  ) : (
-                    <div className="text-sm text-slate-500 mt-1 italic">Phone available upon request</div>
-                  )}
+                      {restaurant.event_start_date && (
+                        <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-slate-400" />
+                          <span>Starts: {formatDDMonthYYYY(restaurant.event_start_date)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Address */}
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Address</div>
+                    <div className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">{effectiveLocation}</div>
+                    <a
+                      href={gmapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-green-800 hover:underline mt-1.5"
+                    >
+                      <span>Directions &amp; Reviews</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Phone Number */}
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Phone Number</div>
+                    {effectivePhone ? (
+                      <>
+                        <div className="text-base font-bold text-emerald-900 mt-0.5">
+                          <a href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`} className="hover:underline">
+                            {effectivePhone}
+                          </a>
+                        </div>
+                        <a
+                          href={`tel:${effectivePhone.replace(/[^0-9]/g, '')}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:underline mt-1.5"
+                        >
+                          <span>Click to Call Restaurant</span>
+                          <Phone className="w-3 h-3" />
+                        </a>
+                      </>
+                    ) : (
+                      <div className="text-sm text-slate-500 mt-1 italic">Phone available upon request</div>
+                    )}
+                  </div>
                 </div>
               </div>
-
-            </div>
 
               {/* Full Description Section */}
-            <div className="p-5 sm:p-8 border-b border-slate-100">
-              <h2 className="text-lg sm:text-xl font-bold text-slate-950 mb-3 flex items-center gap-2">
-                <Utensils className="w-5 h-5 text-[#00008b]" />
-                <span>Full Description &amp; Details</span>
-              </h2>
-              <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-5 rounded-2xl border border-slate-200">
-                {restaurant.summary ? restaurant.summary : 'No additional description provided.'}
-              </div>
+              {(!isNoCurrentSpecial || effectiveSummary) && (
+                <div>
+                  <h2 className="text-lg font-bold text-slate-950 mb-2.5 flex items-center gap-2">
+                    <Utensils className="w-5 h-5 text-[#00008b]" />
+                    <span>{isNoCurrentSpecial ? `About ${restaurant.business_name}` : 'Full Description & Details'}</span>
+                  </h2>
+                  <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                    {effectiveSummary || 'No additional description provided.'}
+                  </div>
+                </div>
+              )}
 
               {/* Other Current Dining Specials at This Restaurant — displayed right here with the main special */}
               {otherSpecials.length > 0 && (
-                <div className="mt-5 p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
@@ -675,7 +759,7 @@ export default function DiningDetails() {
 
               {/* Menu / Website Link */}
               {effectiveOutHref && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-blue-50/60 border border-blue-200">
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-blue-50/60 border border-blue-200">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-[#00008b] text-white flex items-center justify-center shrink-0">
                       <Globe className="w-4 h-4" />
@@ -697,8 +781,6 @@ export default function DiningDetails() {
                 </div>
               )}
             </div>
-
-            </div>
           </div>
 
           {/* Social Sharing Section */}
@@ -707,7 +789,7 @@ export default function DiningDetails() {
               <div>
                 <h3 className="text-lg font-bold text-slate-950 flex items-center gap-2">
                   <Share2 className="w-5 h-5 text-blue-700" />
-                  <span>Share This Dining Special</span>
+                  <span>Share This Dining Listing</span>
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Invite friends, share on social media, or spread the word to support local East Gwillimbury dining.

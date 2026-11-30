@@ -86,7 +86,10 @@ export default function BusinessPage() {
     return () => { alive = false; };
   }, [slug, navigate]);
 
-  const isDiningBusiness = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|food|bar|brewery|winery|catering)/i.test(String(listing?.category || ''));
+  const isDiningBusiness = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|food|bar|brewery|winery|catering|deli|ice\s+cream)/i.test(String(listing?.category || '')) || (
+    (!listing?.category || /^local business$/i.test(String(listing?.category || '').trim())) &&
+    /\b(restaurant|bistro|pub|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pizzeria|pizza|diner|eatery|cafe|café|bakery|cakery|roastery|sushi|shawarma|bagel|schnitzel|catering|fine\s+foods|brewery|winery|ice\s+cream|gelato|deli|trattoria)\b/i.test(String(listing?.name || ''))
+  );
   const defaultSectionPath = isDiningBusiness ? '/dining' : '/directory';
   const defaultSectionLabel = isDiningBusiness ? 'Dining' : 'Businesses';
   const sectionPath = from?.sectionPath || defaultSectionPath;

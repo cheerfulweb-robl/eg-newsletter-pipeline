@@ -479,7 +479,7 @@ main input[type="datetime-local"] {
 }
 
 .footer-logo {
-  height: 44px;
+  height: 55px;
   width: auto;
   filter: brightness(0) invert(1);
   display: block;

@@ -425,7 +425,7 @@ export default function Sales() {
 
 
 
-            const isExplicitSaleCat = cat === 'sale' || cat === 'retail_sale' || cat === 'special_sale';
+            const isExplicitSaleCat = cat === 'sale' || cat === 'sales' || cat === 'retail_sale' || cat === 'special_sale' || cat === 'local_sales' || cat === 'sales_deal';
 
 
 
@@ -2416,15 +2416,9 @@ export default function Sales() {
 
 
 
-          <p className="text-xs text-amber-900 font-medium mt-1 max-w-xl">
-
-
-
-            Publish your promotion in under 2 minutes. Reach thousands of local residents and newcomers browsing for local shopping opportunities.
-
-
-
-          </p>
+            <p className="text-xs text-amber-900 font-medium mt-1 max-w-xl">
+              Publish your promotion in under 2 minutes — take a picture of a flyer, in-store sale sign, or Facebook/Instagram post, and upload it on our submit page to reach local shoppers on the website, Facebook, and our twice-weekly newsletter.
+            </p>
 
 
 

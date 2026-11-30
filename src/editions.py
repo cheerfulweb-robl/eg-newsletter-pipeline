@@ -38,7 +38,7 @@ from src.deduplication import is_fuzzy_duplicate
 EDITIONS = ("monday", "thursday")
 
 # Categories that never go in a newsletter (website only).
-NEWS_CATEGORIES = {"news", "municipal_news", "local_news", "past_events", "article", "press"}
+NEWS_CATEGORIES = {"news", "municipal_news", "local_news", "past_events", "article", "press", "press_release"}
 
 SALE_CATEGORIES = {"special_sale", "retail_sale", "sale", "sales", "local_sales", "sales_deal"}
 
@@ -243,6 +243,8 @@ def occurrence_days(row: Dict[str, Any], window: List[date]) -> Tuple[List[date]
     if start is None and end is None and not weekdays:
         guess = parse_event_date(label, first) or parse_event_date(title, first)
         if guess is None:
+            if group in ("dining", "sales") and not _is_generic_regular_menu_title(title):
+                return list(window), True
             return [], False
         start = end = guess
 
@@ -290,6 +292,15 @@ def _clean_title(title: str) -> str:
     return re.sub(r"^(\s*\[[^\]]*\]\s*)+", "", " ".join((title or "").split())).strip()
 
 
+def _is_generic_regular_menu_title(title: str) -> bool:
+    clean = _clean_title(title)
+    return bool(re.match(
+        r"^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$",
+        clean,
+        re.I,
+    ))
+
+
 def build_edition_days(rows: Iterable[Dict[str, Any]], window: List[date]) -> Tuple[List[Dict[str, Any]], Dict[date, List[Dict[str, Any]]]]:
     """Splits listings into (ongoing items, {day: items}). News and undated items are left out."""
     ongoing: List[Dict[str, Any]] = []
@@ -305,7 +316,7 @@ def build_edition_days(rows: Iterable[Dict[str, Any]], window: List[date]) -> Tu
         seen_ids.add(rid)
         group = category_group(row)
         title = _clean_title(row.get("title") or "")
-        if group is None or not title:
+        if group is None or not title or _is_generic_regular_menu_title(title):
             continue
         days, is_ongoing = occurrence_days(row, window)
         if not days:
@@ -541,7 +552,7 @@ def build_edition_html(
                 <tr>
                     <td class="pad" style="background-color: #00008b; padding: 26px 24px;">
                         <a href="{main_site}/" style="text-decoration: none; display: inline-block; background-color: #ffffff; padding: 10px 16px; border-radius: 10px; margin-bottom: 14px;">
-                            <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" width="200" height="40" style="width: 200px; max-width: 100%; height: auto; border: 0; display: block;">
+                            <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" width="250" height="50" style="width: 250px; max-width: 100%; height: auto; border: 0; display: block;">
                         </a>
                         <h1 style="margin: 0 0 6px 0; font-size: 24px; color: #ffffff; font-weight: 900; line-height: 1.25;">{_safe_text(kicker)}</h1>
                         <p style="margin: 0 0 12px 0; color: #bfdbfe; font-size: 14px; font-weight: 700;">{_safe_text(date_range)}</p>
@@ -555,6 +566,20 @@ def build_edition_html(
                 <tr><td class="pad" style="padding: 8px 24px 12px 24px;">{body}</td></tr>
                 <tr>
                     <td class="pad" style="padding: 8px 24px 24px 24px;">
+                        <div style="background-color: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 18px 20px;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #166534; font-weight: 900;">Shop &amp; Dine Local in East Gwillimbury</h3>
+                            <p style="margin: 0 0 12px 0; font-size: 14px; color: #334155; line-height: 1.55;">Explore local restaurants, dining specials, retail store sales, partner perks, and 445+ local businesses across Sharon, Holland Landing, Mount Albert &amp; Queensville.</p>
+                            <div style="display: block;">
+                                <a href="{main_site}/dining" style="display: inline-block; background-color: #166534; color: #ffffff; font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 9999px; text-decoration: none; margin: 0 6px 6px 0;">Dining &amp; Specials →</a>
+                                <a href="{main_site}/sales" style="display: inline-block; background-color: #00008b; color: #ffffff; font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 9999px; text-decoration: none; margin: 0 6px 6px 0;">Store Sales →</a>
+                                <a href="{main_site}/offers" style="display: inline-block; background-color: #b45309; color: #ffffff; font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 9999px; text-decoration: none; margin: 0 6px 6px 0;">Special Offers →</a>
+                                <a href="{main_site}/directory" style="display: inline-block; background-color: #334155; color: #ffffff; font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 9999px; text-decoration: none; margin: 0 6px 6px 0;">Business Directory →</a>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="pad" style="padding: 0 24px 24px 24px;">
                         <div style="background-color: #eef2ff; border: 2px solid #c7d2fe; border-radius: 12px; padding: 18px 20px;">
                             <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #3730a3; font-weight: 900;">Local News</h3>
                             <p style="margin: 0 0 12px 0; font-size: 14px; color: #334155; line-height: 1.55;">Town notices, council updates and local stories are on the website.</p>

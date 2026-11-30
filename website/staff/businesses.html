@@ -823,10 +823,16 @@
 
         window.syncBusinessesToCategories = async function () {
             if (!sbClient || !Array.isArray(allBusinesses)) return;
+            const diningPriorityRx = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizza|pizzeria|diner|eatery|sushi|thai|indian|italian|chinese|burger|taco|brewery|winery|catering|deli|ice cream|food)/i;
             const candidates = allBusinesses.filter(b => {
                 if (b.status !== "approved") return false;
                 const u = String(b.link || "").trim();
                 return /^https?:\/\//i.test(u) && !/welcomegeorgina\.ca|welcomeeg\.ca/i.test(u);
+            }).sort((a, b) => {
+                const aDin = diningPriorityRx.test(`${a.category || ""} ${a.name || ""}`) ? 0 : 1;
+                const bDin = diningPriorityRx.test(`${b.category || ""} ${b.name || ""}`) ? 0 : 1;
+                if (aDin !== bDin) return aDin - bDin;
+                return String(a.name || "").localeCompare(String(b.name || ""));
             });
             if (!candidates.length) { showAlert("No approved businesses with external websites found.", "info"); return; }
             const batch = candidates.slice(0, 25);

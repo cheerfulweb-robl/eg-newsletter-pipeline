@@ -132,19 +132,20 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     return () => { alive = false; };
   }, [businessName, excludeId, listingProp]);
 
-  const isGenericMenuRow = (item) => /^(regular menu(\s*&\s*dining info)?)$/i.test(String(item?.title || '').trim());
+  const isGenericMenuRow = (item) => /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(String(item?.title || '').trim());
   const rawFilteredRelated = hideDiningSpecials ? related.filter((it) => kindOf(it) !== 'dining') : related;
-  const hasRealDiningSpecial = rawFilteredRelated.some((it) => kindOf(it) === 'dining' && !isGenericMenuRow(it));
-  const visibleRelated = hasRealDiningSpecial
-    ? rawFilteredRelated.filter((it) => !(kindOf(it) === 'dining' && isGenericMenuRow(it)))
-    : rawFilteredRelated;
+  const visibleRelated = rawFilteredRelated.filter((it) => !(kindOf(it) === 'dining' && isGenericMenuRow(it)));
 
   if (!listing && visibleRelated.length === 0 && page !== 'business') return null;
+
+  const isDiningBusiness = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|food|bar|brewery|winery|catering|deli|ice\s+cream)/i.test(
+    `${listing?.category || ''} ${listing?.name || businessName}`
+  );
 
   const siteLink = listing && hasMerchantLink(listing.link)
     ? (trackedLink('directory', listing.id, page === 'business' ? 'business-page' : 'event-details-business') || safeHref(listing.link))
     : null;
-  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(georgina|, on)/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
+  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(georgina|, on )/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
 
   const eventKind = event ? kindOf(event) : '';
   const fromState = page !== 'business' ? {
@@ -164,9 +165,45 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
       }}
       className={page === 'business'
-        ? 'w-full sm:max-w-[400px] lg:w-[400px] h-auto sm:aspect-square object-contain sm:object-cover rounded-2xl border border-gray-200 bg-gray-50'
+        ? 'w-full aspect-square object-contain sm:object-cover rounded-2xl border border-gray-200 bg-gray-50'
         : 'w-14 h-14 sm:w-20 sm:h-20 aspect-square object-cover rounded-xl border border-gray-200 bg-gray-50 shrink-0'}
     />
+  ) : null;
+
+  const noSpecialsSection = page === 'business' && visibleRelated.length === 0 ? (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-white text-slate-700 border border-slate-200">
+          {isDiningBusiness ? 'Regular Menu • No Current Specials' : 'No Current Specials Listed'}
+        </span>
+      </div>
+      <h3 className="text-base sm:text-lg font-black text-gray-900">
+        How to Submit a Special, Menu or Event
+      </h3>
+      <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
+        We don&apos;t have a current special posted for <strong>{listing?.name || businessName}</strong> right now. Business owners, staff, or community members can share one for free:
+      </p>
+      <ul className="text-sm text-gray-700 space-y-2 leading-relaxed list-disc pl-5">
+        <li>
+          <strong>Take a Picture or Screenshot:</strong> Snap a quick photo of a <strong>menu</strong>, <strong>specials board</strong>, or a screenshot of a <strong>Facebook or Instagram post</strong>.
+        </li>
+        <li>
+          <strong>Upload &amp; Submit:</strong> Open our quick submission form, attach the photo (or paste the post/menu link and details), and pick the dates or weekly schedule.
+        </li>
+        <li>
+          <strong>Fast Local Verification:</strong> Confirm via email so our team can verify and publish it to the website &amp; community newsletter.
+        </li>
+      </ul>
+      <div className="pt-1 flex flex-wrap items-center gap-2.5">
+        <Link
+          to={isDiningBusiness ? '/submission?tab=dining' : '/submission?tab=events'}
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-colors shadow-xs"
+        >
+          <span>{isDiningBusiness ? '+ Submit Dining Special or Menu Photo' : '+ Submit Special, Sale or Event'}</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </Link>
+      </div>
+    </div>
   ) : null;
 
   const relatedSection = visibleRelated.length > 0 ? (
@@ -236,9 +273,9 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
 
   return (
     <section className={`${page === 'business' ? 'mt-4' : 'mt-8'} bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6`}>
-      <div className={page === 'business' ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start gap-6' : 'space-y-6'}>
-        <div className="min-w-0 space-y-4">
-          {page !== 'business' && (
+      {page !== 'business' ? (
+        <div className="space-y-6">
+          <div className="min-w-0 space-y-4">
             <div className="flex items-start gap-3 sm:gap-4">
               {featureImg || (
                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00008b] flex items-center justify-center shrink-0">
@@ -255,68 +292,113 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                 {listing?.category && <p className="text-sm text-gray-600">{listing.category}</p>}
               </div>
             </div>
-          )}
-
-      {page === 'business' && relatedSection}
-
-      {listing && (
-        <div className={page === 'business' ? 'grid gap-3 sm:grid-cols-2 text-sm' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm'}>
-          {(listing.location || listing.community) && (
-            <div className="flex items-start gap-2 text-gray-700">
-              <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span>{[listing.location, listing.community].filter(Boolean).join(' • ')}</span>
-            </div>
-          )}
-          {mapQuery && (
-            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noopener noreferrer"
-              className="flex items-start gap-2 font-bold text-green-800 hover:text-green-900 hover:underline" title="Open this business in Google Maps">
-              <MapIcon className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Directions &amp; Reviews</span>
-            </a>
-          )}
-          {listing.phone && (
-            <a href={`tel:${String(listing.phone).replace(/[^\d+]/g, '')}`} className="flex items-start gap-2 text-gray-700 hover:text-[#00008b]">
-              <Phone className="w-4 h-4 text-[#00008b] shrink-0 mt-0.5" />
-              <span>{listing.phone}</span>
-            </a>
-          )}
-          {siteLink ? (
-            <a href={siteLink} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 font-bold text-[#00008b] hover:underline">
-              <Globe className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Business website</span>
-              <ExternalLink className="w-3.5 h-3.5 mt-0.5" />
-            </a>
-          ) : (
-            <div className="flex items-start gap-2 text-gray-500 font-medium">
-              <Globe className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />
-              <span>No website provided</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {listing?.notes && String(listing.notes).trim() && (
-        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{String(listing.notes).trim()}</p>
-      )}
-
-      {listing?.slug && page !== 'business' && (
-        <Link to={businessPath(listing)} state={fromState} className="inline-flex items-center gap-1 text-sm font-black text-[#00008b] hover:underline">
-          See the {listing.name} page <ArrowRight className="w-4 h-4" />
-        </Link>
-      )}
-        </div>
-        {page === 'business' && featureImg && (
-          <div className="flex justify-start lg:justify-end">
-            {featureImg}
+            {listing && (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+                {(listing.location || listing.community) && (
+                  <div className="flex items-start gap-2 text-gray-700">
+                    <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{[listing.location, listing.community].filter(Boolean).join(' • ')}</span>
+                  </div>
+                )}
+                {mapQuery && (
+                  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noopener noreferrer"
+                    className="flex items-start gap-2 font-bold text-green-800 hover:text-green-900 hover:underline" title="Open this business in Google Maps">
+                    <MapIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>Directions &amp; Reviews</span>
+                  </a>
+                )}
+                {listing.phone && (
+                  <a href={`tel:${String(listing.phone).replace(/[^\d+]/g, '')}`} className="flex items-start gap-2 text-gray-700 hover:text-[#00008b]">
+                    <Phone className="w-4 h-4 text-[#00008b] shrink-0 mt-0.5" />
+                    <span>{listing.phone}</span>
+                  </a>
+                )}
+                {siteLink ? (
+                  <a href={siteLink} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 font-bold text-[#00008b] hover:underline">
+                    <Globe className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>Business website</span>
+                    <ExternalLink className="w-3.5 h-3.5 mt-0.5" />
+                  </a>
+                ) : (
+                  <div className="flex items-start gap-2 text-gray-500 font-medium">
+                    <Globe className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />
+                    <span>No website provided</span>
+                  </div>
+                )}
+              </div>
+            )}
+            {listing?.notes && String(listing.notes).trim() && (
+              <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{String(listing.notes).trim()}</p>
+            )}
+            {listing?.slug && (
+              <Link to={businessPath(listing)} state={fromState} className="inline-flex items-center gap-1 text-sm font-black text-[#00008b] hover:underline">
+                See the {listing.name} page <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
           </div>
-        )}
-      </div>
+          {relatedSection}
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {listing && (
+            <div className="grid gap-3 sm:grid-cols-2 text-sm pb-4 border-b border-gray-100">
+              {(listing.location || listing.community) && (
+                <div className="flex items-start gap-2 text-gray-700">
+                  <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{[listing.location, listing.community].filter(Boolean).join(' • ')}</span>
+                </div>
+              )}
+              {mapQuery && (
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noopener noreferrer"
+                  className="flex items-start gap-2 font-bold text-green-800 hover:text-green-900 hover:underline" title="Open this business in Google Maps">
+                  <MapIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>Directions &amp; Reviews</span>
+                </a>
+              )}
+              {listing.phone && (
+                <a href={`tel:${String(listing.phone).replace(/[^\d+]/g, '')}`} className="flex items-start gap-2 text-gray-700 hover:text-[#00008b]">
+                  <Phone className="w-4 h-4 text-[#00008b] shrink-0 mt-0.5" />
+                  <span>{listing.phone}</span>
+                </a>
+              )}
+              {siteLink ? (
+                <a href={siteLink} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 font-bold text-[#00008b] hover:underline">
+                  <Globe className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>Business website</span>
+                  <ExternalLink className="w-3.5 h-3.5 mt-0.5" />
+                </a>
+              ) : (
+                <div className="flex items-start gap-2 text-gray-500 font-medium">
+                  <Globe className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />
+                  <span>No website provided</span>
+                </div>
+              )}
+            </div>
+          )}
 
-      {page === 'business' && visibleRelated.length === 0 && (
-        <p className="text-sm text-gray-500">No upcoming events, dining specials or sales right now. Check back soon.</p>
+          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + description right 50%; stacked on mobile with blurb under image) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+            {featureImg && (
+              <div className="w-full min-w-0">
+                {featureImg}
+              </div>
+            )}
+            <div className="min-w-0 space-y-4">
+              {relatedSection || noSpecialsSection}
+              {listing?.notes && String(listing.notes).trim() && (
+                <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 space-y-1.5">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">
+                    About {listing.name || businessName}
+                  </h4>
+                  <p className="text-sm sm:text-base text-gray-700 leading-relaxed whitespace-pre-line">
+                    {String(listing.notes).trim()}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
-
-      {page !== 'business' && relatedSection}
 
       {Array.isArray(listing?.gallery_urls) && listing.gallery_urls.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">

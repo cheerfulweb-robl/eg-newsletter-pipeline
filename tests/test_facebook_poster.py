@@ -133,8 +133,50 @@ def test_afternoon_press_and_site_env_override(monkeypatch):
     ]
     cand = select_afternoon_candidate(press_rows, [], {}, today, now_utc)
     assert cand is not None
-    assert cand.target_url.startswith("https://welcomeeg.ca/pressroom/new-trail-opens?")
+    assert cand.target_url.startswith("https://welcomeeg.ca/press/new-trail-opens?")
     assert "Welcome EG" in cand.caption
+
+
+def test_afternoon_allows_vendor_press_releases_and_excludes_news():
+    today = date(2026, 11, 23)
+    now_utc = datetime(2026, 11, 23, 21, 30, tzinfo=timezone.utc)
+    vendor_rows = [
+        {
+            "id": "news-1",
+            "slug": "council-update",
+            "title": "Council Update",
+            "category": "municipal_news",
+            "status": "approved",
+        },
+        {
+            "id": "pr-1",
+            "slug": "bakery-grand-opening",
+            "title": "Lakeview Bakery Grand Opening",
+            "business_name": "Lakeview Bakery",
+            "category": "press_release",
+            "status": "approved",
+            "summary": "Official ribbon cutting and tasting event.",
+        },
+    ]
+    cand = select_afternoon_candidate([], vendor_rows, {}, today, now_utc)
+    assert cand is not None
+    assert cand.source_table == "vendor_events"
+    assert cand.source_id == "pr-1"
+    assert "Press Release: Lakeview Bakery Grand Opening" in cand.caption
+
+    # Morning event slot must skip press_release rows (press releases belong to the afternoon/press slot, not calendar events)
+    vendor_rows_tomorrow = [
+        {
+            "id": "pr-tomorrow",
+            "slug": "bakery-grand-opening",
+            "title": "Lakeview Bakery Grand Opening",
+            "category": "press_release",
+            "status": "approved",
+            "event_start_date": "2026-11-24",
+            "expires_after": "2026-11-24",
+        }
+    ]
+    assert select_event_candidate(vendor_rows_tomorrow, {}, today, now_utc) is None
 
 
 def test_resolve_slot_and_utm():

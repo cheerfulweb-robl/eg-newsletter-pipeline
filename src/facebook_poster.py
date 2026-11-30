@@ -107,15 +107,22 @@ def _is_out_of_area(row: Dict[str, Any]) -> bool:
 
 
 _BLOCKED_NEWS_CATS = {
-    "news", "local_news", "municipal_news", "press_release",
-    "community_update", "article", "press", "past_events",
+    "news", "local_news", "municipal_news",
+    "community_update", "article", "past_events",
 }
 
 
 def _is_news_row(row: Dict[str, Any]) -> bool:
-    """NEWS category is strictly forbidden in the Facebook autoposter."""
+    """NEWS category is strictly forbidden in the Facebook autoposter (press releases are allowed)."""
     cat = (row.get("category") or "").strip().lower()
+    if cat in ("press_release", "press"):
+        return False
     return cat in _BLOCKED_NEWS_CATS or "news" in cat
+
+
+def _is_press_release_row(row: Dict[str, Any]) -> bool:
+    cat = (row.get("category") or "").strip().lower()
+    return cat in ("press_release", "press")
 
 
 def _truncate(text: str, limit: int = 180) -> str:
@@ -228,7 +235,7 @@ def select_event_candidate(
     for row in rows:
         if (row.get("status") or "").lower() != "approved":
             continue
-        if _is_news_row(row):
+        if _is_news_row(row) or _is_press_release_row(row):
             continue
         if is_expired(row, tomorrow):
             continue
@@ -291,6 +298,15 @@ def select_event_candidate(
     )
 
 
+def _is_generic_regular_menu_title(title: str) -> bool:
+    clean = " ".join((title or "").split()).strip()
+    return bool(re.match(
+        r"^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$",
+        clean,
+        re.I,
+    ))
+
+
 def select_midday_candidate(
     vendor_rows: List[Dict[str, Any]],
     partner_rows: List[Dict[str, Any]],
@@ -303,10 +319,10 @@ def select_midday_candidate(
     """Pick a non-expired dining, sale/deal, partner perk, or directory business spotlight."""
     site_name = _site_name()
     domain = _site_domain()
-    pool: List[Tuple[datetime, PostCandidate]] = []
+    pool: List[Tuple[int, datetime, PostCandidate]] = []
     never_posted = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
-    # 1. Dining & Sales from vendor_events (never expired, never news)
+    # 1. Dining & Sales from vendor_events (never expired, never news, never generic placeholder)
     for row in vendor_rows:
         if (row.get("status") or "").lower() != "approved":
             continue
@@ -319,7 +335,7 @@ def select_midday_candidate(
             continue
         rid = row.get("id")
         title = _clean_title(row.get("title") or "")
-        if rid is None or not title:
+        if rid is None or not title or _is_generic_regular_menu_title(title):
             continue
         if _in_cooldown(last_map, "vendor_events", rid, cooldown_days, now_utc):
             continue
@@ -341,7 +357,7 @@ def select_midday_candidate(
         lines.extend(["", f"👉 See details on {site_name}: {url}"])
 
         last_ts = last_map.get(("vendor_events", str(rid)), never_posted)
-        pool.append((last_ts, PostCandidate("vendor_events", str(rid), "midday", "\n".join(lines), url, title)))
+        pool.append((0, last_ts, PostCandidate("vendor_events", str(rid), "midday", "\n".join(lines), url, title)))
 
     # 2. Partner Perks (status = 'Approved', never expired)
     for row in partner_rows:
@@ -365,9 +381,9 @@ def select_midday_candidate(
         lines.extend(["", f"👉 Browse local offers on {site_name}: {url}"])
 
         last_ts = last_map.get(("partners", str(rid)), never_posted)
-        pool.append((last_ts, PostCandidate("partners", str(rid), "midday", "\n".join(lines), url, biz)))
+        pool.append((0, last_ts, PostCandidate("partners", str(rid), "midday", "\n".join(lines), url, biz)))
 
-    # 3. Directory Businesses (status = 'approved')
+    # 3. Directory Businesses (status = 'approved') — prioritize complete profiles with descriptions & websites
     for row in directory_rows:
         if (row.get("status") or "").lower() != "approved":
             continue
@@ -380,7 +396,10 @@ def select_midday_candidate(
 
         cat = " ".join((row.get("category") or "Local Business").split())
         loc = " ".join((row.get("community") or row.get("location") or "").split())
-        desc = _truncate(row.get("summary") or "", 170)
+        raw_desc = str(row.get("notes") or row.get("summary") or "").strip()
+        desc = _truncate(raw_desc, 170)
+        ext_link = str(row.get("link") or "").strip()
+        has_ext_link = bool(re.match(r"^https?://", ext_link, re.I) and "welcomegeorgina.ca" not in ext_link.lower() and "welcomeeg.ca" not in ext_link.lower())
         slug_or_id = quote(str(row.get("slug") or rid), safe="")
         url = with_utm(f"{domain}/businesses/{slug_or_id}", "midday")
 
@@ -391,13 +410,19 @@ def select_midday_candidate(
             lines.extend(["", desc])
         lines.extend(["", f"👉 Support local on {site_name}: {url}"])
 
+        if desc and has_ext_link:
+            prio = 1
+        elif desc or has_ext_link:
+            prio = 2
+        else:
+            prio = 3
         last_ts = last_map.get(("directory_listings", str(rid)), never_posted)
-        pool.append((last_ts, PostCandidate("directory_listings", str(rid), "midday", "\n".join(lines), url, name)))
+        pool.append((prio, last_ts, PostCandidate("directory_listings", str(rid), "midday", "\n".join(lines), url, name)))
 
     if not pool:
         return None
-    pool.sort(key=lambda item: (item[0], item[1].label.lower()))
-    return pool[0][1]
+    pool.sort(key=lambda item: (item[0], item[1], item[2].label.lower()))
+    return pool[0][2]
 
 
 def select_afternoon_candidate(
@@ -407,34 +432,70 @@ def select_afternoon_candidate(
     today: date,
     now_utc: datetime,
 ) -> Optional[PostCandidate]:
-    """Pick an unposted press article or evergreen site CTA (news category excluded)."""
+    """Pick an unposted or eligible press release (press_articles or approved press_release rows) or evergreen site CTA (news category strictly excluded)."""
     site_name = _site_name()
     domain = _site_domain()
 
-    # 1. Pressroom articles (published, never posted twice)
+    # 1. Pressroom articles from press_articles (status = 'published' or 'approved')
     for row in press_rows:
-        if (row.get("status") or "").lower() != "published":
+        if (row.get("status") or "").lower() not in ("published", "approved"):
             continue
         rid = row.get("id")
         title = " ".join((row.get("title") or "").split())
         if rid is None or not title:
             continue
-        if _in_cooldown(last_map, "press_articles", rid, None, now_utc):
+        if _in_cooldown(last_map, "press_articles", rid, DEFAULT_EVERGREEN_COOLDOWN_DAYS, now_utc):
             continue
 
+        biz = " ".join((row.get("business_name") or "").split())
+        loc = " ".join((row.get("business_address") or "").split())
         summary = _truncate(row.get("summary") or row.get("excerpt") or "", 180)
-        url = with_utm(f"{domain}/pressroom/{row.get('slug') or rid}", "afternoon")
-        lines = [f"📰 {title}"]
+        slug_or_id = quote(str(row.get("slug") or rid), safe="")
+        url = with_utm(f"{domain}/press/{slug_or_id}", "afternoon")
+        header = f"📰 Press Release: {title}" + (f" — {biz}" if biz and biz.lower() not in title.lower() else "")
+        lines = [header]
+        if loc:
+            lines.append(f"📍 {loc}")
         if summary:
             lines.extend(["", summary])
-        lines.extend(["", f"👉 Read more on {site_name}: {url}"])
+        lines.extend(["", f"👉 Read the official press release on {site_name}: {url}"])
         return PostCandidate("press_articles", str(rid), "afternoon", "\n".join(lines), url, title)
 
-    # 2. Rotating evergreen site CTAs (3-day cooldown)
+    # 2. Approved Press Releases in vendor_events (category = 'press_release' / 'press', never news)
+    for row in vendor_rows:
+        if (row.get("status") or "").lower() != "approved":
+            continue
+        if _is_news_row(row) or not _is_press_release_row(row):
+            continue
+        if is_expired(row, today):
+            continue
+        rid = row.get("id")
+        title = _clean_title(row.get("title") or "")
+        if rid is None or not title:
+            continue
+        if _in_cooldown(last_map, "vendor_events", rid, DEFAULT_EVERGREEN_COOLDOWN_DAYS, now_utc):
+            continue
+
+        biz = " ".join((row.get("business_name") or "").split())
+        loc = " ".join((row.get("location") or "").split())
+        summary = _truncate(row.get("summary") or "", 180)
+        slug_or_id = quote(str(row.get("slug") or rid), safe="")
+        url = with_utm(f"{domain}/events/{slug_or_id}", "afternoon")
+        header = f"📰 Press Release: {title}" + (f" — {biz}" if biz and biz.lower() not in title.lower() else "")
+        lines = [header]
+        if loc:
+            lines.append(f"📍 {loc}")
+        if summary:
+            lines.extend(["", summary])
+        lines.extend(["", f"👉 Read the press release on {site_name}: {url}"])
+        return PostCandidate("vendor_events", str(rid), "afternoon", "\n".join(lines), url, title)
+
+    # 3. Rotating evergreen site CTAs (2-day cooldown)
     ctas = [
         ("weekend", f"🗓️ Planning ahead? Check out what's happening on {site_name} this week and weekend!", f"{domain}/this-weekend"),
         ("offers", f"🏷️ Looking for local deals and perks? Browse verified offers from local businesses on {site_name}.", f"{domain}/offers"),
         ("dining", f"🍽️ Hungry? Discover local restaurants, cafés, and dining specials on {site_name}.", f"{domain}/dining"),
+        ("press", f"📰 Read official local business press releases, new openings, and milestones on the {site_name} Pressroom.", f"{domain}/press"),
         ("subscribe", f"📬 Never miss a local event or deal — join the free twice-weekly {site_name} newsletter!", f"{domain}/subscribe"),
         ("directory", f"🏪 Discover and support local businesses in our community directory on {site_name}.", f"{domain}/directory"),
     ]
@@ -502,17 +563,17 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
     directory_rows = _supabase_get(
         "directory_listings",
         {
-            "select": "id,slug,name,category,community,location,status",
+            "select": "id,slug,name,category,community,location,phone,link,image_url,notes,status",
             "status": "eq.approved",
             "order": "created_at.desc",
-            "limit": "200",
+            "limit": "400",
         },
     )
     press_rows = _supabase_get(
         "press_articles",
         {
-            "select": "id,slug,title,summary,status,published_at",
-            "status": "eq.published",
+            "select": "id,slug,title,summary,business_name,business_address,status,published_at",
+            "status": "in.(published,approved)",
             "order": "published_at.desc",
             "limit": "50",
         },
@@ -623,8 +684,9 @@ def facebook_post_url(post_id: str, page_id: str = "", permalink_url: str = "") 
 
 def notify_new_facebook_post(candidate: PostCandidate, post_id: str, permalink_url: str = "") -> bool:
     """Email the direct Facebook post link so it can be shared to selected groups in one click."""
-    recipient = (os.environ.get("FB_NOTIFY_EMAIL") or "contact@welcomeeg.ca").strip()
-    if not recipient:
+    raw_recipients = (os.environ.get("FB_NOTIFY_EMAIL") or "cheerfulweb@gmail.com,contact@welcomeeg.ca").strip()
+    recipients = [r.strip() for r in raw_recipients.split(",") if r.strip() and "@" in r.strip()]
+    if not recipients:
         return False
 
     site_name = _site_name()
@@ -661,6 +723,10 @@ def notify_new_facebook_post(candidate: PostCandidate, post_id: str, permalink_u
         f"Open on Facebook to share to groups:\n{fb_url}\n\n"
         f"Caption:\n{candidate.caption}\n"
     )
-    ok = send_single_email(recipient, subject, html_body, text_body)
-    print(f"Share-link email {'sent' if ok else 'not sent'} to {recipient}.")
-    return ok
+    any_ok = False
+    for recipient in recipients:
+        ok = send_single_email(recipient, subject, html_body, text_body)
+        print(f"Share-link email {'sent' if ok else 'not sent'} to {recipient}.")
+        if ok:
+            any_ok = True
+    return any_ok

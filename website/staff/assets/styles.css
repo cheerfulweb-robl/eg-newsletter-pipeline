@@ -89,7 +89,7 @@ a:hover {
 }
 
 .brand-title img {
-    height: 40px;
+    height: 50px;
     width: auto;
     display: block;
     transition: transform 0.15s ease;
@@ -1149,7 +1149,7 @@ table.data-table th {
 }
 
 .site-header-logo {
-    height: 36px !important;
+    height: 45px !important;
     width: auto !important;
     max-width: none !important;
     display: block !important;
@@ -1162,7 +1162,7 @@ table.data-table th {
     }
 
     .site-header-logo {
-        height: 40px !important;
+        height: 50px !important;
     }
 }
 
@@ -1184,7 +1184,7 @@ table.data-table th {
     }
 
     .site-header-logo {
-        height: 38px !important;
+        height: 48px !important;
     }
 }
 
@@ -1196,8 +1196,13 @@ table.data-table th {
     }
 
     .site-header-logo {
-        height: 44px !important;
+        height: 55px !important;
     }
+}
+
+.drawer-header-mobile img {
+    height: 40px !important;
+    width: auto !important;
 }
 
 .site-header-logo:hover {
@@ -2356,7 +2361,7 @@ main .btn, .biz-wrap .btn {
     .site-header-logo {
         max-width: 100% !important;
         height: auto !important;
-        max-height: 32px !important;
+        max-height: 40px !important;
     }
     .mobile-quick-approvals-badge {
         margin-right: 4px !important;

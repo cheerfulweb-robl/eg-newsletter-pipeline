@@ -199,6 +199,49 @@ function formatPhoneNumber(val) {
 
 
 
+const DINING_DIR_CAT_RE = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|brewery|winery|catering|deli|ice\s+cream|food)/i;
+const DINING_NAME_RE = /\b(restaurant|bistro|pub|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pizzeria|pizza|diner|eatery|cafe|café|bakery|cakery|roastery|sushi|shawarma|bagel|schnitzel|catering|fine\s+foods|brewery|winery|ice\s+cream|gelato|deli|trattoria|wings|burger|burgers|taco|tacos|pho|thai|chinese\s+food)\b/i;
+
+function normalizeRestaurantDisplayName(name) {
+  return String(name || '').replace(/\bQv\b/g, 'QV').trim();
+}
+
+function normalizeRestaurantKey(name) {
+  let s = String(name || '').toLowerCase().trim();
+  s = s.replace(/^the\s+/, '');
+  s = s.replace(/\([^)]*\)/g, ' ');
+  s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|pancake\s*&\s*breakfast\s*house|pancake\s*house)\b/g, ' ');
+  s = s.replace(/\s*(?:-\s*)?\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton|jackson'?s point|pefferlaw|newmarket|georgina)\s*$/g, ' ');
+  s = s.replace(/[^a-z0-9]+/g, '');
+  return s || String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function inferDiningServiceTypes(evt, dirRow) {
+  const out = [];
+  const add = (st) => {
+    if (st && !out.includes(st)) out.push(st);
+  };
+  const dirOpts = dirRow?.menu_items?.service_options;
+  if (Array.isArray(dirOpts)) {
+    for (const s of ['Eat In', 'Take Out', 'Delivery']) {
+      if (dirOpts.includes(s)) add(s);
+    }
+  }
+  if (evt) {
+    for (const s of serviceTypesFor(evt)) add(s);
+  }
+  if (out.length > 0) return out;
+
+  const blob = `${evt?.business_name || dirRow?.name || ''} ${dirRow?.category || evt?.category || ''} ${evt?.title || ''} ${evt?.summary || dirRow?.notes || ''}`.toLowerCase();
+  const takeoutOnly = /\b(take[\s-]?out\s+only|delivery\s+only|catering\s+only)\b/.test(blob);
+  if (!takeoutOnly) add('Eat In');
+  add('Take Out');
+  if (/\b(deliver|pizza|pizzeria|wings|sushi|chinese|thai|shawarma|subs|sub\b|indian|burger|takeout|take-out)\b/.test(blob)) {
+    add('Delivery');
+  }
+  return out;
+}
+
 export default function Dining() {
 
 
@@ -341,215 +384,134 @@ export default function Dining() {
 
 
     async function loadDining() {
-
-
-
       try {
-
-
-
         setLoading(true);
-
-
-
-        const { data, error } = await supabase
-
-
-
-          .from('vendor_events')
-
-
-
-          .select(PUBLIC_LISTING_COLUMNS)
-
-
-
-          .eq('status', 'approved').or(notEndedFilter());
-
-
-
-
-
-
-
-        if (!error && data && isMounted) {
-
-
-
-          // Strict clean slate: only explicit dining listings & merchant submissions
-
-
-
-          const diningEvents = data.filter(evt => {
-
-
-
-            const cat = (evt.category || "").toLowerCase().trim();
-
-
-
-            if (cat === "library_events" || cat === "municipal_news" || cat === "theatre_events" || cat === "chamber_events" || cat === "news") {
-
-
-
-              return false;
-
-
-
-            }
-
-
-
-            return cat === "dining" || cat === "restaurant" || cat === "food_and_drink" || cat === "dining_deals";
-
-
-
-          });
-
-
-
-
-
-
-
-          const formatted = diningEvents.map(evt => {
-
-
-
-            const rawText = `${evt.title || ''} ${evt.summary || ''}`.toLowerCase();
-
-
-
-            const sTypes = serviceTypesFor(evt);
-
-
-
-
-
-
-
-            // Extract and format phone
-            const phoneMatch = evt.summary?.match(/(?:📞|Phone:?)\s*([0-9\-\(\)\s\.\+]{7,})/i);
-            const rawPhone = evt.contact_phone || (phoneMatch ? phoneMatch[1].trim() : '');
-            const phone = formatPhoneNumber(rawPhone);
-
-            // Extract community
-
-
-
-            const loc = (evt.location || '').toLowerCase();
-
-
-
-            const comm = resolveCommunity(evt.community, evt.location);
-
-
-
-
-
-
-
-            return {
-              id: evt.id,
-              slug: evt.slug || evt.id,
-              business_name: evt.business_name || 'Local Restaurant',
-
-
-
-              title: evt.title || 'Dining Feature',
-
-
-
-              category: 'Dining',
-
-
-
-              service_types: sTypes,
-
-
-
-              community: comm,
-
-
-
-              location: evt.location || 'East Gwillimbury, ON',
-
-
-
-              phone: phone,
-
-
-
-              email: evt.submitter_email || '',
-
-
-
-              event_start_date: evt.event_start_date,
-
-
-
-              expires_after: evt.expires_after,
-
-
-
-              event_date_label: evt.event_date_label || '',
-
-
-
-              summary: evt.summary || '',
-              image_url: evt.image_url ? evt.image_url.replace(/^pending:/, '') : null,
-              contact_name: evt.contact_name || '',
-
-
-
-              link: evt.link || '',
-
-
-
-              is_verified: true
-
-
-
-            };
-
-
-
-          });
-
-
-
-
-
-
-
-          setDbDining(formatted);
-
-
-
+        const fetchDir = async () => {
+          const fullCols = 'id, slug, name, category, secondary_categories, community, location, phone, link, image_url, notes, menu_items, status';
+          const baseCols = 'id, slug, name, category, community, location, phone, link, image_url, notes, status';
+          let res = await supabase.from('directory_listings').select(fullCols).eq('status', 'approved').order('name', { ascending: true }).limit(2000);
+          if (res.error) {
+            res = await supabase.from('directory_listings').select(baseCols).eq('status', 'approved').order('name', { ascending: true }).limit(2000);
+          }
+          return res;
+        };
+
+        const [veRes, dirRes] = await Promise.all([
+          supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS).eq('status', 'approved').or(notEndedFilter()),
+          fetchDir()
+        ]);
+
+        if (!isMounted) return;
+
+        const dirRows = Array.isArray(dirRes?.data) ? dirRes.data : [];
+        const dirByKey = new Map();
+        for (const d of dirRows) {
+          const k = normalizeRestaurantKey(d.name);
+          if (k && !dirByKey.has(k)) dirByKey.set(k, d);
         }
 
+        const isDiningDirectoryRow = (d) => {
+          const cat = String(d?.category || '').trim();
+          const sec = Array.isArray(d?.secondary_categories) ? d.secondary_categories : [];
+          if (DINING_DIR_CAT_RE.test(cat) || sec.some((s) => DINING_DIR_CAT_RE.test(String(s || '')))) {
+            return true;
+          }
+          if ((!cat || /^local business$/i.test(cat)) && DINING_NAME_RE.test(String(d?.name || ''))) {
+            return true;
+          }
+          return false;
+        };
 
+        const veRows = Array.isArray(veRes?.data) ? veRes.data : [];
+        const diningEvents = veRows.filter(evt => {
+          const cat = (evt.category || '').toLowerCase().trim();
+          if (cat === 'library_events' || cat === 'municipal_news' || cat === 'theatre_events' || cat === 'chamber_events' || cat === 'news') {
+            return false;
+          }
+          if (!(cat === 'dining' || cat === 'restaurant' || cat === 'food_and_drink' || cat === 'dining_deals')) {
+            return false;
+          }
+          const matchedDir = dirByKey.get(normalizeRestaurantKey(evt.business_name));
+          if (matchedDir && matchedDir.category && !isDiningDirectoryRow(matchedDir) && !/^local business$/i.test(matchedDir.category)) {
+            return false;
+          }
+          return true;
+        });
 
+        const formattedVe = diningEvents.map(evt => {
+          const matchedDir = dirByKey.get(normalizeRestaurantKey(evt.business_name)) || null;
+          const sTypes = inferDiningServiceTypes(evt, matchedDir);
+          const phoneMatch = evt.summary?.match(/(?:📞|Phone:?)\s*([0-9\-\(\)\s\.\+]{7,})/i);
+          const rawPhone = evt.contact_phone || (phoneMatch ? phoneMatch[1].trim() : '') || matchedDir?.phone || '';
+          const phone = formatPhoneNumber(rawPhone);
+          const rawLoc = (evt.location && !/^east gwillimbury(,\s*on)?$/i.test(evt.location.trim()))
+            ? evt.location
+            : (matchedDir?.location || evt.location || 'East Gwillimbury, ON');
+          const comm = resolveCommunity(
+            (evt.community && !/^east gwillimbury$/i.test(evt.community.trim())) ? evt.community : (matchedDir?.community || evt.community),
+            rawLoc
+          );
+          const cleanImg = evt.image_url
+            ? evt.image_url.replace(/^pending:/, '')
+            : (matchedDir?.image_url ? String(matchedDir.image_url).replace(/^pending:/, '') : null);
+
+          return {
+            id: evt.id,
+            slug: evt.slug || evt.id,
+            directory_slug: matchedDir?.slug || null,
+            business_name: normalizeRestaurantDisplayName(evt.business_name || matchedDir?.name || 'Local Restaurant'),
+            title: evt.title || 'Dining Feature',
+            category: 'Dining',
+            service_types: sTypes,
+            community: comm,
+            location: rawLoc,
+            phone: phone,
+            email: evt.submitter_email || '',
+            event_start_date: evt.event_start_date,
+            expires_after: evt.expires_after,
+            event_date_label: evt.event_date_label || '',
+            summary: evt.summary || matchedDir?.notes || '',
+            image_url: cleanImg,
+            contact_name: evt.contact_name || '',
+            link: evt.link || matchedDir?.link || '',
+            is_verified: true
+          };
+        });
+
+        const formattedDir = dirRows.filter(isDiningDirectoryRow).map(d => {
+          const sTypes = inferDiningServiceTypes(null, d);
+          const phone = formatPhoneNumber(d.phone || '');
+          const rawLoc = d.location || 'East Gwillimbury, ON';
+          const comm = resolveCommunity(d.community, rawLoc);
+          return {
+            id: `dir-${d.id}`,
+            slug: d.slug || d.id,
+            directory_slug: d.slug || null,
+            business_name: normalizeRestaurantDisplayName(d.name || 'Local Restaurant'),
+            title: 'Regular Menu & Dining Info',
+            category: 'Dining',
+            service_types: sTypes,
+            community: comm,
+            location: rawLoc,
+            phone: phone,
+            email: '',
+            event_start_date: null,
+            expires_after: null,
+            event_date_label: '',
+            summary: d.notes || '',
+            image_url: d.image_url ? String(d.image_url).replace(/^pending:/, '') : null,
+            contact_name: '',
+            link: d.link || '',
+            is_verified: true
+          };
+        });
+
+        setDbDining([...formattedVe, ...formattedDir]);
       } catch (err) {
-
-
-
         console.warn('Dining fetch error:', err);
-
-
-
       } finally {
-
-
-
         if (isMounted) setLoading(false);
-
-
-
       }
-
-
-
     }
 
 
@@ -574,12 +536,12 @@ export default function Dining() {
   const allRestaurants = useMemo(() => {
     const isRegularMenuTitle = (t) => {
       const clean = (stripServiceTags(t) || t || '').trim();
-      return !clean || /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(clean);
+      return !clean || /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(clean);
     };
 
     const map = new Map();
     const addEntry = (r) => {
-      const key = (r.business_name || '').toLowerCase().trim();
+      const key = normalizeRestaurantKey(r.business_name);
       if (!key) return;
       const cleanTitle = (stripServiceTags(r.title) || r.title || '').trim();
       const isSpecial = !isRegularMenuTitle(cleanTitle);
@@ -609,15 +571,28 @@ export default function Dining() {
         for (const st of (r.service_types || [])) {
           if (!existing.service_types.includes(st)) existing.service_types.push(st);
         }
+        // Enrich missing contact/directory fields
+        if (!existing.phone && r.phone) existing.phone = r.phone;
+        if ((!existing.location || /^east gwillimbury(,\s*on)?$/i.test(existing.location)) && r.location) existing.location = r.location;
+        if ((!existing.community || /^east gwillimbury$/i.test(existing.community)) && r.community) existing.community = r.community;
+        if (!existing.image_url && r.image_url) existing.image_url = r.image_url;
+        if (!existing.link && r.link) existing.link = r.link;
+        if (!existing.summary && r.summary) existing.summary = r.summary;
+        if (!existing.directory_slug && r.directory_slug) existing.directory_slug = r.directory_slug;
+
         // If existing primary row was a generic "Regular Menu" placeholder and this row is a real Special Offer, promote the real Special Offer to primary
         if (isRegularMenuTitle(existing.title) && isSpecial) {
           const mergedOffers = existing.offers.filter((o) => o.isSpecial);
           map.set(key, {
             ...r,
+            directory_slug: r.directory_slug || existing.directory_slug,
             service_types: existing.service_types,
             phone: r.phone || existing.phone,
-            location: r.location || existing.location,
+            location: (r.location && !/^east gwillimbury(,\s*on)?$/i.test(r.location)) ? r.location : (existing.location || r.location),
+            community: (r.community && !/^east gwillimbury$/i.test(r.community)) ? r.community : (existing.community || r.community),
             image_url: r.image_url || existing.image_url,
+            link: r.link || existing.link,
+            summary: r.summary || existing.summary,
             offers: mergedOffers.length ? mergedOffers : existing.offers,
           });
         } else if (existing.offers.some((o) => o.isSpecial)) {
@@ -1430,10 +1405,16 @@ export default function Dining() {
                       {(() => {
                         const specialOffers = (restaurant.offers || []).filter((o) => o.isSpecial);
                         const cleanTitle = (stripServiceTags(restaurant.title) || restaurant.title || '').trim();
-                        const hasSpecial = specialOffers.length > 0 || Boolean(cleanTitle && !/^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special|dining\s*listing)$/i.test(cleanTitle));
+                        const hasSpecial = specialOffers.length > 0 || Boolean(cleanTitle && !/^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(cleanTitle));
                         if (!hasSpecial) {
                           return (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1.5">Regular Menu &bull; No Current Special</span>
+                            <div className="mt-1.5 space-y-1.5">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">Regular Menu &bull; No Current Specials</span>
+                              <p className="text-xs text-slate-600 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 leading-relaxed">
+                                Know a deal here? Take a picture of a menu, specials board, or Facebook &amp; Instagram post and{' '}
+                                <a href="/submission?tab=dining" className="font-extrabold text-[#00008b] hover:underline">submit a free special &rarr;</a>
+                              </p>
+                            </div>
                           );
                         }
                         if (specialOffers.length <= 1) {

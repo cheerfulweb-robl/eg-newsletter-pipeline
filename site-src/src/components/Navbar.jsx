@@ -294,7 +294,7 @@ export default function Navbar() {
       {/* ========================================================================= */}
       <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between py-2.5 px-4 md:px-6 lg:px-6 xl:px-10 2xl:px-12 gap-2">
         <div className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-6 min-w-0">
-          {/* Brand Image Logo Only */}
+          {/* Brand Image Logo Only (+25% size on welcomeeg.ca) */}
           <Link 
             to="/" 
             className="flex items-center shrink-0"
@@ -302,7 +302,7 @@ export default function Navbar() {
             <img
               src="/welcomeeg.ca-TRANS350x70-1.svg"
               alt="Welcome East Gwillimbury"
-              className="h-11 sm:h-12 md:h-14 w-auto"
+              className="h-[55px] sm:h-[60px] md:h-[70px] w-auto"
               onError={(e) => {
                 e.target.style.display = 'none';
               }}
@@ -713,7 +713,7 @@ export default function Navbar() {
                   <img
                     src="/welcomeeg.ca-TRANS350x70-1.svg"
                     alt="Welcome East Gwillimbury"
-                    className="h-10 w-auto"
+                    className="h-[50px] w-auto"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.style.display = 'none';

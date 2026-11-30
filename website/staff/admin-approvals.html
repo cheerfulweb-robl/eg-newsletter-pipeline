@@ -1717,7 +1717,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <option value="business_event">Local Business Event &amp; Networking</option>
                             <option value="dining">Local Dining (Eat In, Take Out, Delivery)</option>
                             <option value="special_sale">Local Sales</option>
-                            <option value="news">Local News, Press Release &amp; Media Story</option>
+                            <option value="press_release">Official Business Press Release (Approved for Facebook)</option>
+                            <option value="news">Local News &amp; Media Story (Website Newsroom Only)</option>
                             <option value="municipal_news">Local News (Municipal)</option>
                             <option value="library_events">East Gwillimbury Public Library • Upcoming Programs &amp; Workshops</option>
                             <option value="upcoming_events">Town of East Gwillimbury • Upcoming Community Events</option>
@@ -3118,6 +3119,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             "past_events": "Past Events",
             "municipal_news": "Municipal News",
             "news": "Local Journalism",
+            "press_release": "Press Release",
+            "press": "Press Release",
             "dining": "Local Dining"
         };
 
@@ -7177,28 +7180,28 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     if (t && !tags.includes(t) && tags.length < 5) tags.push(t);
                 };
                 const blob = items.map(it => `${it.title || ""} ${it.location || ""} ${it.category || ""} ${it.summary || ""}`).join(" ").toLowerCase();
-                if (blob.includes("holland landing")) addTag("#Holland Landing");
-                if (blob.includes("mount albert")) addTag("#Mount AlbertON");
-                if (blob.includes("jackson")) addTag("#JacksonsPoint");
+                if (blob.includes("holland landing")) addTag("#HollandLanding");
+                if (blob.includes("mount albert")) addTag("#MountAlbert");
+                if (blob.includes("sharon")) addTag("#SharonON");
                 if (blob.includes("queensville")) addTag("#Queensville");
-                if (blob.includes("brown hill")) addTag("#Brown Hill");
+                if (blob.includes("brown hill")) addTag("#BrownHill");
                 if (ed === "dining") {
-                    if (blob.includes("breakfast") || blob.includes("brunch")) addTag("#GeorginaBrunch");
+                    if (blob.includes("breakfast") || blob.includes("brunch")) addTag("#EGBrunch");
                     if (blob.includes("pizza") || blob.includes("patio") || blob.includes("dinner")) addTag("#LocalEats");
-                    addTag("#GeorginaDining");
-                    addTag("#SupportLocalGeorgina");
+                    addTag("#EGDining");
+                    addTag("#SupportLocalEG");
                 } else if (ed === "sales") {
-                    if (blob.includes("market") || blob.includes("craft")) addTag("#GeorginaMarkets");
-                    addTag("#GeorginaDeals");
-                    addTag("#ShopLocalGeorgina");
+                    if (blob.includes("market") || blob.includes("craft")) addTag("#EGMarkets");
+                    addTag("#EGDeals");
+                    addTag("#ShopLocalEG");
                 } else {
-                    if (blob.includes("music") || blob.includes("concert") || blob.includes("leacock") || blob.includes("show")) addTag("#GeorginaConcerts");
-                    if (blob.includes("family") || blob.includes("kids")) addTag("#FamilyFunGeorgina");
-                    if (blob.includes("library") || blob.includes("workshop")) addTag("#GeorginaWorkshops");
-                    addTag("#GeorginaEvents");
-                    addTag("#ThingsToDoInGeorgina");
+                    if (blob.includes("music") || blob.includes("concert") || blob.includes("show")) addTag("#EGConcerts");
+                    if (blob.includes("family") || blob.includes("kids")) addTag("#FamilyFunEG");
+                    if (blob.includes("library") || blob.includes("workshop")) addTag("#EGWorkshops");
+                    addTag("#EastGwillimburyEvents");
+                    addTag("#ThingsToDoInEG");
                 }
-                const fallbacks = ["#WelcomeEG", "#GeorginaON", "#LakeSimcoe", "#YorkRegion", "#ShopLocalGeorgina"];
+                const fallbacks = ["#WelcomeEG", "#EastGwillimbury", "#YorkRegion", "#ShopLocalEG", "#SupportLocalEG"];
                 for (const fb of fallbacks) addTag(fb);
                 return tags.slice(0, 5).join(" ");
             }
@@ -7211,17 +7214,17 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             let items = [];
             let editionTitle = "";
             if (edition === "dining") {
-                editionTitle = "🍽️ WELCOME GEORGINA • DINING & FOOD SPECIALS EDITION 🍽️";
+                editionTitle = "🍽️ WELCOME EAST GWILLIMBURY • DINING & FOOD SPECIALS EDITION 🍽️";
                 items = (typeof cachedDining !== "undefined" && Array.isArray(cachedDining) ? cachedDining : []).filter(d => d.status === "approved" && itemMatchesEditionWindow(d));
             } else if (edition === "sales") {
-                editionTitle = "🏷️ WELCOME GEORGINA • LOCAL SALES & DEALS EDITION 🏷️";
+                editionTitle = "🏷️ WELCOME EAST GWILLIMBURY • LOCAL SALES & DEALS EDITION 🏷️";
                 items = (typeof cachedSales !== "undefined" && Array.isArray(cachedSales) ? cachedSales : []).filter(s => s.status === "approved" && itemMatchesEditionWindow(s));
             } else {
-                editionTitle = "📅 WELCOME GEORGINA • COMMUNITY EVENTS EDITION 📅";
+                editionTitle = "📅 WELCOME EAST GWILLIMBURY • COMMUNITY EVENTS EDITION 📅";
                 items = (typeof cachedEvents !== "undefined" && Array.isArray(cachedEvents) ? cachedEvents : []).filter(e =>
                     e.status === "approved" &&
-                    !["local_news", "municipal_news", "news", "past_events", "article", "press", "press_release"].includes(String(e.category || "").trim().toLowerCase()) &&
-                    String(e.business_name || "").trim().toLowerCase() !== "the georgina post" &&
+                    !["local_news", "municipal_news", "news", "past_events", "article"].includes(String(e.category || "").trim().toLowerCase()) &&
+                    !["the georgina post", "the newmarkettoday", "newmarkettoday"].includes(String(e.business_name || "").trim().toLowerCase()) &&
                     itemMatchesEditionWindow(e)
                 );
             }
@@ -7475,7 +7478,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             const CATS = [
                 ["upcoming_events", "Upcoming events"], ["community_events", "Community events"], ["private_business_events", "Business-hosted event"],
                 ["library_events", "Library"], ["concerts_shows", "Concerts & Shows"], ["chamber_events", "Chamber of Commerce"],
-                ["municipal_news", "Town of East Gwillimbury notice"], ["news", "Local news story"], ["special_sale", "Sale (Sales page)"], ["dining", "Dining special (Dining page)"]
+                ["municipal_news", "Town of East Gwillimbury notice"], ["news", "Local news story"], ["press_release", "Press release (Facebook & site)"], ["special_sale", "Sale (Sales page)"], ["dining", "Dining special (Dining page)"]
             ];
             let drafts = [];
             const $ = (id) => document.getElementById(id);
@@ -8090,7 +8093,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <option value="business_event">Local Business Event &amp; Networking</option>
                             <option value="dining">Local Dining (Eat In, Take Out, Delivery)</option>
                             <option value="special_sale">Local Sales</option>
-                            <option value="news">Local News, Press Release &amp; Media Story</option>
+                            <option value="press_release">Official Business Press Release (Approved for Facebook)</option>
+                            <option value="news">Local News &amp; Media Story (Website Newsroom Only)</option>
                             <option value="municipal_news">Local News (Municipal)</option>
                             <option value="library_events">East Gwillimbury Public Library • Upcoming Programs &amp; Workshops</option>
                             <option value="upcoming_events">Town of East Gwillimbury • Upcoming Community Events</option>

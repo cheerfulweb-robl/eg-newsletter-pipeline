@@ -64,7 +64,7 @@ export default function Newsroom() {
         const { data, error } = await supabase
           .from('vendor_events')
           .select('id, title, business_name, summary, link, event_date_label, event_start_date, created_at, category')
-          .in('category', ['local_news', 'municipal_news', 'news', 'press_release'])
+          .in('category', ['local_news', 'municipal_news', 'news'])
           .eq('status', 'approved');
 
         if (!error && data && data.length > 0 && isMounted) {

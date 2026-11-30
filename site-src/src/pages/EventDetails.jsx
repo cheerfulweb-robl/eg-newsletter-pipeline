@@ -1196,27 +1196,25 @@ export default function EventDetails() {
 
 
 
-        {/* v61.1: photo column, same as dining pages. Right side on desktop, directly under the
-            title on phones when a real photo exists; generic WG placeholder is hidden on mobile so
-            key logistics appear above the fold. */}
-        <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-8">
+        {/* 50% 2-column row on tablet & desktop (image left on tablet/desktop, top on mobile) */}
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
           {(() => {
             const realImage = event.image_url && !String(event.image_url).startsWith('pending:') ? event.image_url : '';
             return (
-              <aside className={`lg:col-span-5 lg:order-2 lg:pt-8 mb-6 lg:mb-0 ${realImage ? '' : 'hidden lg:block'}`}>
+              <aside className="min-w-0">
                 <img
                   src={realImage || '/placeholder-eg-500x500.png'}
                   alt={realImage ? (event.title || 'Listing image') : `${event.title || 'Listing'} (no photo provided)`}
                   onClick={realImage ? () => window.open(realImage, '_blank', 'noopener,noreferrer') : undefined}
                   title={realImage ? 'Click to view the image full screen in a new window' : undefined}
                   loading="lazy"
-                  className={`block w-full sm:max-w-[500px] mx-auto rounded-2xl border border-gray-200 shadow-sm bg-gray-100 ${realImage ? 'sm:max-h-[360px] lg:max-h-none object-contain h-auto cursor-pointer hover:opacity-95' : 'h-auto'}`}
+                  className={`block w-full aspect-square rounded-2xl border border-gray-200 shadow-sm bg-gray-100 ${realImage ? 'object-contain cursor-pointer hover:opacity-95' : 'object-cover'}`}
                   onError={(e) => {
                     if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
                   }}
                 />
                 {Array.isArray(event.gallery_urls) && event.gallery_urls.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-3 sm:max-w-[500px] mx-auto">
+                  <div className="grid grid-cols-3 gap-2 mt-3">
                     {event.gallery_urls.slice(0, 6).map((src, idx) => (
                       <button
                         key={idx}
@@ -1233,12 +1231,12 @@ export default function EventDetails() {
               </aside>
             );
           })()}
-          <div className="lg:col-span-7 lg:order-1 min-w-0">
+          <div className="min-w-0">
             {/* Key Logistics Grid */}
 
 
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-8 p-6 rounded-2xl bg-gray-50 border border-gray-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-6 rounded-2xl bg-gray-50 border border-gray-100">
 
 
 

@@ -69,9 +69,12 @@ def _send_via_brevo(to: str, subject: str, html_body: str, text_body: str = "", 
         print("Info: BREVO_API_KEY is not set; skipping direct Brevo API.")
         return False
     site_name = (os.environ.get("SITE_NAME") or "Welcome East Gwillimbury").strip()
-    from_email = (sender_email or os.environ.get("SENDER_EMAIL") or "contact@welcomeeg.ca").strip()
+    from_email = (sender_email or os.environ.get("SENDER_EMAIL") or "no-reply@welcomeeg.ca").strip()
+    if from_email.lower() == to.strip().lower() or from_email.lower().startswith("contact@"):
+        from_email = "no-reply@welcomeeg.ca"
     payload = {
         "sender": {"name": site_name, "email": from_email},
+        "replyTo": {"name": site_name, "email": "contact@welcomeeg.ca"},
         "to": [{"email": to}],
         "subject": subject,
         "htmlContent": html_body,

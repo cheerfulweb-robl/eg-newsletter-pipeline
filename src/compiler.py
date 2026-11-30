@@ -86,6 +86,7 @@ def normalize_destination_url(raw_url: str) -> str:
 SECTION_CONFIG = [
     ("partner_deals", "Welcome East Gwillimbury • Featured Local Perks & Partner Deals"),
     ("private_business_events", "Small Vendors, Local Venues & Private Business Events"),
+    ("press_release", "Official Local Business Press Releases & Announcements"),
     ("library_events", "East Gwillimbury Public Library • Upcoming Programs & Workshops"),
     ("upcoming_events", "Town of East Gwillimbury • Upcoming Community Events"),
     ("theatre_events", "Stephen Leacock Theatre • Upcoming Shows & Concerts"),
@@ -260,6 +261,7 @@ def to_facebook_bold(text: str) -> str:
 FACEBOOK_SECTION_HEADERS = {
     "partner_deals": "⭐ 🎁 WELCOME EAST GWILLIMBURY • FEATURED LOCAL PERKS",
     "private_business_events": "🛍️ 🏪 1. SMALL VENDORS, LOCAL VENUES & PRIVATE BUSINESS EVENTS",
+    "press_release": "📰 📣 OFFICIAL LOCAL BUSINESS PRESS RELEASES & MILESTONES",
     "library_events": "📚 📖 2. EAST GWILLIMBURY PUBLIC LIBRARY • UPCOMING PROGRAMS & WORKSHOPS",
     "upcoming_events": "🏛️ 🎈 3. TOWN OF EAST GWILLIMBURY • UPCOMING COMMUNITY EVENTS",
     "theatre_events": "🎭 🎟️ 4. STEPHEN LEACOCK THEATRE • UPCOMING SHOWS & CONCERTS",

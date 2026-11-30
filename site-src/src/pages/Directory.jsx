@@ -102,7 +102,7 @@ export default function Directory() {
               .order('name', { ascending: true }),
             supabase
               .from('vendor_events')
-              .select('id, slug, business_name, title, location')
+              .select('id, slug, business_name, title, location, category')
               .eq('status', 'approved').or(notEndedFilter()),
             Promise.resolve(supabase.rpc('wg_claimed_business_ids')).catch(() => ({ data: [] })),
           ]),
@@ -185,12 +185,14 @@ export default function Directory() {
       return s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, ' ');
     };
 
-    const cleanedEvents = approvedEvents.map(evt => ({
-      evt,
-      bName: cleanStr(evt.business_name),
-      eLoc: cleanStr(evt.location),
-      eTitle: cleanStr(evt.title),
-    }));
+    const cleanedEvents = approvedEvents
+      .filter(evt => !/^\s*(regular\s+menu|general\s+business\s+profile|business\s+listing)/i.test(evt?.title || ''))
+      .map(evt => ({
+        evt,
+        bName: cleanStr(evt.business_name),
+        eLoc: cleanStr(evt.location),
+        eTitle: cleanStr(evt.title),
+      }));
 
     allListings.forEach(item => {
       const lName = cleanStr(item.name);
@@ -587,24 +589,31 @@ export default function Directory() {
                         to={item.slug ? businessPath(item) : `/businesses/${generateSlug(item.name)}`}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors bg-blue-50 text-lake-800 border-blue-200 hover:bg-lake-800 hover:text-white group/evt"
                         title={(businessEventsMap[item.name].length === 1)
-                          ? `View published event page for ${item.name}`
-                          : `View ${businessEventsMap[item.name].length} published events for ${item.name}`
+                          ? `View active special, sale, or event for ${item.name}`
+                          : `View ${businessEventsMap[item.name].length} active specials, sales & events for ${item.name}`
                         }
                       >
                         <Calendar className="w-3 h-3 text-lake-800 group-hover/evt:text-white transition-colors" />
-                        <span>{businessEventsMap[item.name].length} {businessEventsMap[item.name].length === 1 ? 'Published Event' : 'Published Events'}</span>
+                        <span>{businessEventsMap[item.name].length} {businessEventsMap[item.name].length === 1 ? 'Active Special / Event' : 'Active Specials & Events'}</span>
                         <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover/evt:text-white transition-colors ml-0.5" />
                       </Link>
-                    ) : (
-                      <Link
-                        to="/submission?tab=events"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-dashed border-gray-300 text-gray-500 hover:border-lake-800 hover:text-lake-800 hover:bg-blue-50/50 transition-colors"
-                        title={`Submit an upcoming event for ${item.name}`}
-                      >
-                        <Calendar className="w-3 h-3 text-gray-400" />
-                        <span>Submit an Event &rarr;</span>
-                      </Link>
-                    )}
+                    ) : (() => {
+                      const catLower = (item.category || '').toLowerCase();
+                      const isDiningCat = catLower.includes('dining') || catLower.includes('restaurant') || catLower.includes('bakery') || catLower.includes('cafe');
+                      const isRetailCat = catLower.includes('retail') || catLower.includes('shop') || catLower.includes('store') || catLower.includes('market');
+                      const submitHref = isDiningCat ? '/submission?tab=dining' : isRetailCat ? '/submission?tab=sales' : '/submission?tab=events';
+                      const submitText = isDiningCat ? 'Submit Dining Special \u2192' : isRetailCat ? 'Submit Store Sale \u2192' : 'Submit Special or Event \u2192';
+                      return (
+                        <Link
+                          to={submitHref}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-dashed border-gray-300 text-gray-500 hover:border-lake-800 hover:text-lake-800 hover:bg-blue-50/50 transition-colors"
+                          title={`Submit a special, sale, or event for ${item.name}`}
+                        >
+                          <Calendar className="w-3 h-3 text-gray-400" />
+                          <span>{submitText}</span>
+                        </Link>
+                      );
+                    })()}
                   </div>
                 </div>
 

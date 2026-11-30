@@ -118,7 +118,8 @@ import {
 
 
 
-  getCategoryBadgeStyle
+  getCategoryBadgeStyle,
+  matchEventToCalendarDay
 
 
 
@@ -313,7 +314,24 @@ export default function WeekendPlanner() {
     // Combined events pool filtered for selected weekend & sorted chronologically
   const allWeekendEvents = useMemo(() => {
     const { startDate, endDate } = rangeInfo;
+    const friDate = new Date(startDate.getTime());
+    const satDate = new Date(startDate.getTime());
+    satDate.setDate(satDate.getDate() + 1);
+    const sunDate = new Date(startDate.getTime());
+    sunDate.setDate(sunDate.getDate() + 2);
+    const weekendDates = [friDate, satDate, sunDate];
+
     const weekendFilteredDb = dbEvents.filter(evt => {
+      if (/^\s*(regular\s+menu|general\s+business\s+profile|business\s+listing)/i.test(evt?.title || '')) {
+        return false;
+      }
+      const cat = String(evt?.category || '').toLowerCase();
+      if (cat === 'news' || cat === 'local_news' || cat === 'municipal_news') {
+        return false;
+      }
+      if (weekendDates.some(d => matchEventToCalendarDay(evt, d))) {
+        return true;
+      }
       if (evt.event_start_date) {
         const d = parseToMidnight(evt.event_start_date);
         if (d) {

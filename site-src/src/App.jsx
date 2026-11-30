@@ -329,8 +329,10 @@ function App() {
             <Route path="/corrections" element={<Corrections />} />
 
             <Route path="/press" element={<Pressroom />} />
+            <Route path="/pressroom" element={<Pressroom />} />
 
             <Route path="/press/:slug" element={<PressArticle />} />
+            <Route path="/pressroom/:slug" element={<PressArticle />} />
 
             <Route path="/knowledge-base" element={<KnowledgeBase />} />
 
