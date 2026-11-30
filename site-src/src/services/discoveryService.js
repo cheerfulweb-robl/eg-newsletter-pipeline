@@ -816,13 +816,13 @@ export function isEndingSoon(expiryDateInput, thresholdDays = 5) {
 
  */
 
-export function isExpired(expiryDateInput) {
+export function isExpired(expiryDateInput, refToday = null) {
 
   const expiry = parseToMidnight(expiryDateInput);
 
   if (!expiry) return false;
 
-  const today = getTorontoTodayMidnight();
+  const today = refToday instanceof Date ? refToday : getTorontoTodayMidnight();
 
   // An event scheduled for a given day is NOT expired while that day is ongoing.
 
@@ -835,12 +835,17 @@ export function isExpired(expiryDateInput) {
 /**
  * Determine whether a listing/event has concluded.
  * Checks expires_after, event_end_date, multiple-date JSON rules, or non-recurring event_start_date.
+ * Note: News articles (local_news, municipal_news, news, press_release) are saved for public archive viewing.
  */
-export function isListingExpired(item) {
+export function isListingExpired(item, refToday = null) {
   if (!item) return false;
-  if (item.expires_after && isExpired(item.expires_after)) return true;
-  if (item.expires_after) return false;
-  if (item.event_end_date) return isExpired(item.event_end_date);
+  const cat = String(item.category || '').toLowerCase().trim();
+  if (cat === 'local_news' || cat === 'municipal_news' || cat === 'news' || cat === 'press_release' || cat === 'press') {
+    return false;
+  }
+
+  if (item.expires_after && isExpired(item.expires_after, refToday)) return true;
+  if (item.event_end_date && isExpired(item.event_end_date, refToday)) return true;
 
   const rawRule = String(item.recurrence_rule || '').trim();
   if (item.date_type === 'multiple' || rawRule.startsWith('[')) {
@@ -848,20 +853,46 @@ export function isListingExpired(item) {
       const arr = JSON.parse(rawRule);
       if (Array.isArray(arr) && arr.length > 0) {
         const dates = arr.map((e) => (typeof e === 'string' ? e : e?.date)).filter(Boolean);
-        if (dates.length > 0) return dates.every((d) => isExpired(d));
+        if (dates.length > 0) return dates.every((d) => isExpired(d, refToday));
       }
     } catch { /* fall through */ }
   }
 
-  if (item.date_type !== 'recurring' && item.event_start_date) {
-    return isExpired(item.event_start_date);
+  const lbl = String(item.event_date_label || '').trim();
+  const isRecurring =
+    item.date_type === 'recurring' ||
+    Boolean(rawRule && !rawRule.startsWith('[')) ||
+    /\b(every|weekly|daily|monthly|ongoing|recurring|year-round|year round)\b/i.test(lbl);
+
+  if (isRecurring) {
+    return false;
   }
-  if (item.date_type !== 'recurring' && !item.event_start_date && item.event_date_label) {
-    const lbl = String(item.event_date_label);
-    if (!/\b(every|weekly|daily|monthly|ongoing|recurring)\b/i.test(lbl)) {
-      const parsed = parseToMidnight(lbl);
-      if (parsed) return isExpired(parsed);
-    }
+
+  const isDiningOrSale = [
+    'dining', 'restaurant', 'food_and_drink', 'dining_deals',
+    'sale', 'sales', 'local_sales', 'special_sale', 'retail_sale', 'sales_deal', 'partner_deals'
+  ].includes(cat) || String(item.title || '').trim().startsWith('[Sale]');
+
+  const isExplicitDateRange =
+    item.date_type === 'date_range' ||
+    item.date_type === 'ongoing' ||
+    item.is_multi_day === true ||
+    /\b(to|through|thru|until)\b|\s[–—-]\s/i.test(lbl);
+
+  // Dining specials, sales, and explicit multi-day date ranges stay active through expires_after / event_end_date
+  if ((isDiningOrSale || isExplicitDateRange) && (item.expires_after || item.event_end_date)) {
+    return false;
+  }
+
+  // Single-day / one-time events (even if stamped with a legacy 45-day synthetic expires_after):
+  // once event_start_date has passed, the event has concluded.
+  if (item.event_start_date) {
+    return isExpired(item.event_start_date, refToday);
+  }
+
+  if (lbl && !/\b(every|weekly|daily|monthly|ongoing|recurring)\b/i.test(lbl)) {
+    const parsed = parseToMidnight(lbl);
+    if (parsed) return isExpired(parsed, refToday);
   }
   return false;
 }
@@ -875,7 +906,15 @@ export function formatEventScheduleDisplay(item) {
   const startStr = item.event_start_date ? formatDDMonthYYYY(item.event_start_date) : '';
   const endRaw = item.expires_after || item.event_end_date || '';
   const endStr = endRaw ? formatDDMonthYYYY(endRaw) : '';
-  const rangeStr = startStr && endStr && endStr !== startStr
+  const label = String(item.event_date_label || '').trim();
+  const sMid = parseToMidnight(item.event_start_date);
+  const eMid = parseToMidnight(endRaw);
+  const spanDays = (sMid && eMid) ? Math.round((eMid.getTime() - sMid.getTime()) / 86400000) : 0;
+  const isSynthetic45DayExpiry =
+    item.date_type !== 'date_range' &&
+    item.is_multi_day !== true &&
+    (item.date_type === 'one_time' || /^upcoming resort event$/i.test(label) || spanDays >= 44);
+  const rangeStr = !isSynthetic45DayExpiry && startStr && endStr && endStr !== startStr
     ? `${startStr} – ${endStr}`
     : (startStr || endStr);
 
@@ -895,8 +934,7 @@ export function formatEventScheduleDisplay(item) {
     } catch { /* fall through */ }
   }
 
-  const label = String(item.event_date_label || '').trim();
-  const isGeneric = !label || /^(recurring times and dates|see details(?: below)?|upcoming|ongoing|tba|tbd)$/i.test(label);
+  const isGeneric = !label || /^(recurring times and dates|see details(?: below)?|upcoming|upcoming resort event|ongoing|tba|tbd)$/i.test(label);
   const labelHasDate = /\b(?:\d{1,2}[-/]\w+|\w+\s+\d{1,2},?\s*\d{4}|\d{4}-\d{2}-\d{2})\b/i.test(label);
   const isRecurring = item.date_type === 'recurring' || /\b(?:every|weekly|monthly|1st|2nd|3rd|4th|last)\b/i.test(label);
 

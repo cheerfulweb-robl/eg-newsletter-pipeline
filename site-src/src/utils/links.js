@@ -169,10 +169,12 @@ export function safeHref(url) {
 
 // Columns of vendor_events the public site may read. Submitter email, contact name and the
 // email-verification fields are not readable with the public key (see migration 20261125).
-// Approved listings that have not ended (PostgREST .or() filter). Uses yesterday's UTC date so a
-// listing ending today in Toronto is never cut early; pages still filter by the exact day.
-export const notEndedFilter = () =>
-  `expires_after.is.null,expires_after.gte.${new Date(Date.now() - 86400000).toISOString().slice(0, 10)}`;
+// Approved listings that have not ended (PostgREST .or() filter). Uses Toronto's current calendar date
+// so listings that expired yesterday in Toronto are excluded immediately at the database level.
+export const notEndedFilter = () => {
+  const torontoToday = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  return `expires_after.is.null,expires_after.gte.${torontoToday}`;
+};
 
 export const PUBLIC_LISTING_COLUMNS = 'id, slug, old_slugs, title, business_name, category, community, contact_phone, created_at, date_type, event_date_label, event_start_date, expires_after, image_url, is_featured, latitude, longitude, link, location, price_text, recurrence_rule, save_count, status, summary, view_count, service_options, sale_category';
 

@@ -2272,6 +2272,43 @@ main .btn, .biz-wrap .btn {
     padding-left: 20px;
     line-height: 1.65;
 }
+.wg-guide-bookmark-wrap {
+    margin: 0 0 16px 0;
+}
+.wg-guide-bookmark-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    color: #00008b !important;
+    font-size: max(16px, 1rem) !important;
+    font-weight: 800;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.wg-guide-bookmark-link:hover,
+.wg-guide-bookmark-link:focus-visible {
+    background: #dbeafe;
+    border-color: #00008b;
+    text-decoration: none !important;
+}
+.wg-beginners-guides-bottom {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 2px solid #e2e8f0;
+    scroll-margin-top: 130px;
+}
+.wg-beginners-guides-heading {
+    font-size: 18px;
+    font-weight: 800;
+    color: #00008b;
+    margin: 0 0 12px 0;
+}
 
 
 /* MOBILE TEXT & TOUCH TARGETS LOCKED: Do not modify or override below-minimum sizes without explicit permission from the user. */

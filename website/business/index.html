@@ -1,13 +1,13 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Business &amp; Click Stats Portal &bull; Welcome East Gwillimbury</title>
-    <link rel="stylesheet" href="/news/assets/styles.css?v=73.0">
+    <link rel="stylesheet" href="/news/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-    <script src="/shared/config.js?v=73.0"></script>
+    <script src="/shared/config.js?v=73.1"></script>
     <style>
         body { background: #f8fafc; margin: 0; }
         .biz-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -347,6 +347,39 @@
                         </thead>
                         <tbody id="time-body"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- All Business Listings & Past Events Archive (Admin, Crawler & Account Posts — 10 per page) -->
+            <div class="biz-card" id="biz-history-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+                    <div>
+                        <h2 style="font-size: 19px; margin: 0 0 4px 0;">&#128197; Your Business Listings &amp; Past Events Archive</h2>
+                        <p class="muted" style="margin: 0;">All current and previous events, dining specials, and sales posted for your business by Admin, Crawler, or your account (paginated at 10 listings per page).</p>
+                    </div>
+                    <a href="/my-submissions" class="btn btn-secondary btn-sm" style="text-decoration:none;">Manage Submissions &rarr;</a>
+                </div>
+                <div class="biz-scroll">
+                    <table class="biz-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Event / Offer Date</th>
+                                <th>Status</th>
+                                <th>Views</th>
+                                <th>Link</th>
+                            </tr>
+                        </thead>
+                        <tbody id="biz-history-body"></tbody>
+                    </table>
+                </div>
+                <div id="biz-history-pager" class="no-print" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9;">
+                    <span id="biz-history-page-info" class="muted" style="font-weight:700;"></span>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" id="biz-history-prev" class="btn btn-secondary btn-sm">Previous</button>
+                        <button type="button" id="biz-history-next" class="btn btn-primary btn-sm">Next</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -757,8 +790,117 @@
         document.getElementById("r-to").value = data.to;
         syncEmailPrefButtons(data.business.weekly_report_enabled !== false, data.business.monthly_report_enabled !== false);
         await loadArchiveDropdown(isAdmin ? (selectedBusinessId || null) : data.business.id);
+        await loadBusinessListingsHistory(data.business);
         renderActiveView();
         show("report");
+    }
+
+    const BIZ_HISTORY_PAGE_SIZE = 10;
+    let bizHistoryRows = [];
+    let bizHistoryPage = 1;
+
+    function isHistoryRowExpired(row) {
+        const today = torontoToday();
+        const exp = String(row.expires_after || "").slice(0, 10);
+        const start = String(row.event_start_date || "").slice(0, 10);
+        if (exp && exp < today) return true;
+        const lbl = String(row.event_date_label || "");
+        const isRec = row.date_type === "recurring" || Boolean(row.recurrence_rule) || /\b(every|weekly|daily|monthly|ongoing|recurring)\b/i.test(lbl);
+        if (!isRec && row.date_type !== "date_range" && start && start < today) return true;
+        return false;
+    }
+
+    function historyDetailPath(row) {
+        const c = String(row.category || "").toLowerCase();
+        const key = row.slug || row.id;
+        if (["dining", "restaurant", "food_and_drink", "dining_deals"].includes(c)) return "/dining/" + key;
+        if (["sale", "sales", "local_sales", "special_sale", "sales_deal"].includes(c) || String(row.title || "").startsWith("[Sale]")) return "/sales/" + key;
+        return "/events/" + key;
+    }
+
+    async function loadBusinessListingsHistory(biz) {
+        bizHistoryRows = [];
+        bizHistoryPage = 1;
+        if (!client || !biz || (!biz.id && !biz.name) || biz.name === "All Businesses (Site Overview)") {
+            renderBusinessListingsHistory();
+            return;
+        }
+        try {
+            const bName = String(biz.name || "").trim();
+            const shortBase = bName.replace(/^the\s+/i, "").replace(/\s*\([^)]*\)\s*/g, " ").split(/\s+-\s+/)[0].trim();
+            const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, "\\$&");
+            let q = client
+                .from("vendor_events")
+                .select("id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, view_count, created_at")
+                .eq("status", "approved")
+                .order("event_start_date", { ascending: false, nullsFirst: false })
+                .limit(200);
+            if (biz.id && fuzzyBase.length >= 3) {
+                q = q.or(`directory_listing_id.eq.${biz.id},business_name.ilike.%${fuzzyBase}%`);
+            } else if (biz.id) {
+                q = q.eq("directory_listing_id", biz.id);
+            } else {
+                q = q.ilike("business_name", `%${fuzzyBase}%`);
+            }
+            const { data } = await q;
+            const genericMenuRe = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
+            bizHistoryRows = (data || []).filter(r => !genericMenuRe.test(String(r.title || "").trim()));
+        } catch (_) {}
+        renderBusinessListingsHistory();
+    }
+
+    function renderBusinessListingsHistory() {
+        const tbody = document.getElementById("biz-history-body");
+        const pager = document.getElementById("biz-history-pager");
+        const info = document.getElementById("biz-history-page-info");
+        const prevBtn = document.getElementById("biz-history-prev");
+        const nextBtn = document.getElementById("biz-history-next");
+        if (!tbody) return;
+        const filtered = bizHistoryRows.filter(r => matchesSearch([r.title, r.category, r.event_date_label, r.event_start_date]));
+        if (!filtered.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="muted">No events, specials, or sales recorded for this business yet.</td></tr>`;
+            if (pager) pager.style.display = "none";
+            return;
+        }
+        const totalPages = Math.max(1, Math.ceil(filtered.length / BIZ_HISTORY_PAGE_SIZE));
+        if (bizHistoryPage > totalPages) bizHistoryPage = totalPages;
+        if (bizHistoryPage < 1) bizHistoryPage = 1;
+        const startIdx = (bizHistoryPage - 1) * BIZ_HISTORY_PAGE_SIZE;
+        const pageItems = filtered.slice(startIdx, startIdx + BIZ_HISTORY_PAGE_SIZE);
+        tbody.innerHTML = pageItems.map(r => {
+            const archived = isHistoryRowExpired(r);
+            const c = String(r.category || "").toLowerCase();
+            const typeLabel = ["dining", "restaurant", "food_and_drink", "dining_deals"].includes(c) ? "Dining"
+                : (["sale", "sales", "local_sales", "special_sale", "sales_deal"].includes(c) || String(r.title || "").startsWith("[Sale]")) ? "Sale" : "Event";
+            const dateDisp = r.event_start_date ? fmtDay(String(r.event_start_date).slice(0, 10)) : (r.event_date_label || fmtWhen(r.created_at));
+            const statusPill = archived
+                ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">Archived (Past)</span>`
+                : `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;">Live</span>`;
+            return `<tr>
+                <td><strong>${escapeHtml(r.title)}</strong></td>
+                <td>${escapeHtml(typeLabel)}</td>
+                <td style="white-space:nowrap;">${escapeHtml(dateDisp)}</td>
+                <td>${statusPill}</td>
+                <td>${Number(r.view_count || 0).toLocaleString("en-CA")}</td>
+                <td><a href="${escapeHtml(historyDetailPath(r))}" style="font-weight:800;color:#00008b;">View &rarr;</a></td>
+            </tr>`;
+        }).join("");
+        if (pager) {
+            if (filtered.length > BIZ_HISTORY_PAGE_SIZE) {
+                pager.style.display = "flex";
+                if (info) info.textContent = `Showing ${startIdx + 1}\u2013${Math.min(startIdx + BIZ_HISTORY_PAGE_SIZE, filtered.length)} of ${filtered.length} listings (Page ${bizHistoryPage} of ${totalPages} \u2022 10 per page)`;
+                if (prevBtn) {
+                    prevBtn.disabled = bizHistoryPage <= 1;
+                    prevBtn.onclick = () => { if (bizHistoryPage > 1) { bizHistoryPage--; renderBusinessListingsHistory(); } };
+                }
+                if (nextBtn) {
+                    nextBtn.disabled = bizHistoryPage >= totalPages;
+                    nextBtn.onclick = () => { if (bizHistoryPage < totalPages) { bizHistoryPage++; renderBusinessListingsHistory(); } };
+                }
+            } else {
+                pager.style.display = "none";
+            }
+        }
     }
 
     function renderActiveView() {

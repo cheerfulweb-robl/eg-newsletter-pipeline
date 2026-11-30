@@ -19,9 +19,9 @@
     </script>
     <!-- Standard Main Site Tailwind & Production CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.0">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/shared/config.js?v=73.0"></script>
+    <script src="/shared/config.js?v=73.1"></script>
     <style>
         .business-group-card {
             background: #ffffff;
@@ -681,20 +681,9 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             </a>
         </div>
 
-<details class="wg-admin-guide">
-    <summary><span>&#128214; Beginner&rsquo;s Guide: How to Approve &amp; Manage Listings</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
-    <ol>
-        <li><strong>Check New Submissions First:</strong> Click <strong>Waiting for Approval</strong> to review new listings sent in by the public. Click <strong>Go</strong> next to a row to Preview, Edit, Approve, or Reject it. Use the centered <strong>Admin Operations Bar</strong> below the main header (visible only when staff are signed in; on mobile/tablet, use the horizontal bar and the <strong>Logout</strong> button beside the menu icon) to jump between admin tools.</li>
-        <li><strong>Find Newest Crawled or Approved Items:</strong> Click <strong>Approved &amp; Live</strong>, then click the <strong>Submitted / Scraped</strong> column heading (or use the <strong>Source</strong> filter) to see the newest items at the top. Recurring events automatically display their next upcoming occurrence date on business pages.</li>
-        <li><strong>Add from a Web Link or Share on Facebook:</strong> Click <strong>Import from URL</strong> to pull an event straight from any webpage, or click <strong>Facebook Post</strong> to copy ready-to-paste text for social media.</li>
-        <li><strong>Snap &amp; Read Menus / Flyers (AI OCR &amp; Email Inbox):</strong> Open <strong>Snap &amp; Read Menu / Flyer</strong> in the admin bar to snap/upload any JPG, PNG, WebP, or PDF (auto-compressed &lt;150 KB, including iPhone/iPad photos), or review flyers/menus emailed to <code>submission@welcomeeg.ca</code> in the <strong>Extraction Inbox</strong> (polled every 15 minutes with Brevo email alerts). Publishing a listing shows a direct <strong>View Published Listing &rarr;</strong> link. Events support <strong>Schedule Type</strong> (Single Date, Date Range, Multiple Specific Dates, or Recurring), and new businesses have a <strong>Category</strong> dropdown.</li>
-        <li><strong>Search, Social &amp; Accessibility:</strong> Public search automatically hides past events and news older than 30 days (no past-listings toggle), Facebook autoposting excludes all <strong>News</strong> categories and links directly to the live Facebook post, and all site/admin text is locked at a minimum of <strong>16px</strong> with automated Playwright responsive &amp; accessibility checks.</li>
-        <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or inline-edit <strong>York Region Lights</strong> displays (title, public address label, viewing hours, description) via <em>York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
-        <li><strong>Photo Gallery Slider, Views &amp; Email Reports:</strong> Add unlimited photos/ads in <em>Photo Gallery</em> (newly uploaded photo cards open immediately below the upload area) and link each to a business to track impressions, clicks, and CTR; view daily page views and gallery performance in <em>Click Stats</em> and the Business Portal; set a business's destination reporting email and approve owner-submitted <strong>Profile Edits</strong> (info, photos, gallery, menus) in <em>Business Directory Editor</em>; and toggle <strong>Daily / Weekly (Wed) / Monthly (3rd)</strong> reports ON/OFF per business or Press Release.</li>
-        <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Beginner's Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
-        <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
-    </ol>
-</details>
+        <div class="wg-guide-bookmark-wrap">
+            <a href="#beginners-guides" class="wg-guide-bookmark-link" onclick="event.preventDefault();var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});">&#128214; Beginner&rsquo;s Guide: How to Approve &amp; Manage Listings &darr;</a>
+        </div>
 
 <div id="view-container-crawlers" class="approvals-view-pane">
 <!-- SECTION 1: VENDOR AUTO-SCRAPE MULTI-URLS APPROVAL QUEUE -->
@@ -1809,6 +1798,23 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 </form>
             </div>
         </div>
+        <section id="beginners-guides" class="wg-beginners-guides-bottom">
+            <h3 class="wg-beginners-guides-heading">&#128214; Beginner&rsquo;s Guide</h3>
+            <details class="wg-admin-guide">
+                <summary><span>&#128214; Beginner&rsquo;s Guide: How to Approve &amp; Manage Listings</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>Check New Submissions First:</strong> Click <strong>Waiting for Approval</strong> to review new listings sent in by the public. Click <strong>Go</strong> next to a row to Preview, Edit, Approve, or Reject it. Use the centered <strong>Admin Operations Bar</strong> below the main header (visible only when staff are signed in; on mobile/tablet, use the horizontal bar and the <strong>Logout</strong> button beside the menu icon) to jump between admin tools.</li>
+                    <li><strong>Find Newest Crawled or Approved Items:</strong> Click <strong>Approved &amp; Live</strong>, then click the <strong>Submitted / Scraped</strong> column heading (or use the <strong>Source</strong> filter) to see the newest items at the top. Recurring events automatically display their next upcoming occurrence date on business pages.</li>
+                    <li><strong>Add from a Web Link or Share on Facebook:</strong> Click <strong>Import from URL</strong> to pull an event straight from any webpage, or click <strong>Facebook Post</strong> to copy ready-to-paste text for social media.</li>
+                    <li><strong>Snap &amp; Read Menus / Flyers (AI OCR &amp; Email Inbox):</strong> Open <strong>Snap &amp; Read Menu / Flyer</strong> in the admin bar to snap/upload any JPG, PNG, WebP, or PDF (auto-compressed &lt;150 KB, including iPhone/iPad photos), or review flyers/menus emailed to <code>submission@welcomeeg.ca</code> in the <strong>Extraction Inbox</strong> (polled every 15 minutes with Brevo email alerts). Publishing a listing shows a direct <strong>View Published Listing &rarr;</strong> link. Events support <strong>Schedule Type</strong> (Single Date, Date Range, Multiple Specific Dates, or Recurring), and new businesses have a <strong>Category</strong> dropdown.</li>
+                    <li><strong>Search, Social &amp; Accessibility:</strong> Public search automatically hides past events and news older than 30 days (no past-listings toggle), Facebook autoposting excludes all <strong>News</strong> categories and links directly to the live Facebook post, and all site/admin text is locked at a minimum of <strong>16px</strong> with automated Playwright responsive &amp; accessibility checks.</li>
+                    <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or inline-edit <strong>York Region Lights</strong> displays (title, public address label, viewing hours, description) via <em>York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
+                    <li><strong>Photo Gallery Slider, Views &amp; Email Reports:</strong> Add unlimited photos/ads in <em>Photo Gallery</em> (newly uploaded photo cards open immediately below the upload area) and link each to a business to track impressions, clicks, and CTR; view daily page views and gallery performance in <em>Click Stats</em> and the Business Portal; set a business's destination reporting email and approve owner-submitted <strong>Profile Edits</strong> (info, photos, gallery, menus) in <em>Business Directory Editor</em>; and toggle <strong>Daily / Weekly (Wed) / Monthly (3rd)</strong> reports ON/OFF per business or Press Release.</li>
+                    <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Beginner's Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
+                    <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
+                </ol>
+            </details>
+        </section>
     </main>
     </div>
 
@@ -4573,7 +4579,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     }
 
                     // No real date: skip it (the calendar never shows undated items)
-                    if (!startDateIso) {
+                    if (!startDateIso || startDateIso < todayIso) {
                         continue;
                     }
 

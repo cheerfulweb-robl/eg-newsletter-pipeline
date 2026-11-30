@@ -134,7 +134,8 @@ import {
 
 
 
-  isExpired, 
+  isExpired,
+  isListingExpired,
 
 
 
@@ -426,7 +427,7 @@ export default function Sales() {
 
 
 
-              if (it.expires_after && isExpired(it.expires_after)) return;
+              if (isListingExpired(it)) return;
 
 
 
@@ -675,6 +676,7 @@ export default function Sales() {
 
 
       if (sale.expires_after && isExpired(sale.expires_after)) return false;
+      if (sale.start_date && !sale.expires_after && isExpired(sale.start_date)) return false;
 
 
 
@@ -1030,11 +1032,9 @@ export default function Sales() {
 
 
 
-        // Find sales active on this day
-
-
-
-        const daySales = filteredAndSortedSales.filter(s => {
+        // Find sales active on this day (never show sales on past days)
+        const isPastDay = dateObj.getTime() < today.getTime();
+        const daySales = isPastDay ? [] : filteredAndSortedSales.filter(s => {
 
 
 

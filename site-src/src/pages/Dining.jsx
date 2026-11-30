@@ -107,7 +107,7 @@ import {
 
 import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
 import {
-  formatDDMonthYYYY, generateSlug, isExpired, formatCategoryLabel, getCategoryBadgeStyle } from '../services/discoveryService';
+  formatDDMonthYYYY, generateSlug, isExpired, isListingExpired, formatCategoryLabel, getCategoryBadgeStyle } from '../services/discoveryService';
 
 
 
@@ -429,6 +429,9 @@ export default function Dining() {
             return false;
           }
           if (!(cat === 'dining' || cat === 'restaurant' || cat === 'food_and_drink' || cat === 'dining_deals')) {
+            return false;
+          }
+          if (!isRegularMenuTitle(evt.title) && isListingExpired(evt)) {
             return false;
           }
           const matchedDir = dirByKey.get(normalizeRestaurantKey(evt.business_name));

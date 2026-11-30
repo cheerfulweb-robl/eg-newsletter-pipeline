@@ -21,7 +21,7 @@ import {
   Globe,
   AlertCircle
 } from 'lucide-react';
-import { formatPhoneNumber, formatDDMonthYYYY } from '../services/discoveryService';
+import { formatPhoneNumber, formatDDMonthYYYY, isListingExpired } from '../services/discoveryService';
 import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
 
 const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
@@ -107,10 +107,10 @@ export default function DiningDetails() {
         if (bName.length >= 3) {
           const shortBase = bName.replace(/^the\s+/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
           const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, '\\$&');
-          const today = new Date().toISOString().slice(0, 10);
+          const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
           let sq = supabase
             .from('vendor_events')
-            .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, price_text, summary')
+            .select('id, slug, title, category, business_name, event_date_label, event_start_date, event_end_date, expires_after, date_type, recurrence_rule, price_text, summary')
             .eq('status', 'approved')
             .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
             .or(`expires_after.is.null,expires_after.gte.${today}`)
@@ -120,7 +120,7 @@ export default function DiningDetails() {
           if (curId && !restaurant?._fromDirectoryOnly) sq = sq.neq('id', curId);
           const { data: spRows } = await sq;
           if (alive && Array.isArray(spRows)) {
-            setOtherSpecials(spRows.filter((s) => !isRegularMenuTitle(s.title)));
+            setOtherSpecials(spRows.filter((s) => !isRegularMenuTitle(s.title) && !isListingExpired(s)));
           }
         }
       } catch (_) {}
@@ -152,7 +152,13 @@ export default function DiningDetails() {
         }
 
         // Try approved first
-        let { data } = await query.eq('status', 'approved').maybeSingle();
+        const { data: rows } = await query
+          .eq('status', 'approved')
+          .order('event_start_date', { ascending: false, nullsFirst: false })
+          .limit(5);
+        let data = Array.isArray(rows)
+          ? (rows.find((r) => isRegularMenuTitle(r.title) || !isListingExpired(r)) || null)
+          : null;
 
         // Fallback: If not found under approved (e.g. testing right after submission), check by slug/id
         if (!data) {
@@ -162,9 +168,9 @@ export default function DiningDetails() {
           } else {
             fallbackQuery = fallbackQuery.or(slugOrAliasFilter(slug));
           }
-          const fbRes = await fallbackQuery.maybeSingle();
-          if (fbRes.data) {
-            data = fbRes.data;
+          const fbRes = await fallbackQuery.limit(5);
+          if (Array.isArray(fbRes.data)) {
+            data = fbRes.data.find((r) => isRegularMenuTitle(r.title) || !isListingExpired(r)) || null;
           }
         }
 
@@ -188,15 +194,17 @@ export default function DiningDetails() {
             .maybeSingle();
           if (dirRow && isMounted) {
             const bPat = String(dirRow.name || '').replace(/[\\%_]/g, '\\$&');
-            const { data: veRow } = await supabase
+            const { data: veRows } = await supabase
               .from('vendor_events')
-              .select('slug, title')
+              .select('slug, title, category, event_start_date, event_end_date, expires_after, event_date_label, date_type, recurrence_rule')
               .eq('status', 'approved')
               .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
               .ilike('business_name', bPat)
-              .limit(1)
-              .maybeSingle();
-            if (veRow?.slug && !isRegularMenuTitle(veRow.title) && isMounted) {
+              .limit(10);
+            const veRow = Array.isArray(veRows)
+              ? veRows.find((r) => r.slug && !isRegularMenuTitle(r.title) && !isListingExpired(r))
+              : null;
+            if (veRow?.slug && isMounted) {
               navigate(`/dining/${veRow.slug}`, { replace: true });
               return;
             }

@@ -119,6 +119,8 @@ import {
 
 
   getCategoryBadgeStyle,
+  isListingExpired,
+  parseEventOffsets,
   matchEventToCalendarDay
 
 
@@ -314,6 +316,7 @@ export default function WeekendPlanner() {
     // Combined events pool filtered for selected weekend & sorted chronologically
   const allWeekendEvents = useMemo(() => {
     const { startDate, endDate } = rangeInfo;
+    const todayMid = getTorontoTodayMidnight();
     const friDate = new Date(startDate.getTime());
     const satDate = new Date(startDate.getTime());
     satDate.setDate(satDate.getDate() + 1);
@@ -322,14 +325,20 @@ export default function WeekendPlanner() {
     const weekendDates = [friDate, satDate, sunDate];
 
     const weekendFilteredDb = dbEvents.filter(evt => {
+      if (isListingExpired(evt)) return false;
       if (/^\s*(regular\s+menu|general\s+business\s+profile|business\s+listing)/i.test(evt?.title || '')) {
         return false;
       }
       const cat = String(evt?.category || '').toLowerCase();
-      if (cat === 'news' || cat === 'local_news' || cat === 'municipal_news') {
+      if (cat === 'news' || cat === 'local_news' || cat === 'municipal_news' || cat === 'press_release' || cat === 'press') {
         return false;
       }
-      if (weekendDates.some(d => matchEventToCalendarDay(evt, d))) {
+      const parsedOffsets = parseEventOffsets(evt, todayMid);
+      const enriched = { ...evt, ...parsedOffsets };
+      if (weekendDates.some(d => {
+        const off = Math.round((d.getTime() - todayMid.getTime()) / (1000 * 60 * 60 * 24));
+        return matchEventToCalendarDay(enriched, d, off);
+      })) {
         return true;
       }
       if (evt.event_start_date) {
@@ -337,10 +346,6 @@ export default function WeekendPlanner() {
         if (d) {
           return d.getTime() >= startDate.getTime() && d.getTime() <= endDate.getTime();
         }
-      }
-      if (selectedWeekend === 'this') {
-        const textCheck = (evt.event_date_label || '').toLowerCase();
-        return textCheck.includes('friday') || textCheck.includes('saturday') || textCheck.includes('sunday') || textCheck.includes('weekend');
       }
       return false;
     });

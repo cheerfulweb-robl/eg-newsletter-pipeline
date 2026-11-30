@@ -106,6 +106,7 @@ import {
 
 
   isThisWeekend, 
+  isListingExpired,
 
 
 
@@ -372,8 +373,9 @@ export default function EventsCalendar() {
 
 
 
-          // Rule: Exclude dining, retail sales, and news articles from the Events Calendar
+          // Rule: Exclude expired events, dining, retail sales, and news articles from the Events Calendar
           const nonDiningData = data.filter(evt => {
+            if (isListingExpired(evt)) return false;
             const cat = (evt.category || '').toLowerCase().trim();
             const titleStr = String(evt.title || '');
             if (titleStr.startsWith('[Sale]')) return false;
@@ -883,14 +885,14 @@ export default function EventsCalendar() {
   // Today's events list (Full cards view)
   const todayEventsList = useMemo(() => {
     const todayMid = getTorontoTodayMidnight();
-    const todayYMD = todayMid.toISOString().split('T')[0];
-    const all = [...liveEvents, ...CALENDAR_ITEMS];
+    const todayYMD = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    const all = [...liveEvents, ...CALENDAR_ITEMS].filter(item => !isListingExpired(item));
     const seen = new Set();
     const matches = [];
 
     all.forEach(item => {
       const d = item.date || item.event_start_date;
-      if (d === todayYMD) {
+      if (d === todayYMD || matchEventToCalendarDay(item, todayMid, 0)) {
         const key = item.id || item.title;
         if (!seen.has(key)) {
           seen.add(key);
@@ -899,8 +901,7 @@ export default function EventsCalendar() {
       }
     });
 
-    if (matches.length > 0) return matches;
-    return all.slice(0, 4);
+    return matches;
   }, [liveEvents]);
 
 

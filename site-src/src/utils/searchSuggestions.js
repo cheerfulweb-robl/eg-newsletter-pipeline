@@ -9,7 +9,7 @@
 // Matching uses the same lower-case substring test those pages use, so every chip
 // shown has at least `minMatches` results waiting behind it.
 
-import { formatCategoryLabel, getTorontoTodayMidnight, isExpired, parseEventOffsets } from '../services/discoveryService';
+import { formatCategoryLabel, getTorontoTodayMidnight, isExpired, isListingExpired, parseEventOffsets } from '../services/discoveryService';
 
 const DINING_CATS = new Set(['dining', 'restaurant', 'food_and_drink', 'dining_deals']);
 // Mirrors Sales.jsx (explicit sale categories or a [Sale] title tag).
@@ -43,13 +43,14 @@ export function classifyRow(row) {
 }
 
 export function isCurrent(row, kind, todayMid) {
+  if (isListingExpired(row, todayMid)) return false;
   if (kind === 'events') {
     const t = lower(row.title);
     if (t.includes('submit your georgina business event') || t.includes('auto-scrape your website')) return false;
     // ResidentDiscovery moves these to its Sales tab, so they would not appear under /discovery?q= (Events tab)
     const discoveryText = lower(row.title || row.summary);
     if (discoveryText.includes('sale') || discoveryText.includes('discount') || discoveryText.includes('special')) return false;
-    if (row.expires_after && isExpired(row.expires_after)) return false;
+    if (row.expires_after && isExpired(row.expires_after, todayMid)) return false;
     try {
       const { endOffset, recurringDay, isOngoing } = parseEventOffsets(row, todayMid);
       if (recurringDay !== null || isOngoing) return true;
@@ -58,7 +59,7 @@ export function isCurrent(row, kind, todayMid) {
       return true;
     }
   }
-  return !isExpired(row.expires_after);
+  return !isExpired(row.expires_after, todayMid);
 }
 
 const cleanTitle = (t) => String(t || '').replace(/^\[Sale\]\s*/i, '');

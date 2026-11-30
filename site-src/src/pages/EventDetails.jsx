@@ -104,6 +104,7 @@ import {
 
 
   isExpired,
+  isListingExpired,
 
   formatCategoryLabel,
 
@@ -246,7 +247,13 @@ export default function EventDetails() {
 
 
 
-        const { data } = await query.eq('status', 'approved').maybeSingle();
+        const { data: rows } = await query
+          .eq('status', 'approved')
+          .order('event_start_date', { ascending: false, nullsFirst: false })
+          .limit(5);
+        const data = Array.isArray(rows)
+          ? (rows.find((r) => !isListingExpired(r)) || rows[0] || null)
+          : null;
 
         if (!data && !isUuid && isMounted) {
           const { data: redir } = await supabase
@@ -338,7 +345,7 @@ export default function EventDetails() {
 
 
 
-        const curated = CURATED_DETAILS_FALLBACK.find(it => it.slug === slug || it.id === slug);
+        const curated = CURATED_DETAILS_FALLBACK.find(it => (it.slug === slug || it.id === slug) && !isListingExpired(it));
 
 
 
@@ -391,6 +398,7 @@ export default function EventDetails() {
 
 
           const match = allApproved.find(it => {
+            if (isListingExpired(it)) return false;
 
 
 
@@ -921,8 +929,10 @@ export default function EventDetails() {
 
 
   const saved = isItemSaved(event.id);
-  const expired = isExpired(event.expires_after);
-  const isNewsOrArticle = event.category === 'local_news' || event.category === 'municipal_news' || event.category === 'news' || (!event.event_start_date && event.category !== 'dining' && event.category !== 'special_sale');
+  const isNewsOrArticle = ['local_news', 'municipal_news', 'news', 'press_release', 'press'].includes(
+    String(event.category || '').toLowerCase().trim()
+  );
+  const expired = !isNewsOrArticle && isListingExpired(event);
   const kind = listingKind(event);
   const sectionPath = kind === 'sale' ? '/sales' : kind === 'dining' ? '/dining' : '/events';
   const sectionLabel = kind === 'sale' ? 'Sales' : kind === 'dining' ? 'Dining' : 'Events';
@@ -986,40 +996,13 @@ export default function EventDetails() {
         </nav>
       </div>
 
-
-
-
-
-
-
       {expired && (
-
-
-
         <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-3">
-
-
-
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-
-
-
           <p className="text-xs font-bold">
-
-
-
-            Notice: This event concluded on {formatDDMonthYYYY(event.expires_after)}. It remains archived for informational purposes.
-
-
-
+            Archived Listing: This listing concluded on {formatDDMonthYYYY(event.event_start_date || event.expires_after)}. It is hidden from active public calendars and retained in the archive.
           </p>
-
-
-
         </div>
-
-
-
       )}
 
 

@@ -10,7 +10,9 @@
 
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: no-cache');
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('Pragma: no-cache');
+header('Expires: 0');
 @ini_set('display_errors', '0');
 
 const WG_SUPABASE_URL = 'https://cyxomkhydsmttefanalx.supabase.co';

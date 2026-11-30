@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
-import { matchEventToCalendarDay } from '../services/discoveryService';
+import { matchEventToCalendarDay, isListingExpired } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
 
 // "About the business" + "More from this business" on a listing's detail page (v59).
@@ -56,12 +56,16 @@ const GROUPS = [
   { key: 'event', label: 'Events', Icon: Calendar },
 ];
 
+const ARCHIVE_PAGE_SIZE = 10;
+
 // Used on listing pages (event = the listing being shown) and on the business page
 // (/businesses/<name>: listing passed in directly, page = 'business').
 export default function BusinessPanel({ event, listing: listingProp = null, page = 'event-details', hideDiningSpecials = false }) {
   const location = useLocation();
   const [listing, setListing] = useState(listingProp);
   const [related, setRelated] = useState([]);
+  const [ownerPastListings, setOwnerPastListings] = useState([]);
+  const [archivePage, setArchivePage] = useState(1);
   const [expandedGroups, setExpandedGroups] = useState({});
   const [alreadyClaimed, setAlreadyClaimed] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
@@ -72,13 +76,15 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     let alive = true;
     setListing(listingProp);
     setRelated([]);
+    setOwnerPastListings([]);
+    setArchivePage(1);
     if (businessName.length < 3) return undefined;
     (async () => {
       try {
         const pattern = businessName.replace(/[\\%_]/g, '\\$&');
         const shortBase = businessName.replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
         const fuzzyBase = (shortBase.length >= 4 ? shortBase : businessName).replace(/[\\%_]/g, '\\$&');
-        const today = new Date().toISOString().slice(0, 10);
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
         const dirId = listingProp?.id || null;
         const [dir, more, partnerRes] = await Promise.all([
           listingProp ? Promise.resolve({ data: [listingProp] }) : supabase.from('directory_listings')
@@ -86,7 +92,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             .eq('status', 'approved').ilike('name', pattern).limit(1),
           (() => {
             let q = supabase.from('vendor_events')
-              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, event_end_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
               .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
@@ -107,9 +113,10 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         ]);
         if (!alive) return;
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
-        const evRows = more.error
+        const rawEvRows = more.error
           ? (await supabase.from('vendor_events').select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary').eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).or(`expires_after.is.null,expires_after.gte.${today}`).limit(24)).data || []
           : (more.data || []);
+        const evRows = rawEvRows.filter((row) => !isListingExpired(row));
         const partnerRows = (partnerRes?.data || []).map((p) => ({
           id: `partner-${p.id}`,
           slug: null,
@@ -124,6 +131,37 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           supabase.rpc('wg_claimed_business_ids').then(({ data: ids }) => {
             if (alive && Array.isArray(ids)) setAlreadyClaimed(ids.includes(resolved.id));
           }).catch(() => {});
+
+          // If the signed-in visitor has claimed this business (or is admin), load all previous events
+          // posted by admin, crawler, or their account (paginated at 10 listings per page).
+          (async () => {
+            try {
+              const { data: sessData } = await supabase.auth.getSession();
+              if (!alive || !sessData?.session?.user) return;
+              let canManage = false;
+              try {
+                const { data: canRes } = await supabase.rpc('wg_user_can_manage_business', { p_business_id: resolved.id });
+                if (canRes === true) canManage = true;
+              } catch (_) {}
+              if (!canManage) {
+                try {
+                  const { data: profRes } = await supabase.rpc('wg_get_my_business_profile', { business_id_input: resolved.id });
+                  if (profRes?.ok) canManage = true;
+                } catch (_) {}
+              }
+              if (!alive || !canManage) return;
+              const { data: allBizRows } = await supabase
+                .from('vendor_events')
+                .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+                .eq('status', 'approved')
+                .or(`directory_listing_id.eq.${resolved.id},business_name.ilike.%${fuzzyBase}%`)
+                .order('event_start_date', { ascending: false, nullsFirst: false })
+                .limit(200);
+              if (!alive || !Array.isArray(allBizRows)) return;
+              const pastOnly = allBizRows.filter((r) => isListingExpired(r));
+              setOwnerPastListings(pastOnly);
+            } catch (_) {}
+          })();
         }
       } catch (_) {
         // The panel is extra information; the page works without it.
@@ -133,7 +171,8 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
   }, [businessName, excludeId, listingProp]);
 
   const isGenericMenuRow = (item) => /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(String(item?.title || '').trim());
-  const rawFilteredRelated = hideDiningSpecials ? related.filter((it) => kindOf(it) !== 'dining') : related;
+  const activeRelated = related.filter((it) => !isListingExpired(it));
+  const rawFilteredRelated = hideDiningSpecials ? activeRelated.filter((it) => kindOf(it) !== 'dining') : activeRelated;
   const visibleRelated = rawFilteredRelated.filter((it) => !(kindOf(it) === 'dining' && isGenericMenuRow(it)));
 
   if (!listing && visibleRelated.length === 0 && page !== 'business') return null;
@@ -464,6 +503,72 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           </div>
         </div>
       )}
+
+      {ownerPastListings.length > 0 && (() => {
+        const totalArchivePages = Math.max(1, Math.ceil(ownerPastListings.length / ARCHIVE_PAGE_SIZE));
+        const safeArchivePage = Math.min(Math.max(1, archivePage), totalArchivePages);
+        const startIdx = (safeArchivePage - 1) * ARCHIVE_PAGE_SIZE;
+        const pageItems = ownerPastListings.slice(startIdx, startIdx + ARCHIVE_PAGE_SIZE);
+        return (
+          <div className="pt-4 border-t border-gray-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-[#00008b]">
+                  Claimed Business Owner Archive ({ownerPastListings.length} Previous Listings)
+                </p>
+                <p className="text-xs text-gray-500">
+                  Only visible to your claimed business account — includes all previous events, specials, and deals posted by Admin, Crawler, or your account (10 per page).
+                </p>
+              </div>
+              <Link to="/my-submissions" className="text-xs font-black text-[#00008b] hover:underline whitespace-nowrap">
+                Manage in My Submissions &rarr;
+              </Link>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {pageItems.map((it) => (
+                <li key={it.id} className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link to={detailPath(it)} state={fromState} className="text-sm font-black text-gray-900 hover:text-[#00008b] break-words block">
+                      {it.title}
+                    </Link>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {[shortDate(it) || it.event_date_label, it.price_text].filter(Boolean).join(' • ')} &bull; Archived
+                    </p>
+                  </div>
+                  <Link to={detailPath(it)} state={fromState} className="text-xs font-black text-[#00008b] hover:underline shrink-0 whitespace-nowrap">
+                    View &rarr;
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {ownerPastListings.length > ARCHIVE_PAGE_SIZE && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <span className="text-xs font-bold text-gray-600">
+                  Showing {startIdx + 1}&ndash;{Math.min(startIdx + ARCHIVE_PAGE_SIZE, ownerPastListings.length)} of {ownerPastListings.length} (Page {safeArchivePage} of {totalArchivePages} &bull; 10 per page)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeArchivePage <= 1}
+                    onClick={() => setArchivePage((p) => Math.max(1, p - 1))}
+                    className="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-gray-300 text-xs font-black text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeArchivePage >= totalArchivePages}
+                    onClick={() => setArchivePage((p) => Math.min(totalArchivePages, p + 1))}
+                    className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#00008b] text-white text-xs font-black hover:bg-blue-900 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {page === 'business' && (
         <div className="pt-4 border-t border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-100">

@@ -24,6 +24,8 @@ Hard Rules & Guardrails (Mandatory Every Turn):
 3. Header (`Navbar.jsx`), site-wide photo gallery (`HeroGallery.jsx`), and footer (`Footer.jsx`) are LOCKED — do not modify them unless explicitly asked.
 4. Keep both sites at strict feature parity, preserve locked >=16px text/inputs/footer and >=44px touch targets, and run a security pentest every 2 restarts (or sooner if a lot of features have changed and a lot of code has been updated; last completed 2026-11-29 at v2.88).
 5. Access rule: Only Super Admins use password sign-in (`/staff/login.html`); all other admin/staff roles (2nd Admin, Content Admin, Viewer) use Email Magic Link.
+6. Do NOT create or build production `.zip` files (`_work/build_production.py`) until explicitly requested.
+7. All changes must be strictly surgical — changing the least amount of code that directly affects the updates requested, without hallucinations or drifting that cause unexpected code, feature, or function changes.
 
 Current State (v2.88, 2026-11-29):
 - Both repos are at parity on `main`, pushed to GitHub, with `v2.88` production deploy zips (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_2.88.zip` and `C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_2.88.zip`), `v2.88` snapshot backups, Beginner's Guides, Knowledge Base, Pre-Build Checklist (`v2.88`), and sanitized community package (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\community_package\community_platform_template_2026-11-29_2.88.zip`) updated.

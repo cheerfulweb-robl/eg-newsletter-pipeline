@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 import { Calendar, Utensils, Tag, Pencil, Trash2, Eye, Mail, Plus, LogOut, MousePointerClick, X, CheckCircle } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { sendSubmissionVerificationEmail } from '../services/emailService';
-import { detailPath, normalizeLink } from '../utils/links';
+import { detailPath, normalizeLink, PUBLIC_LISTING_COLUMNS } from '../utils/links';
+import { isListingExpired } from '../services/discoveryService';
 import ImageUpload from '../components/ImageUpload';
 import SchedulePicker from '../components/submission/SchedulePicker';
 import { computeSchedule, scheduleFromRow } from '../components/submission/submissionLogic';
@@ -63,10 +64,15 @@ const EDIT_FIELDS = [
   ['contact_phone', 'Contact phone', 'tel', 40],
 ];
 
+const PAGE_SIZE = 10;
+const GENERIC_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
+
 export default function MySubmissions() {
   const [notice, setNotice] = useState(null); // { tone: 'ok'|'warn'|'bad', text }
   const [session, setSession] = useState(undefined); // undefined = still checking
   const [rows, setRows] = useState([]);
+  const [claimedBusiness, setClaimedBusiness] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
@@ -118,13 +124,78 @@ export default function MySubmissions() {
     if (!userEmail) return;
     setLoading(true);
     try {
-      const [mine, counts, prefRes] = await Promise.all([
+      const [mine, counts, prefRes, bizProfileRes] = await Promise.all([
         supabase.rpc('get_my_submissions', { email_input: userEmail }),
         supabase.rpc('wg_my_click_counts'),
         Promise.resolve(supabase.rpc('wg_get_weekly_report_pref', { business_id_input: null })).catch(() => ({ data: null })),
+        Promise.resolve(supabase.rpc('wg_get_my_business_profile', { business_id_input: null })).catch(() => ({ data: null })),
       ]);
       if (mine.error) throw mine.error;
-      setRows(mine.data || []);
+      const ownRows = Array.isArray(mine.data) ? mine.data : [];
+      let biz = bizProfileRes?.data?.ok && bizProfileRes?.data?.business ? bizProfileRes.data.business : null;
+
+      if (!biz) {
+        try {
+          const { data: teamRows } = await supabase
+            .from('business_team_members')
+            .select('business_id')
+            .eq('status', 'approved')
+            .ilike('email', userEmail)
+            .limit(1);
+          if (teamRows && teamRows[0]?.business_id) {
+            const { data: dirData } = await supabase
+              .from('directory_listings')
+              .select('id, name, slug')
+              .eq('id', teamRows[0].business_id)
+              .maybeSingle();
+            if (dirData) biz = dirData;
+          }
+        } catch (_) {}
+      }
+
+      setClaimedBusiness(biz || null);
+
+      let combinedRows = ownRows.map((r) => ({ ...r, _isOwn: true }));
+      if (biz && (biz.id || biz.name)) {
+        try {
+          const bName = String(biz.name || '').trim();
+          const shortBase = bName.replace(/^the\s+/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
+          const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, '\\$&');
+          let bq = supabase
+            .from('vendor_events')
+            .select(PUBLIC_LISTING_COLUMNS)
+            .eq('status', 'approved')
+            .order('event_start_date', { ascending: false, nullsFirst: false })
+            .limit(200);
+          if (biz.id && fuzzyBase.length >= 3) {
+            bq = bq.or(`directory_listing_id.eq.${biz.id},business_name.ilike.%${fuzzyBase}%`);
+          } else if (biz.id) {
+            bq = bq.eq('directory_listing_id', biz.id);
+          } else if (fuzzyBase.length >= 3) {
+            bq = bq.ilike('business_name', `%${fuzzyBase}%`);
+          }
+          const { data: bizEvents } = await bq;
+          const resRows = Array.isArray(bizEvents)
+            ? bizEvents
+            : (await supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS).eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).order('event_start_date', { ascending: false, nullsFirst: false }).limit(200)).data || [];
+          const seenIds = new Set(combinedRows.map((r) => r.id));
+          resRows.forEach((r) => {
+            if (!r || seenIds.has(r.id)) return;
+            if (GENERIC_MENU_RE.test(String(r.title || '').trim())) return;
+            seenIds.add(r.id);
+            combinedRows.push({ ...r, _isOwn: false, _fromClaimedBusiness: true });
+          });
+        } catch (_) {}
+      }
+
+      combinedRows.sort((a, b) => {
+        const dA = new Date(a.event_start_date || a.created_at || 0).getTime() || 0;
+        const dB = new Date(b.event_start_date || b.created_at || 0).getTime() || 0;
+        return dB - dA;
+      });
+
+      setRows(combinedRows);
+      setCurrentPage(1);
       setStats(counts.data || {});
       if (prefRes?.data?.ok) {
         setWeeklyPref(Boolean(prefRes.data.subscribed));
@@ -358,6 +429,19 @@ export default function MySubmissions() {
             </div>
           </div>
 
+          {claimedBusiness && (
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-sm text-blue-950 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <strong>Claimed Business Archive: {claimedBusiness.name}</strong> — Showing all current and previous events, dining specials, and sales posted by Admin, Crawler, or your account ({rows.length} total, 10 per page).
+              </div>
+              {claimedBusiness.slug && (
+                <Link to={`/businesses/${claimedBusiness.slug}`} className="font-black text-[#00008b] hover:underline whitespace-nowrap">
+                  View Business Page &rarr;
+                </Link>
+              )}
+            </div>
+          )}
+
           {loading ? (
             <p className="text-sm text-gray-500">Loading your submissions&hellip;</p>
           ) : rows.length === 0 ? (
@@ -365,48 +449,93 @@ export default function MySubmissions() {
               <p className="font-bold">You have no submissions yet.</p>
               <Link to="/submission" className="inline-block mt-2 text-sm font-black text-[#00008b] hover:underline">Submit your first event &rarr;</Link>
             </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {rows.map((row) => {
-                const type = typeOf(row);
-                const Icon = TYPE_ICON[type];
-                const [statusLabel, statusClass] = STATUS[row.status] || [row.status, 'bg-gray-100 text-gray-800 border-gray-200'];
-                const s = stats[row.id] || {};
-                return (
-                  <article key={row.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gray-500"><Icon className="w-3.5 h-3.5" />{type}</span>
-                      <span className={`px-2.5 py-1 rounded-full border text-[11px] font-black ${statusClass}`}>{statusLabel}</span>
+          ) : (() => {
+            const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+            const safePage = Math.min(Math.max(1, currentPage), totalPages);
+            const startIdx = (safePage - 1) * PAGE_SIZE;
+            const pagedRows = rows.slice(startIdx, startIdx + PAGE_SIZE);
+            return (
+              <div className="space-y-6">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {pagedRows.map((row) => {
+                    const type = typeOf(row);
+                    const Icon = TYPE_ICON[type];
+                    const archived = row.status === 'approved' && isListingExpired(row);
+                    const [statusLabel, statusClass] = archived
+                      ? ['Archived (Past)', 'bg-slate-100 text-slate-700 border-slate-300']
+                      : (STATUS[row.status] || [row.status, 'bg-gray-100 text-gray-800 border-gray-200']);
+                    const s = stats[row.id] || {};
+                    const isOwn = row._isOwn !== false;
+                    return (
+                      <article key={row.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gray-500"><Icon className="w-3.5 h-3.5" />{type}</span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`px-2.5 py-1 rounded-full border text-[11px] font-bold ${isOwn ? 'bg-blue-50 text-blue-900 border-blue-200' : 'bg-purple-50 text-purple-900 border-purple-200'}`}>
+                              {isOwn ? 'Your Account' : 'Admin / Crawler'}
+                            </span>
+                            <span className={`px-2.5 py-1 rounded-full border text-[11px] font-black ${statusClass}`}>{statusLabel}</span>
+                          </div>
+                        </div>
+                        <h3 className="text-lg font-black text-gray-900 leading-snug break-words">{row.title}</h3>
+                        <p className="text-sm text-gray-600">{[row.event_date_label || fmtDate(row.event_start_date), row.location].filter(Boolean).join(' • ')}</p>
+                        <div className="flex gap-4 text-xs font-bold text-gray-700">
+                          <span className="inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" />{Number(s.views || row.view_count || 0)} views</span>
+                          <span className="inline-flex items-center gap-1"><MousePointerClick className="w-3.5 h-3.5" />{Number(s.clicks || 0)} website clicks</span>
+                        </div>
+                        <p className="text-[11px] text-gray-400">Submitted {fmtDate(row.created_at)}</p>
+                        <div className="mt-auto pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+                          {row.status === 'approved' && (
+                            <Link to={detailPath(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800"><Eye className="w-3.5 h-3.5" />View</Link>
+                          )}
+                          {isOwn && row.status === 'pending_verification' && (
+                            <button type="button" disabled={busyId === row.id} onClick={() => confirmMine(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-xs font-bold text-emerald-900 disabled:opacity-60"><CheckCircle className="w-3.5 h-3.5" />Confirm, this is my listing</button>
+                          )}
+                          {isOwn && row.status === 'pending_verification' && (
+                            <button type="button" disabled={busyId === row.id} onClick={() => resend(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-xs font-bold text-amber-900 disabled:opacity-60"><Mail className="w-3.5 h-3.5" />Resend confirmation email</button>
+                          )}
+                          {isOwn && (row.status === 'rejected' ? (
+                            <p className="w-full text-[11px] text-gray-500">This listing was not approved, so it can't be edited. Questions? Email <a href="mailto:contact@welcomeeg.ca" className="font-bold text-[#00008b] hover:underline">contact@welcomeeg.ca</a>.</p>
+                          ) : (
+                            <button type="button" disabled={busyId === row.id} onClick={() => openEdit(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-bold text-[#00008b] disabled:opacity-60"><Pencil className="w-3.5 h-3.5" />Edit</button>
+                          ))}
+                          {isOwn && (
+                            <button type="button" disabled={busyId === row.id} onClick={() => remove(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-800 disabled:opacity-60"><Trash2 className="w-3.5 h-3.5" />Delete</button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {rows.length > PAGE_SIZE && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-gray-200 px-5 py-3.5">
+                    <span className="text-sm font-bold text-gray-600">
+                      Showing {startIdx + 1}&ndash;{Math.min(startIdx + PAGE_SIZE, rows.length)} of {rows.length} listings (Page {safePage} of {totalPages} &bull; 10 per page)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="min-h-[44px] px-4 py-2 rounded-xl border border-gray-300 text-xs font-black uppercase tracking-wider text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] text-white text-xs font-black uppercase tracking-wider hover:bg-blue-900 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
                     </div>
-                    <h3 className="text-lg font-black text-gray-900 leading-snug break-words">{row.title}</h3>
-                    <p className="text-sm text-gray-600">{[row.event_date_label || fmtDate(row.event_start_date), row.location].filter(Boolean).join(' • ')}</p>
-                    <div className="flex gap-4 text-xs font-bold text-gray-700">
-                      <span className="inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" />{Number(s.views || row.view_count || 0)} views</span>
-                      <span className="inline-flex items-center gap-1"><MousePointerClick className="w-3.5 h-3.5" />{Number(s.clicks || 0)} website clicks</span>
-                    </div>
-                    <p className="text-[11px] text-gray-400">Submitted {fmtDate(row.created_at)}</p>
-                    <div className="mt-auto pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-                      {row.status === 'approved' && (
-                        <Link to={detailPath(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800"><Eye className="w-3.5 h-3.5" />View</Link>
-                      )}
-                      {row.status === 'pending_verification' && (
-                        <button type="button" disabled={busyId === row.id} onClick={() => confirmMine(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-xs font-bold text-emerald-900 disabled:opacity-60"><CheckCircle className="w-3.5 h-3.5" />Confirm, this is my listing</button>
-                      )}
-                      {row.status === 'pending_verification' && (
-                        <button type="button" disabled={busyId === row.id} onClick={() => resend(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-xs font-bold text-amber-900 disabled:opacity-60"><Mail className="w-3.5 h-3.5" />Resend confirmation email</button>
-                      )}
-                      {row.status === 'rejected' ? (
-                        <p className="w-full text-[11px] text-gray-500">This listing was not approved, so it can't be edited. Questions? Email <a href="mailto:contact@welcomeeg.ca" className="font-bold text-[#00008b] hover:underline">contact@welcomeeg.ca</a>.</p>
-                      ) : (
-                      <button type="button" disabled={busyId === row.id} onClick={() => openEdit(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-bold text-[#00008b] disabled:opacity-60"><Pencil className="w-3.5 h-3.5" />Edit</button>
-                      )}
-                      <button type="button" disabled={busyId === row.id} onClick={() => remove(row)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-800 disabled:opacity-60"><Trash2 className="w-3.5 h-3.5" />Delete</button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </>
       )}
 

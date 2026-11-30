@@ -1081,6 +1081,7 @@ export default function ResidentDiscovery() {
           if (['local_news', 'municipal_news', 'news', 'press_release'].includes(cat)) return;
 
           const expired = isListingExpired(item);
+          if (expired) return;
 
 
 

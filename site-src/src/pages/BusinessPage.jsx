@@ -5,6 +5,7 @@ import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 import { isUuid, slugOrAliasFilter } from '../utils/links';
+import { isListingExpired } from '../services/discoveryService';
 
 // Business page (v61): /businesses/<name>
 // Directory details (address, Google Map, phone, click-tracked website) and the
@@ -58,13 +59,13 @@ export default function BusinessPage() {
         }
         const { data: veRow } = await supabase
           .from('vendor_events')
-          .select('slug, category')
+          .select('slug, category, title, event_start_date, event_end_date, expires_after, event_date_label, date_type, recurrence_rule')
           .eq('status', 'approved')
           .or(slugOrAliasFilter(slug))
           .limit(1)
           .maybeSingle();
         if (!alive) return;
-        if (veRow?.slug) {
+        if (veRow?.slug && !isListingExpired(veRow)) {
           const cat = String(veRow.category || '').toLowerCase();
           const base = ['dining', 'restaurant', 'food_and_drink', 'dining_deals'].includes(cat)
             ? '/dining'

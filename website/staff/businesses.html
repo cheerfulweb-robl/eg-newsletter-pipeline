@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Business Directory Editor — Welcome East Gwillimbury</title>
     <link rel="icon" type="image/x-icon" href="favicon.png">
-    <link rel="stylesheet" href="/staff/assets/styles.css?v=70.4">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-    <script src="/shared/config.js?v=70.4"></script>
+    <script src="/shared/config.js?v=73.1"></script>
 </head>
 <body>
     <div class="site-announcement-bar">
@@ -87,74 +87,9 @@
                 <div id="autofill-progress-stats" style="margin-top:10px;font-size:13px;font-weight:700;color:#334155;display:flex;gap:16px;flex-wrap:wrap;"></div>
             </div>
 
-            <details class="wg-admin-guide">
-                <summary>&#128214; Beginner's Guide: How to Edit Business Listings &amp; Websites</summary>
-                <div class="wg-admin-guide-body">
-                    <ol>
-                        <li><strong>Fix Wrong Addresses or Websites:</strong> Search by business name or click <strong>Needs Website Review</strong> to find businesses missing an external website or pointing to an internal <code>welcomeeg.ca</code> link.</li>
-                        <li><strong>External Websites Only:</strong> A business's Website URL must be its own external site (or left blank to display <em>"No website provided"</em> on its <code>/businesses/</code> page). Never save a <code>welcomeeg.ca</code> URL as a business's website.</li>
-                        <li><strong>Verify Before Saving:</strong> Use the <em>Test Link &#8599;</em> button inside the editor to confirm the URL opens the correct business website.</li>
-                    </ol>
-                </div>
-            </details>
-
-            <details class="wg-admin-guide">
-                <summary>&#128229; Beginners Guide: Importing bulk businesses from csv file</summary>
-                <div class="wg-admin-guide-body">
-                    <ol>
-                        <li><strong>Upload &amp; Preview CSV:</strong> Click <strong>Import CSV</strong> and select your Google Maps / Places CSV file. All rows import as <strong>Pending Approval</strong> (<code>status: "pending"</code>, <code>source: "csv_import"</code>) and are never live or synced to the scraper until you approve them.</li>
-                        <li><strong>Duplicates vs. Different Addresses:</strong> Exact duplicates (same name and same street address) are unchecked automatically. Businesses with the same or similar name at a <strong>different address</strong> (e.g., two locations on Woodbine) are kept checked and highlighted in yellow for your manual review—merge side-by-side unit listings if needed, or approve both separately.</li>
-                        <li><strong>Review Each Pending Business:</strong> After importing, the page automatically opens <strong>Pending Approval</strong>. Before clicking <strong>Approve</strong>, check and update:
-                            <ul>
-                                <li><strong>Custom Business Photo:</strong> CSVs have no photos (listings use the default image until you upload one).</li>
-                                <li><strong>Public Description / About:</strong> Optional short public bio shown on <code>/businesses/...</code>.</li>
-                                <li><strong>Listing Type:</strong> Switch from <em>Business</em> to <em>Venue / Hall / Park</em> for parks, schools, or community halls.</li>
-                                <li><strong>Mapped Category:</strong> Spot-check auto-mapped Google types (e.g., mislabeled <em>Ranch</em>, <em>Manufacturer</em>, or <em>Point Of Interest</em> entries).</li>
-                                <li><strong>Address, Phone &amp; Website:</strong> Fix typos, add missing phone numbers or websites, and reject/ignore non-business junk pins.</li>
-                                <li><strong>Private Admin Notes:</strong> Add any internal outreach, walk-in, or claim notes (visible to admins only).</li>
-                            </ul>
-                        </li>
-                        <li><strong>Approve &amp; Refresh Sitemap:</strong> Click <strong>Approve</strong> (or <strong>Save Changes</strong> with <em>Approved</em> in Edit) for each verified business, then click <strong>Regenerate sitemap.xml</strong> when your batch review is complete.</li>
-                    </ol>
-                </div>
-            </details>
-
-            <details class="wg-admin-guide">
-                <summary>&#10024; Beginner's Guide: Importing a Business &amp; Page Listings by URL (AI)</summary>
-                <div class="wg-admin-guide-body">
-                    <ol>
-                        <li><strong>Read Any Business or News Page:</strong> Click <strong>&#10024; Import by URL</strong>, paste a business website, multi-location page, restaurant specials/events page, or local news page, and click <strong>Read Page</strong>.</li>
-                        <li><strong>Multi-Location, Dining, Events &amp; News Support:</strong> AI automatically drafts each physical business location for <code>directory_listings</code> plus any upcoming dining specials, events, sales, or news stories for <code>vendor_events</code>.</li>
-                        <li><strong>Photo Approval Required:</strong> Scraped photos are <strong>unchecked by default</strong>. Check <strong>Approve &amp; publish this photo</strong> to keep it, click <strong>Replace / Upload</strong> to upload your own image, or leave it unchecked / click <strong>Use Default</strong> to use the default placeholder photo.</li>
-                        <li><strong>Include Services in Description:</strong> Verify the <strong>Public Description / Services</strong> box lists what the business offers so <strong>Ask WEG</strong> and site search can answer visitor questions about its services.</li>
-                        <li><strong>Check the Live Page Right Away:</strong> After clicking <strong>Save Business</strong> or <strong>Save Listing</strong>, use the clickable <strong>View Page &#8599;</strong> link in the green <em>Saved &amp; Ready to Check</em> box to inspect the published page immediately.</li>
-                    </ol>
-                </div>
-            </details>
-
-            <details class="wg-admin-guide">
-                <summary>&#10024; Beginner's Guide: Auto-Filling Missing Business Descriptions</summary>
-                <div class="wg-admin-guide-body">
-                    <ol>
-                        <li><strong>Check Which Businesses Need Descriptions:</strong> Click the <strong>&#128221; Missing Description</strong> pill below to see businesses with an empty Public Description (<code>notes</code>). Only businesses with an external website URL (not internal <code>welcomeeg.ca</code> links) can be crawled.</li>
-                        <li><strong>Run a Batch (Up to 25 at a Time):</strong> Click <strong>&#10024; Auto-Fill Missing Descriptions</strong> in the top toolbar and confirm the batch. Processing up to 25 per run prevents browser timeouts and website rate limits.</li>
-                        <li><strong>Safe Non-Destructive Updates:</strong> The tool reads each business website via <code>admin-extract-listing</code> and writes a clean summary of services/offerings into <code>notes</code> <strong>only when <code>notes</code> is empty</strong>—existing descriptions are never overwritten.</li>
-                        <li><strong>Review Remaining Items:</strong> When the batch finishes, click <strong>&#128221; Missing Description</strong> again to run another batch or manually edit any businesses whose websites block automated reading.</li>
-                        <li><strong>Confidence Rating &amp; Priority Review:</strong> Each newly scraped description receives an <strong>AI Confidence Rating</strong> (<code>Low &lt;55%</code>, <code>Medium 55–79%</code>, <code>High 80%+</code>). Click <strong>&#128269; AI Descriptions to Review</strong> to sort lowest-confidence items first so you know what to manually edit and approve first. Clicking <strong>Edit &rarr; Save Changes</strong> (or <strong>Approve Desc</strong>) clears the review badge.</li>
-                    </ol>
-                </div>
-            </details>
-
-            <details class="wg-admin-guide">
-                <summary>&#128260; Beginner's Guide: Weekly Business Dining / Events / Sales Sync</summary>
-                <div class="wg-admin-guide-body">
-                    <ol>
-                        <li><strong>Automatic Weekly Sync + Manual Batch Button:</strong> Every Monday morning (<code>weekly_business_sync.yml</code>) or whenever you click <strong>&#128260; Sync Dining / Events / Sales</strong> in the top toolbar, all approved <code>directory_listings</code> are synced and classified into <strong>Dining</strong> (<code>&#9733; Special Offer</code> vs. <code>Regular Menu &bull; No Current Special</code>), dated <strong>Events</strong>, and <strong>Sales</strong>.</li>
-                        <li><strong>Smart Specials Grouping &amp; Ordering:</strong> Restaurants with active special offers sort to the top of <code>/dining</code> ahead of regular menu listings, and all active specials for a restaurant are grouped together at the top of <code>/dining</code> cards, <code>/dining/:slug</code> detail pages, and <code>/businesses/:slug</code> profiles (with automatic fallbacks to the directory listing's phone, community, address, photo, and external website).</li>
-                        <li><strong>Consistent Breadcrumb Hierarchy:</strong> Detail pages always follow <code>Home &gt; Dining (or Events / Sales) &gt; Business Name &gt; Special Offer / Title</code>, with automatic cross-route redirects if a visitor opens a business slug under <code>/dining/</code> or an offer slug under <code>/businesses/</code>.</li>
-                    </ol>
-                </div>
-            </details>
+            <div class="wg-guide-bookmark-wrap">
+                <a href="#beginners-guides" class="wg-guide-bookmark-link" onclick="event.preventDefault();var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});">&#128214; Beginner&rsquo;s Guides (5) &darr;</a>
+            </div>
 
             <!-- Summary Filter Pills -->
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
@@ -214,6 +149,79 @@
                 <div id="biz-table-wrap" style="overflow-x:auto;">
                     <p style="color:var(--muted);">Loading business directory...</p>
                 </div>
+            </section>
+
+            <section id="beginners-guides" class="wg-beginners-guides-bottom">
+                <h3 class="wg-beginners-guides-heading">&#128214; Beginner&rsquo;s Guides</h3>
+
+                <details class="wg-admin-guide">
+                    <summary>&#128214; Beginner's Guide: How to Edit Business Listings &amp; Websites</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Fix Wrong Addresses or Websites:</strong> Search by business name or click <strong>Needs Website Review</strong> to find businesses missing an external website or pointing to an internal <code>welcomeeg.ca</code> link.</li>
+                            <li><strong>External Websites Only:</strong> A business's Website URL must be its own external site (or left blank to display <em>"No website provided"</em> on its <code>/businesses/</code> page). Never save a <code>welcomeeg.ca</code> URL as a business's website.</li>
+                            <li><strong>Verify Before Saving:</strong> Use the <em>Test Link &#8599;</em> button inside the editor to confirm the URL opens the correct business website.</li>
+                        </ol>
+                    </div>
+                </details>
+
+                <details class="wg-admin-guide">
+                    <summary>&#128229; Beginners Guide: Importing bulk businesses from csv file</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Upload &amp; Preview CSV:</strong> Click <strong>Import CSV</strong> and select your Google Maps / Places CSV file. All rows import as <strong>Pending Approval</strong> (<code>status: "pending"</code>, <code>source: "csv_import"</code>) and are never live or synced to the scraper until you approve them.</li>
+                            <li><strong>Duplicates vs. Different Addresses:</strong> Exact duplicates (same name and same street address) are unchecked automatically. Businesses with the same or similar name at a <strong>different address</strong> (e.g., two locations on Woodbine) are kept checked and highlighted in yellow for your manual review—merge side-by-side unit listings if needed, or approve both separately.</li>
+                            <li><strong>Review Each Pending Business:</strong> After importing, the page automatically opens <strong>Pending Approval</strong>. Before clicking <strong>Approve</strong>, check and update:
+                                <ul>
+                                    <li><strong>Custom Business Photo:</strong> CSVs have no photos (listings use the default image until you upload one).</li>
+                                    <li><strong>Public Description / About:</strong> Optional short public bio shown on <code>/businesses/...</code>.</li>
+                                    <li><strong>Listing Type:</strong> Switch from <em>Business</em> to <em>Venue / Hall / Park</em> for parks, schools, or community halls.</li>
+                                    <li><strong>Mapped Category:</strong> Spot-check auto-mapped Google types (e.g., mislabeled <em>Ranch</em>, <em>Manufacturer</em>, or <em>Point Of Interest</em> entries).</li>
+                                    <li><strong>Address, Phone &amp; Website:</strong> Fix typos, add missing phone numbers or websites, and reject/ignore non-business junk pins.</li>
+                                    <li><strong>Private Admin Notes:</strong> Add any internal outreach, walk-in, or claim notes (visible to admins only).</li>
+                                </ul>
+                            </li>
+                            <li><strong>Approve &amp; Refresh Sitemap:</strong> Click <strong>Approve</strong> (or <strong>Save Changes</strong> with <em>Approved</em> in Edit) for each verified business, then click <strong>Regenerate sitemap.xml</strong> when your batch review is complete.</li>
+                        </ol>
+                    </div>
+                </details>
+
+                <details class="wg-admin-guide">
+                    <summary>&#10024; Beginner's Guide: Importing a Business &amp; Page Listings by URL (AI)</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Read Any Business or News Page:</strong> Click <strong>&#10024; Import by URL</strong>, paste a business website, multi-location page, restaurant specials/events page, or local news page, and click <strong>Read Page</strong>.</li>
+                            <li><strong>Multi-Location, Dining, Events &amp; News Support:</strong> AI automatically drafts each physical business location for <code>directory_listings</code> plus any upcoming dining specials, events, sales, or news stories for <code>vendor_events</code>.</li>
+                            <li><strong>Photo Approval Required:</strong> Scraped photos are <strong>unchecked by default</strong>. Check <strong>Approve &amp; publish this photo</strong> to keep it, click <strong>Replace / Upload</strong> to upload your own image, or leave it unchecked / click <strong>Use Default</strong> to use the default placeholder photo.</li>
+                            <li><strong>Include Services in Description:</strong> Verify the <strong>Public Description / Services</strong> box lists what the business offers so <strong>Ask WEG</strong> and site search can answer visitor questions about its services.</li>
+                            <li><strong>Check the Live Page Right Away:</strong> After clicking <strong>Save Business</strong> or <strong>Save Listing</strong>, use the clickable <strong>View Page &#8599;</strong> link in the green <em>Saved &amp; Ready to Check</em> box to inspect the published page immediately.</li>
+                        </ol>
+                    </div>
+                </details>
+
+                <details class="wg-admin-guide">
+                    <summary>&#10024; Beginner's Guide: Auto-Filling Missing Business Descriptions</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Check Which Businesses Need Descriptions:</strong> Click the <strong>&#128221; Missing Description</strong> pill below to see businesses with an empty Public Description (<code>notes</code>). Only businesses with an external website URL (not internal <code>welcomeeg.ca</code> links) can be crawled.</li>
+                            <li><strong>Run a Batch (Up to 25 at a Time):</strong> Click <strong>&#10024; Auto-Fill Missing Descriptions</strong> in the top toolbar and confirm the batch. Processing up to 25 per run prevents browser timeouts and website rate limits.</li>
+                            <li><strong>Safe Non-Destructive Updates:</strong> The tool reads each business website via <code>admin-extract-listing</code> and writes a clean summary of services/offerings into <code>notes</code> <strong>only when <code>notes</code> is empty</strong>—existing descriptions are never overwritten.</li>
+                            <li><strong>Review Remaining Items:</strong> When the batch finishes, click <strong>&#128221; Missing Description</strong> again to run another batch or manually edit any businesses whose websites block automated reading.</li>
+                            <li><strong>Confidence Rating &amp; Priority Review:</strong> Each newly scraped description receives an <strong>AI Confidence Rating</strong> (<code>Low &lt;55%</code>, <code>Medium 55–79%</code>, <code>High 80%+</code>). Click <strong>&#128269; AI Descriptions to Review</strong> to sort lowest-confidence items first so you know what to manually edit and approve first. Clicking <strong>Edit &rarr; Save Changes</strong> (or <strong>Approve Desc</strong>) clears the review badge.</li>
+                        </ol>
+                    </div>
+                </details>
+
+                <details class="wg-admin-guide">
+                    <summary>&#128260; Beginner's Guide: Weekly Business Dining / Events / Sales Sync</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Automatic Weekly Sync + Manual Batch Button:</strong> Every Monday morning (<code>weekly_business_sync.yml</code>) or whenever you click <strong>&#128260; Sync Dining / Events / Sales</strong> in the top toolbar, all approved <code>directory_listings</code> are synced and classified into <strong>Dining</strong> (<code>&#9733; Special Offer</code> vs. <code>Regular Menu &bull; No Current Special</code>), dated <strong>Events</strong>, and <strong>Sales</strong>.</li>
+                            <li><strong>Smart Specials Grouping &amp; Ordering:</strong> Restaurants with active special offers sort to the top of <code>/dining</code> ahead of regular menu listings, and all active specials for a restaurant are grouped together at the top of <code>/dining</code> cards, <code>/dining/:slug</code> detail pages, and <code>/businesses/:slug</code> profiles (with automatic fallbacks to the directory listing's phone, community, address, photo, and external website).</li>
+                            <li><strong>Consistent Breadcrumb Hierarchy:</strong> Detail pages always follow <code>Home &gt; Dining (or Events / Sales) &gt; Business Name &gt; Special Offer / Title</code>, with automatic cross-route redirects if a visitor opens a business slug under <code>/dining/</code> or an offer slug under <code>/businesses/</code>.</li>
+                        </ol>
+                    </div>
+                </details>
             </section>
         </main>
     </div>

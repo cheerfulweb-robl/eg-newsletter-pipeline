@@ -167,7 +167,8 @@ import {
 
 
 
-  isExpired, 
+  isExpired,
+  isListingExpired,
 
 
 
@@ -725,6 +726,7 @@ function Home() {
 
 
           data.forEach(evt => {
+            if (isListingExpired(evt)) return;
             // Guard: Never broadcast undated vendor CTAs or promotional notices across calendar
             const cleanTitle = (evt.title || '').toLowerCase();
             if (cleanTitle.includes('submit your georgina business event') || cleanTitle.includes('auto-scrape your website')) {
@@ -806,7 +808,7 @@ function Home() {
 
 
           setLiveEvents(formattedEvents);
-          setSuggestionRows(data);
+          setSuggestionRows(data.filter(evt => !isListingExpired(evt)));
 
 
 

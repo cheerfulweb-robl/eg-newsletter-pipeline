@@ -692,6 +692,34 @@ document.addEventListener("DOMContentLoaded", async function () {
                 if (existingBar) existingBar.remove();
                 return;
             }
+            if (!document.getElementById("wg-admin-bar-fallback-css")) {
+                const fbStyle = document.createElement("style");
+                fbStyle.id = "wg-admin-bar-fallback-css";
+                fbStyle.textContent = `
+                    .wg-admin-bar { background: #0b3b5c !important; color: #ffffff !important; border-top: 1px solid rgba(255,255,255,0.16) !important; width: 100% !important; max-width: 100% !important; }
+                    .wg-admin-bar-row { max-width: 1440px; margin: 0 auto; padding: 6px 12px; display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+                    @media (min-width: 1025px) { .wg-admin-bar-row { justify-content: center; } }
+                    .wg-admin-bar-approvals { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 9999px; background: #fcd34d !important; color: #051b2e !important; font-size: max(16px, 1rem) !important; font-weight: 900 !important; text-decoration: none !important; white-space: nowrap; }
+                    .wg-admin-bar-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 6px 12px; border-radius: 9999px !important; border: none !important; background: transparent !important; color: #ffffff !important; font-size: max(16px, 1rem) !important; font-weight: 700 !important; cursor: pointer; white-space: nowrap; }
+                    .wg-admin-bar-btn:hover { background: rgba(255,255,255,0.14) !important; }
+                    .wg-admin-bar-btn.active { background: #ffffff !important; color: #0b3b5c !important; }
+                    .wg-admin-bar-panel { background: #ffffff !important; color: #0f172a !important; border-top: 1px solid #e2e8f0 !important; box-shadow: 0 12px 24px -10px rgba(8,43,69,0.25) !important; }
+                    .wg-admin-bar-grid { max-width: 1440px; margin: 0 auto; padding: 12px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+                    .wg-admin-bar-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #f1f5f9; font-size: max(16px, 1rem) !important; font-weight: 700 !important; color: #1f2937 !important; text-decoration: none !important; }
+                    .wg-admin-bar-link:hover, .wg-admin-bar-link.current { background: #eff6ff !important; color: #00008b !important; border-color: #bfdbfe !important; }
+                    .mobile-quick-logout-btn { display: none; background: #e11d48 !important; color: #ffffff !important; border: none !important; border-radius: 9999px !important; font-weight: 800 !important; font-size: max(16px, 1rem) !important; min-height: 44px !important; padding: 0 14px !important; margin-left: 6px !important; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+                    @media (max-width: 1024px) {
+                        .mobile-quick-logout-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+                        body.wg-staff-mobile-clean .site-header-auth { display: none !important; }
+                    }
+                    .wg-guide-bookmark-wrap { margin: 0 0 16px 0; }
+                    .wg-guide-bookmark-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 9999px; background: #eff6ff; border: 1.5px solid #93c5fd; color: #00008b !important; font-size: max(16px, 1rem) !important; font-weight: 800; text-decoration: none !important; cursor: pointer; }
+                    .wg-guide-bookmark-link:hover { background: #dbeafe; border-color: #00008b; }
+                    .wg-beginners-guides-bottom { margin-top: 32px; padding-top: 20px; border-top: 2px solid #e2e8f0; scroll-margin-top: 130px; }
+                    .wg-beginners-guides-heading { font-size: 18px; font-weight: 800; color: #00008b; margin: 0 0 12px 0; }
+                `;
+                document.head.appendChild(fbStyle);
+            }
             const header = document.querySelector(".site-header");
             if (!header) return;
             const groups = WG_STAFF_MENU.map(function (g) {
@@ -1137,6 +1165,58 @@ document.addEventListener("DOMContentLoaded", async function () {
     function setup() {
         var guides = document.querySelectorAll(".wg-admin-guide");
         if (!guides || !guides.length) return;
+
+        // Relocate Beginner's Guides to directly above the footer and leave an auto-scroll bookmark link where indicated
+        var firstGuide = guides[0];
+        var bottomSection = document.getElementById("beginners-guides");
+        if (firstGuide && (!bottomSection || !bottomSection.contains(firstGuide))) {
+            if (!document.querySelector(".wg-guide-bookmark-link") && firstGuide.parentNode) {
+                var bmWrap = document.createElement("div");
+                bmWrap.className = "wg-guide-bookmark-wrap";
+                var bmLink = document.createElement("a");
+                bmLink.href = "#beginners-guides";
+                bmLink.className = "wg-guide-bookmark-link";
+                var guideLabel = guides.length > 1
+                    ? "\uD83D\uDCD6 Beginner\u2019s Guides (" + guides.length + ") \u2193"
+                    : "\uD83D\uDCD6 " + ((firstGuide.querySelector("summary") ? firstGuide.querySelector("summary").textContent : "Beginner\u2019s Guide") || "").replace(/Click to (hide|show|expand)/i, "").trim() + " \u2193";
+                bmLink.textContent = guideLabel;
+                bmWrap.appendChild(bmLink);
+                firstGuide.parentNode.insertBefore(bmWrap, firstGuide);
+            }
+            if (!bottomSection) {
+                bottomSection = document.createElement("section");
+                bottomSection.id = "beginners-guides";
+                bottomSection.className = "wg-beginners-guides-bottom";
+                var heading = document.createElement("h3");
+                heading.className = "wg-beginners-guides-heading";
+                heading.textContent = guides.length > 1 ? "\uD83D\uDCD6 Beginner\u2019s Guides" : "\uD83D\uDCD6 Beginner\u2019s Guide";
+                bottomSection.appendChild(heading);
+                var mainEl = document.querySelector("main");
+                var footerEl = document.querySelector("footer.site-footer");
+                if (mainEl) {
+                    mainEl.appendChild(bottomSection);
+                } else if (footerEl && footerEl.parentNode) {
+                    footerEl.parentNode.insertBefore(bottomSection, footerEl);
+                } else {
+                    document.body.appendChild(bottomSection);
+                }
+            }
+            Array.prototype.forEach.call(guides, function (g) {
+                bottomSection.appendChild(g);
+            });
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll(".wg-guide-bookmark-link"), function (link) {
+            if (link.dataset.wgScrollBound) return;
+            link.dataset.wgScrollBound = "1";
+            link.addEventListener("click", function (e) {
+                var target = document.getElementById("beginners-guides");
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+        });
 
         var backdrop = document.createElement("div");
         backdrop.className = "wg-guide-modal-backdrop";
