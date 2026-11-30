@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.88`)
+# Community Platform — Pre-Build Setup Checklist (`v2.92`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
