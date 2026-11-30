@@ -550,10 +550,14 @@ def build_edition_html(
         <tr><td align="center">
             <table role="presentation" width="100%" class="inner-card" style="max-width: 640px; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; text-align: left;">
                 <tr>
-                    <td class="pad" style="background-color: #00008b; padding: 26px 24px;">
-                        <a href="{main_site}/" style="text-decoration: none; display: inline-block; background-color: #ffffff; padding: 10px 16px; border-radius: 10px; margin-bottom: 14px;">
-                            <img src="https://welcomeeg.ca/welcome-eg-logo.svg" alt="Welcome East Gwillimbury" width="250" height="50" style="width: 250px; max-width: 100%; height: auto; border: 0; display: block;">
+                    <td class="pad" style="background-color: #ffffff; padding: 24px 24px 18px 24px; border-bottom: 4px solid #f04e37;">
+                        <a href="{main_site}/" style="text-decoration: none; display: inline-block; margin-bottom: 8px;">
+                            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" width="350" height="70" style="width: 350px; max-width: 100%; height: auto; border: 0; display: block;">
                         </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="pad" style="background-color: #00008b; padding: 22px 24px;">
                         <h1 style="margin: 0 0 6px 0; font-size: 24px; color: #ffffff; font-weight: 900; line-height: 1.25;">{_safe_text(kicker)}</h1>
                         <p style="margin: 0 0 12px 0; color: #bfdbfe; font-size: 14px; font-weight: 700;">{_safe_text(date_range)}</p>
                         <p style="margin: 0; color: #ffffff; font-size: 13px; line-height: 1.6;">

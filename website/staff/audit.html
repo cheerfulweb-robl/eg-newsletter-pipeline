@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Scrape Verification &amp; Crawl Audit — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/shared/config.js?v=73.1"></script>
@@ -315,7 +316,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleGhTokenConfig()" style="font-size: 12px; font-weight: 700;">
                             ⚙️ GitHub Token Setup
                         </button>
-                        <a href="https://github.com/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #ea580c; border-color: #fdba74;">
+                        <a href="https://github.com/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; color: #ea580c; border-color: #fdba74;">
                             GitHub Actions Runner &#8599;
                         </a>
                     </div>
@@ -1108,7 +1109,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 document.getElementById("gh-token-drawer").style.display = "block";
                 const tokenInput = document.getElementById("input-gh-token");
                 if (tokenInput) tokenInput.focus();
-                showPipAlert(`<strong>GitHub Token Required:</strong> Please enter a GitHub Personal Access Token above to trigger GitHub Actions directly from this browser, or <a href="https://github.com/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="font-weight:700; color:#0284c7; text-decoration:underline;">launch it manually in GitHub Actions ↗</a>`, "warning");
+                showPipAlert(`<strong>GitHub Token Required:</strong> Please enter a GitHub Personal Access Token above to trigger GitHub Actions directly from this browser, or <a href="https://github.com/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="font-weight:700; color:#0284c7; text-decoration:underline;">launch it manually in GitHub Actions ↗</a>`, "warning");
                 return;
             }
 
@@ -1116,7 +1117,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             showPipAlert(`🚀 Dispatching <strong>${edition.toUpperCase()}</strong> edition pipeline run to GitHub Actions...`, "info");
 
             try {
-                const res = await fetch("https://api.github.com/repos/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml/dispatches", {
+                const res = await fetch("https://api.github.com/repos/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml/dispatches", {
                     method: "POST",
                     headers: {
                         "Accept": "application/vnd.github.v3+json",
@@ -1135,10 +1136,10 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 });
 
                 if (res.status === 204 || res.status === 200) {
-                    showPipAlert(`✅ <strong>Pipeline Launched Successfully!</strong> GitHub Actions is now scraping, categorizing, and compiling the <strong>${edition.toUpperCase()}</strong> edition for today's date. <a href="https://github.com/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="font-weight:700; color:#047857; text-decoration:underline;">View live execution on GitHub Actions ↗</a>`, "success");
+                    showPipAlert(`✅ <strong>Pipeline Launched Successfully!</strong> GitHub Actions is now scraping, categorizing, and compiling the <strong>${edition.toUpperCase()}</strong> edition for today's date. <a href="https://github.com/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="font-weight:700; color:#047857; text-decoration:underline;">View live execution on GitHub Actions ↗</a>`, "success");
                 } else {
                     const errJson = await res.json().catch(() => ({}));
-                    showPipAlert(`❌ <strong>Dispatch failed (${res.status}):</strong> ${errJson.message || res.statusText}. Please verify your GitHub PAT token permissions or <a href="https://github.com/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="text-decoration:underline;">open GitHub directly ↗</a>`, "danger");
+                    showPipAlert(`❌ <strong>Dispatch failed (${res.status}):</strong> ${errJson.message || res.statusText}. Please verify your GitHub PAT token permissions or <a href="https://github.com/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" style="text-decoration:underline;">open GitHub directly ↗</a>`, "danger");
                 }
             } catch (e) {
                 showPipAlert(`❌ <strong>Network Error:</strong> ${e.message}`, "danger");

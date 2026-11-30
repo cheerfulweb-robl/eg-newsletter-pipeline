@@ -201,6 +201,12 @@ function formatPhoneNumber(val) {
 
 const DINING_DIR_CAT_RE = /(dining|restaurant|bakery|cafe|café|bistro|pub|grill|pizzeria|pizza|diner|eatery|brewery|winery|catering|deli|ice\s+cream|food)/i;
 const DINING_NAME_RE = /\b(restaurant|bistro|pub|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pizzeria|pizza|diner|eatery|cafe|café|bakery|cakery|roastery|sushi|shawarma|bagel|schnitzel|catering|fine\s+foods|brewery|winery|ice\s+cream|gelato|deli|trattoria|wings|burger|burgers|taco|tacos|pho|thai|chinese\s+food)\b/i;
+const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
+
+function isRegularMenuTitle(t) {
+  const clean = (stripServiceTags(t) || t || '').trim();
+  return !clean || REGULAR_MENU_RE.test(clean);
+}
 
 function normalizeRestaurantDisplayName(name) {
   return String(name || '').replace(/\bQv\b/g, 'QV').trim();
@@ -537,11 +543,6 @@ export default function Dining() {
 
   // Combined pool of restaurants: Supabase dynamic + baseline verified, grouping all active specials per restaurant
   const allRestaurants = useMemo(() => {
-    const isRegularMenuTitle = (t) => {
-      const clean = (stripServiceTags(t) || t || '').trim();
-      return !clean || /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(clean);
-    };
-
     const map = new Map();
     const addEntry = (r) => {
       const key = normalizeRestaurantKey(r.business_name);

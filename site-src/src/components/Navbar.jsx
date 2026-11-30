@@ -312,7 +312,7 @@ export default function Navbar() {
           </Link>
 
           {/* Left-Aligned Links Directly Beside Logo on Desktop (>= 1025px): Events • Dining • Sales • More */}
-          <div className="hidden min-[1025px]:flex items-center gap-1 xl:gap-1.5 text-[14px] xl:text-[15px] font-bold text-lake-900 whitespace-nowrap">
+          <div className="hidden min-[1025px]:flex items-center gap-1 xl:gap-1.5 text-[19px] font-bold text-lake-900 whitespace-nowrap">
             <Link
               to="/events"
               className={`px-3 xl:px-3.5 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
@@ -356,7 +356,7 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setMoreMenuOpen((v) => !v)}
                 aria-expanded={moreMenuOpen}
-                className={`transition-colors hover:bg-lake-50 inline-flex items-center gap-1 cursor-pointer border-0 px-3 xl:px-3.5 py-2.5 rounded-full font-bold text-[14px] xl:text-[15px] ${
+                className={`transition-colors hover:bg-lake-50 inline-flex items-center gap-1 cursor-pointer border-0 px-3 xl:px-3.5 py-2.5 rounded-full font-bold text-[19px] ${
                   location.pathname.startsWith('/directory') ||
                   location.pathname.startsWith('/businesses') ||
                   location.pathname.startsWith('/offers') ||

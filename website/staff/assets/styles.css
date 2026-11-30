@@ -1179,7 +1179,7 @@ table.data-table th {
 
     .site-nav-link,
     .site-nav-dropdown-trigger {
-        font-size: 13px !important;
+        font-size: 19px !important;
         padding: 6px 8px !important;
     }
 
@@ -1269,7 +1269,7 @@ table.data-table th {
 
 .site-header-nav .nav-link {
     color: #082b45 !important; /* lake-900 */
-    font-size: 14.5px !important;
+    font-size: 19px !important;
     font-weight: 700 !important;
     text-decoration: none !important;
     padding: 8px 13px !important;

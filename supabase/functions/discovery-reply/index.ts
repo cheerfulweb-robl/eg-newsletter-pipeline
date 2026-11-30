@@ -117,6 +117,11 @@ serve(async (req: Request) => {
 
     const subject = customSubject || `Re: Your Welcome East Gwillimbury Inquiry`;
     const htmlBody = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;background:#ffffff;">
+      <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+        <a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">
+          <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+        </a>
+      </div>
       <p style="margin:0 0 12px 0;color:#0f172a;">Hi ${escapeHtml(lead.name)},</p>
       <div style="color:#1e293b;line-height:1.6;margin:0 0 18px 0;">${escapeHtml(replyMessage).replace(/\n/g, "<br/>")}</div>
       <hr style="border:0;border-top:1px solid #e2e8f0;margin:18px 0;" />

@@ -57,7 +57,7 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
           SITE_NAME: ${{ vars.SITE_NAME || 'Welcome EG' }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'https://welcomeeg.ca' }}
-          FB_NOTIFY_EMAIL: ${{ vars.FB_NOTIFY_EMAIL || 'cheerfulweb@gmail.com,contact@welcomeeg.ca' }}
+          FB_NOTIFY_EMAIL: ${{ vars.FB_NOTIFY_EMAIL || 'contact@welcomeeg.ca' }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}

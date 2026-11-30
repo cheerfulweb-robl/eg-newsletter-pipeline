@@ -39,7 +39,7 @@ const SITE_OFFERINGS = [
   {
     icon: Store,
     title: 'Business Directory, Menus & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category, view current dining specials, sales, and events right at the top of each business profile, browse published menus & price lists, or claim your listing to update your details, photos, gallery & menu (moderated) and receive free weekly & monthly view & click reports (subject to account verification).',
+    desc: 'Search local East Gwillimbury businesses by community or category (or tap the Local Business pill on the home page), view current dining specials, sales, and events right at the top of each business profile, browse published menus & price lists, or claim your listing to view your 10-per-page Past Events & Specials Archive, update your details, photos, gallery & menu (moderated), and receive free weekly & monthly view & click reports (subject to account verification).',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },
@@ -309,11 +309,11 @@ export default function KnowledgeBase() {
                 <ul className="space-y-2 text-xs text-gray-700 font-semibold">
                   <li className="flex items-start gap-2">
                     <span className="text-[#00008b] font-black">&#10003;</span>
-                    <span>Past days within the current week are marked &ldquo;You missed it!&rdquo; with events suppressed.</span>
+                    <span>Past days within the current week are marked &ldquo;You missed it!&rdquo; with events suppressed, and concluded events, sales, and dining deals are automatically archived from public feeds while remaining Google-indexable at their direct permalink URLs.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[#00008b] font-black">&#10003;</span>
-                    <span>Approved listings appear immediately on the calendar, in Ask WEG search, and in upcoming newsletter editions.</span>
+                    <span>Approved listings appear immediately on the calendar, in Ask WEG and the streamlined Discovery search (with a dedicated &ldquo;Find it&rdquo; button), and in upcoming newsletter editions.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[#00008b] font-black">&#10003;</span>

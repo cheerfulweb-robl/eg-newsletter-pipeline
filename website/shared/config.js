@@ -19,6 +19,18 @@ window.GEORGINA_CONFIG = {
     PUBLIC_URL: "https://welcomeeg.ca/news"
 };
 
+(function ensureFavicon() {
+    try {
+        if (typeof document !== "undefined" && document.head && !document.querySelector('link[rel~="icon"]')) {
+            const link = document.createElement("link");
+            link.rel = "icon";
+            link.type = "image/png";
+            link.href = "/favicon.png";
+            document.head.appendChild(link);
+        }
+    } catch (_) {}
+})();
+
 // LOCKED: Static header navigation menu (desktop, tablet, and mobile — all viewports) is locked.
 // Allow NO further changes unless explicitly requested.
 window.GeorginaStore = (function () {
@@ -126,6 +138,32 @@ document.addEventListener("DOMContentLoaded", async function () {
         siteHeader.insertBefore(announcementBar, siteHeader.firstChild);
     }
 
+    if (!document.getElementById("wg-static-header-v74-css")) {
+        const hStyle = document.createElement("style");
+        hStyle.id = "wg-static-header-v74-css";
+        hStyle.textContent = `
+            .site-header-logo { height: 55px !important; width: auto !important; }
+            @media (min-width: 640px) { .site-header-logo { height: 60px !important; } }
+            @media (min-width: 768px) { .site-header-logo { height: 70px !important; } }
+            .drawer-header-mobile img { height: 40px !important; width: auto !important; }
+            @media (min-width: 1025px) {
+                .site-header-nav .nav-link, .site-nav-more-trigger { font-size: 19px !important; }
+                .wg-nav-mobile-only { display: none !important; }
+                .wg-nav-desktop-only { display: inline-flex !important; }
+            }
+            @media (max-width: 1024px) {
+                .wg-nav-desktop-only { display: none !important; }
+                .wg-nav-mobile-only { display: flex !important; }
+            }
+            .site-nav-more-menu { width: 540px !important; max-width: 90vw !important; }
+            .site-nav-more-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px !important; padding: 14px !important; }
+            .site-nav-more-col { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+            .site-nav-more-col-right { border-left: 1px solid #f1f5f9 !important; padding-left: 14px !important; }
+            .site-nav-more-section-label { padding: 4px 10px 2px !important; font-size: 12px !important; font-weight: 900 !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; color: #94a3b8 !important; }
+        `;
+        document.head.appendChild(hStyle);
+    }
+
     // Standardize Hamburger & Drawer Close buttons with crisp Lucide SVGs
     document.querySelectorAll(".mobile-nav-toggle-btn").forEach(btn => {
         btn.innerHTML = SVG_MENU;
@@ -144,13 +182,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         const salesLink = allNavLinks.find(a => a.getAttribute("href") === "/sales");
 
         // Canonical header navigation link order (matching React Navbar.jsx):
-        // 1. Events (/events)
-        // 2. Dining (/dining)
-        // 3. Sales (/sales)
-        // 4. Businesses (/directory)
-        // 5. Weather (/weather)
-        // 6. Hamper (/hamper/)
-        // 7. News (/news/newsroom.html)
+        // Desktop (>= 1025px): Events (/events) • Dining (/dining) • Sales (/sales) • More (dropdown with Businesses, Offers, Weather, News, Hamper, Advertise, Claim)
+        // Mobile/Tablet (<= 1024px drawer): Events • Dining • Sales • Businesses • Weather • Hamper (expanded) • News (expanded)
 
         // Missing fallback: "Businesses" right after "Sales" if missing from markup
         if (salesLink && !headerNav.querySelector('a[href="/directory"]')) {
@@ -188,7 +221,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             targetHamperLink.removeAttribute("onclick");
 
             const hWrapper = document.createElement("div");
-            hWrapper.className = "site-nav-dropdown";
+            hWrapper.className = "site-nav-dropdown wg-nav-mobile-only mobile-expanded";
             targetHamperLink.parentNode.insertBefore(hWrapper, targetHamperLink);
             hWrapper.appendChild(targetHamperLink);
 
@@ -253,7 +286,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             targetNewsLink.removeAttribute("onclick");
 
             const wrapper = document.createElement("div");
-            wrapper.className = "site-nav-dropdown";
+            wrapper.className = "site-nav-dropdown wg-nav-mobile-only mobile-expanded";
             targetNewsLink.parentNode.insertBefore(wrapper, targetNewsLink);
             wrapper.appendChild(targetNewsLink);
 
@@ -292,9 +325,101 @@ document.addEventListener("DOMContentLoaded", async function () {
             wrapper.appendChild(menu);
         }
 
+        // Mark standalone Businesses and Weather links as mobile-drawer-only (on desktop they live inside "More")
+        Array.from(headerNav.querySelectorAll("a.nav-link")).forEach(a => {
+            const h = (a.getAttribute("href") || "").toLowerCase();
+            const t = (a.textContent || "").toLowerCase();
+            if (h.startsWith("/directory") || h.startsWith("/weather") || t.includes("weather") || t.includes("businesses")) {
+                a.classList.add("wg-nav-mobile-only");
+            }
+        });
+        Array.from(headerNav.querySelectorAll(".site-nav-dropdown:not(.site-nav-more-dropdown)")).forEach(d => {
+            d.classList.add("wg-nav-mobile-only");
+        });
+
+        // Inject Desktop "More" Dropdown (matching React Navbar.jsx: Events • Dining • Sales • More)
+        if (!headerNav.querySelector(".site-nav-more-dropdown")) {
+            const moreWrap = document.createElement("div");
+            moreWrap.className = "site-nav-dropdown site-nav-more-dropdown wg-nav-desktop-only";
+            moreWrap.innerHTML = `
+                <a href="/directory" class="nav-link site-nav-more-trigger" onclick="event.preventDefault(); this.parentNode.classList.toggle('open');">
+                    <span>More</span> ${SVG_CHEVRON_DOWN}
+                </a>
+                <div class="site-nav-dropdown-menu site-nav-more-menu">
+                    <div class="site-nav-dropdown-card site-nav-more-grid">
+                        <div class="site-nav-more-col">
+                            <a href="/directory" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title">Businesses Directory &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Browse 445+ verified local businesses</span>
+                            </a>
+                            <a href="/offers" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">All Local Offers &amp; Perks &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Partner discounts &amp; welcome perks</span>
+                            </a>
+                            <a href="/weather" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">7-Day Community Weather &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Local forecast across East Gwillimbury</span>
+                            </a>
+                            <div class="site-nav-dropdown-divider"></div>
+                            <div class="site-nav-more-section-label">News &amp; Newsletter</div>
+                            <a href="/news/newsroom.html" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title">Community Newsroom &rarr;</span>
+                                <span class="site-nav-dropdown-sub">90-day local news &amp; town notices</span>
+                            </a>
+                            <a href="/press" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Press Releases &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Verified local business citations &amp; pressroom</span>
+                            </a>
+                            <a href="/subscribe" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Subscribe to Newsletter &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Twice-weekly Monday &amp; Thursday editions</span>
+                            </a>
+                            <a href="/newsletter" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Past Editions &amp; Archives &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Read previous community issues</span>
+                            </a>
+                        </div>
+                        <div class="site-nav-more-col site-nav-more-col-right">
+                            <div class="site-nav-more-section-label">Welcome Hamper</div>
+                            <a href="/hamper/" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title">The Welcome Hamper &rarr;</span>
+                                <span class="site-nav-dropdown-sub">New resident program &amp; application</span>
+                            </a>
+                            <a href="/hamper/wallet.html" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Resident Digital Wallet &rarr;</span>
+                                <span class="site-nav-dropdown-sub">View coupons, QR codes &amp; 6-digit codes</span>
+                            </a>
+                            <a href="/hamper/redeem.html" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Redemptions &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Redeem Welcome Hamper coupon codes</span>
+                            </a>
+                            <a href="/hamper/apply.html" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Business Hamper Application &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Submit your business info &amp; newcomer offer</span>
+                            </a>
+                            <div class="site-nav-dropdown-divider"></div>
+                            <a href="/advertise" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Advertise here &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Sponsor Quick Search &amp; Photo Gallery on Welcome East Gwillimbury</span>
+                            </a>
+                            <a href="/claim-benefits" class="site-nav-dropdown-item">
+                                <span class="site-nav-dropdown-title" style="color: #1f2937 !important;">Claim Your Business &amp; Free Reports &rarr;</span>
+                                <span class="site-nav-dropdown-sub">Free weekly &amp; monthly local visibility reports</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            headerNav.appendChild(moreWrap);
+            document.addEventListener("click", function (ev) {
+                if (!moreWrap.contains(ev.target)) moreWrap.classList.remove("open");
+            });
+        }
+
         // Enforce canonical navigation order in DOM:
-        // Events (0) -> Dining (1) -> Sales (2) -> Businesses (3) -> Weather (4) -> Hamper (5) -> News (6)
+        // Events (0) -> Dining (1) -> Sales (2) -> More (3, desktop) -> Businesses (4, mobile) -> Weather (5, mobile) -> Hamper (6, mobile) -> News (7, mobile)
         const getNavItemRank = (el) => {
+            if (el.classList && el.classList.contains("site-nav-more-dropdown")) return 3;
             const a = el.tagName === "A" ? el : el.querySelector("a");
             if (!a) return 999;
             const h = (a.getAttribute("href") || "").toLowerCase();
@@ -302,10 +427,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (h.startsWith("/events")) return 0;
             if (h.startsWith("/dining")) return 1;
             if (h.startsWith("/sales")) return 2;
-            if (h.startsWith("/directory")) return 3;
-            if (h.startsWith("/weather") || t.includes("weather")) return 4;
-            if (h.startsWith("/hamper") || t.includes("hamper")) return 5;
-            if (h.startsWith("/news") || t.includes("news")) return 6;
+            if (h.startsWith("/directory")) return 4;
+            if (h.startsWith("/weather") || t.includes("weather")) return 5;
+            if (h.startsWith("/hamper") || t.includes("hamper")) return 6;
+            if (h.startsWith("/news") || t.includes("news")) return 7;
             return 999;
         };
 

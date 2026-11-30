@@ -28,7 +28,7 @@ def load_site_config() -> dict:
     cfg_path = ROOT / "site.config.json"
     if cfg_path.exists():
         return json.loads(cfg_path.read_text(encoding="utf-8"))
-    return {"siteName": "Welcome East Gwillimbury", "domain": "welcomegeorgina.ca", "contactEmail": "contact@welcomeeg.ca"}
+    return {"siteName": "Welcome East Gwillimbury", "domain": "welcomeeg.ca", "contactEmail": "contact@welcomeeg.ca"}
 
 
 def tue_to_mon_window(today_toronto: date) -> tuple[date, date]:
@@ -126,9 +126,19 @@ def render_email(site_name: str, domain: str, row: dict, start_d: date, end_d: d
     unsub_url = f"https://{domain}/news/unsubscribe.html?type=advertiser&cadence={cadence}&token={urllib.parse.quote(tok)}"
     unsub_all_url = f"https://{domain}/news/unsubscribe.html?type=advertiser&cadence=both&token={urllib.parse.quote(tok)}"
 
+    logo_url = (
+        f"https://{domain}/welcomeeg.ca-TRANS350x70-1.svg"
+        if "welcomeeg.ca" in domain.lower()
+        else f"https://{domain}/welcomegeorgina-TRANS350x70-1.svg"
+    )
     body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#f8fafc;">
       <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;">
+        <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+          <a href="https://{html.escape(domain)}/" style="text-decoration:none;display:inline-block;">
+            <img src="{html.escape(logo_url)}" alt="{html.escape(site_name)}" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+          </a>
+        </div>
         <p style="margin:0 0 6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0b3b5c;">{html.escape(site_name)} &bull; {cadence_title} Report</p>
         <h1 style="margin:0 0 8px;font-size:22px;color:#0f172a;">{biz}</h1>
         <p style="margin:0 0 20px;font-size:14px;color:#475569;">Performance summary for <strong>{html.escape(period_label)}</strong></p>
@@ -175,9 +185,19 @@ def render_press_email(site_name: str, domain: str, row: dict, start_d: date, en
     cadence_title = cadence.title()
     article_url = f"https://{domain}/press/{slug}" if slug else f"https://{domain}/press"
     subject = f"{site_name}: {cadence_title} Press Release Report ({period_label}) — {row.get('title') or 'Pressroom'}"
+    logo_url = (
+        f"https://{domain}/welcomeeg.ca-TRANS350x70-1.svg"
+        if "welcomeeg.ca" in domain.lower()
+        else f"https://{domain}/welcomegeorgina-TRANS350x70-1.svg"
+    )
     body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#f8fafc;">
       <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;">
+        <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+          <a href="https://{html.escape(domain)}/" style="text-decoration:none;display:inline-block;">
+            <img src="{html.escape(logo_url)}" alt="{html.escape(site_name)}" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+          </a>
+        </div>
         <p style="margin:0 0 6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0b3b5c;">{html.escape(site_name)} &bull; {cadence_title} Press Release Report</p>
         <h1 style="margin:0 0 6px;font-size:20px;color:#0f172a;">{title}</h1>
         <p style="margin:0 0 18px;font-size:14px;color:#475569;">{biz} &bull; <strong>{html.escape(period_label)}</strong></p>
@@ -221,7 +241,7 @@ def main() -> int:
 
     cfg = load_site_config()
     site_name = cfg.get("siteName", "Welcome East Gwillimbury")
-    domain = cfg.get("domain", "welcomegeorgina.ca")
+    domain = cfg.get("domain", "welcomeeg.ca")
     sender_email = cfg.get("contactEmail", f"contact@{domain}")
 
     today_tor = datetime.now(TORONTO).date()

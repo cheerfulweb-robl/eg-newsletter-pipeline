@@ -173,13 +173,24 @@ $headers = [
     'From' => 'Welcome East Gwillimbury <contact@welcomeeg.ca>',
     'Sender' => 'contact@welcomeeg.ca',
     'Return-Path' => 'contact@welcomeeg.ca',
-    'Content-Type' => 'text/plain; charset=UTF-8',
+    'MIME-Version' => '1.0',
+    'Content-Type' => 'text/html; charset=UTF-8',
 ];
 if ($email !== '') {
     $headers['Reply-To'] = $email;
 }
 
-$sent = @mail($recipient, $subject, $body, $headers, '-fcontact@welcomeeg.ca');
+$safe_body = htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$html_message = '<!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;background:#f8fafc;padding:20px;color:#1e293b;margin:0;">'
+    . '<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">'
+    . '<div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">'
+    . '<a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">'
+    . '<img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />'
+    . '</a></div>'
+    . '<pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.6;color:#1e293b;margin:0;">' . $safe_body . '</pre>'
+    . '</div></body></html>';
+
+$sent = @mail($recipient, $subject, $html_message, $headers, '-fcontact@welcomeeg.ca');
 
 wg_respond($sent ? 200 : 502, [
     'success' => (bool) $sent,

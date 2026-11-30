@@ -132,9 +132,16 @@ def send_single_email(to: str, subject: str, html_body: str, text_body: str = ""
 
 def send_admin_alert(subject: str, message: str) -> bool:
     import html as html_lib
-    body = (f'<div style="font-family:Arial,sans-serif;max-width:640px;"><h2 style="color:#b91c1c;">{html_lib.escape(subject)}</h2>'
-            f'<pre style="white-space:pre-wrap;font-size:13px;">{html_lib.escape(message)}</pre>'
-            '<p style="font-size:12px;color:#64748b;">Sent by the Welcome East Gwillimbury newsletter pipeline (GitHub Actions).</p></div>')
+    body = (
+        '<div style="font-family:Arial,sans-serif;max-width:640px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">'
+        '<div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">'
+        '<a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">'
+        '<img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />'
+        '</a></div>'
+        f'<h2 style="color:#b91c1c;margin:0 0 12px 0;">{html_lib.escape(subject)}</h2>'
+        f'<pre style="white-space:pre-wrap;font-size:13px;">{html_lib.escape(message)}</pre>'
+        '<p style="font-size:12px;color:#64748b;">Sent by the Welcome East Gwillimbury newsletter pipeline (GitHub Actions).</p></div>'
+    )
     return send_single_email(ADMIN_ALERT_EMAIL, f"[Newsletter alert] {subject}", body, message)
 
 
@@ -267,6 +274,11 @@ def dispatch_facebook_digest(
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; padding: 24px; color: #1e293b; margin: 0;">
     <div style="max-width: 720px; margin: 0 auto; background: #ffffff; border: 2px solid #00008b; border-radius: 12px; padding: 28px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);">
+        <div style="background: #ffffff; padding: 0 0 16px 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+            <a href="https://welcomeeg.ca/" style="text-decoration: none; display: inline-block;">
+                <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 260px; height: auto; border: 0; display: block; margin: 0 auto;" />
+            </a>
+        </div>
         <div style="border-bottom: 2px solid #00008b; padding-bottom: 16px; margin-bottom: 20px;">
             <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #0284c7; letter-spacing: 0.05em; background: #e0f2fe; padding: 3px 8px; border-radius: 4px;">Social Media Copy Ready</span>
             <h2 style="margin: 8px 0 4px 0; color: #00008b; font-size: 22px;">📋 Facebook Post Copy — Ready to Publish</h2>

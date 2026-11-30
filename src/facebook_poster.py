@@ -784,12 +784,22 @@ def facebook_post_url(post_id: str, page_id: str = "", permalink_url: str = "") 
 
 def notify_new_facebook_post(candidate: PostCandidate, post_id: str, permalink_url: str = "") -> bool:
     """Email the direct Facebook post link so it can be shared to selected groups in one click."""
-    raw_recipients = (os.environ.get("FB_NOTIFY_EMAIL") or "cheerfulweb@gmail.com,contact@welcomeeg.ca").strip()
-    recipients = [r.strip() for r in raw_recipients.split(",") if r.strip() and "@" in r.strip()]
+    raw_recipients = (os.environ.get("FB_NOTIFY_EMAIL") or "contact@welcomeeg.ca").strip()
+    recipients = [
+        r.strip()
+        for r in raw_recipients.split(",")
+        if r.strip() and "@" in r.strip() and r.strip().lower() != "cheerfulweb@gmail.com"
+    ]
     if not recipients:
         return False
 
     site_name = _site_name()
+    site_domain = _site_domain()
+    logo_url = (
+        f"{site_domain}/welcomeeg.ca-TRANS350x70-1.svg"
+        if "welcomeeg.ca" in site_domain.lower()
+        else f"{site_domain}/welcomegeorgina-TRANS350x70-1.svg"
+    )
     fb_url = facebook_post_url(post_id, permalink_url=permalink_url)
     subject = f"[{site_name}] New Facebook Post ({candidate.slot}) — Share to Groups"
 
@@ -802,6 +812,11 @@ def notify_new_facebook_post(candidate: PostCandidate, post_id: str, permalink_u
 <html>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;padding:20px;color:#1e293b;margin:0;">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">
+    <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+      <a href="{html_lib.escape(site_domain)}/" style="text-decoration:none;display:inline-block;">
+        <img src="{html_lib.escape(logo_url)}" alt="{html_lib.escape(site_name)}" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+      </a>
+    </div>
     <p style="margin:0 0 6px 0;font-size:12px;font-weight:700;text-transform:uppercase;color:#0284c7;">{html_lib.escape(site_name)} • {html_lib.escape(candidate.slot.capitalize())} Post Live</p>
     <h2 style="margin:0 0 12px 0;font-size:20px;color:#0f172a;">{safe_label}</h2>
     <p style="margin:0 0 18px 0;">

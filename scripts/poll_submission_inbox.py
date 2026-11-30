@@ -150,12 +150,21 @@ def notify_admin_inbox(items: list[dict[str, str]]) -> None:
         f"({html.escape(it['target_kind'])})</li>"
         for it in items[:10]
     )
+    logo_url = (
+        f"https://{domain}/welcomeeg.ca-TRANS350x70-1.svg"
+        if "welcomeeg.ca" in domain.lower()
+        else f"https://{domain}/welcomegeorgina-TRANS350x70-1.svg"
+    )
     payload = {
         "sender": {"name": site_name, "email": sender_email},
         "to": [{"email": e.strip()} for e in admin_to.split(",") if e.strip()],
         "subject": f"[{site_name}] {len(items)} new Snap & Read submission(s) ready for review",
         "htmlContent": (
-            f"<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#0f172a;'>"
+            f"<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;'>"
+            f"<div style='background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;'>"
+            f"<a href='https://{html.escape(domain)}/' style='text-decoration:none;display:inline-block;'>"
+            f"<img src='{html.escape(logo_url)}' alt='{html.escape(site_name)}' style='max-width:260px;height:auto;border:0;display:block;margin:0 auto;' />"
+            f"</a></div>"
             f"<h2 style='margin:0 0 10px;color:#0b3b5c;'>New Snap &amp; Read Email Submission(s)</h2>"
             f"<p>{len(items)} attachment(s) were queued into <strong>Extraction Inbox</strong>:</p>"
             f"<ul>{rows_html}</ul>"

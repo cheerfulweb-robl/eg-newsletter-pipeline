@@ -1653,7 +1653,7 @@ function Home() {
             {/* Hero text renders immediately (no fade-in) so it can paint as the LCP element */}
             <div className="wg-shimmer inline-flex items-center gap-2 max-w-full px-3.5 py-2 rounded-full bg-lake-800 border border-lake-600 text-sun-200 text-base font-bold mb-5">
               <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse shrink-0" aria-hidden="true"></span>
-              <span className="min-w-0 break-words">({allEvents.length}) Verified community events &amp; listings in East Gwillimbury</span>
+              <span className="min-w-0 break-words">({allEvents.length}) Local events &amp; listings in East Gwillimbury</span>
             </div>
 
             <h1 className="font-display font-extrabold text-[2.15rem] leading-[1.02] sm:text-6xl lg:text-7xl tracking-tight mb-4 break-words">
@@ -1772,14 +1772,6 @@ function Home() {
                   <span>Search</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  onClick={handleBusinessSearch}
-                  title="Search local businesses only"
-                  className="min-h-[48px] px-5 rounded-[1.25rem] bg-lake-900 hover:bg-lake-800 text-white font-black text-sm uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0 focus-ring-dark"
-                >
-                  <span>Businesses</span>
-                </button>
               </form>
             </Reveal>
 
@@ -1823,6 +1815,12 @@ function Home() {
                 className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-black bg-lake-800 text-white border border-lake-600 hover:bg-sun-400 hover:text-lake-950 hover:border-sun-400 transition-colors"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" /> Weekly Newsletter
+              </Link>
+              <Link
+                to="/directory"
+                className="wg-shimmer inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-black bg-lake-800 text-white border border-lake-600 hover:bg-sun-400 hover:text-lake-950 hover:border-sun-400 transition-colors"
+              >
+                <Store className="w-4 h-4" aria-hidden="true" /> Local Business
               </Link>
             </Reveal>
           </div>

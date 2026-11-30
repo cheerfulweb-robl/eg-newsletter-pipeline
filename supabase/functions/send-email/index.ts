@@ -254,7 +254,7 @@ function buildVerificationEmail(row: any, link: string): { subject: string; html
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
       <div style="text-align: center; margin-bottom: 24px;">
-        <img src="${SITE_ORIGIN}/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+        <img src="${SITE_ORIGIN}/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
       </div>
       <div style="text-align: center; margin-bottom: 20px;">
         <span style="display: inline-block; background-color: #fef3c7; color: #92400e; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #fcd34d;">
@@ -315,7 +315,7 @@ function hamperEmail(badge: string, heading: string, bodyHtml: string, email: st
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff;">
       <div style="text-align: center; margin-bottom: 24px;">
-        <img src="${SITE_ORIGIN}/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+        <img src="${SITE_ORIGIN}/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
       </div>
       <div style="text-align: center; margin-bottom: 20px;">
         <span style="display: inline-block; background-color: #ecfdf5; color: #065f46; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #6ee7b7;">${escapeHtml(badge)}</span>
@@ -867,7 +867,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
           </div>
 
           <div style="text-align: center; margin-bottom: 20px;">
@@ -926,7 +926,10 @@ serve(async (req) => {
       `;
 
       bodyAdmin = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #f9fafb;">
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="background-color: #ffffff; padding: 0 0 16px 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+          </div>
           <h2 style="color: #111827; margin-top: 0;">New Partner Registration</h2>
           <table style="width: 100%; border-collapse: collapse;">
             <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Business:</td><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-weight: bold; color: #111827;">${businessName}</td></tr>
@@ -959,7 +962,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
           </div>
 
           <h1 style="color: #00008b; text-align: center; font-size: 22px; font-weight: 900; margin: 0 0 16px 0;">
@@ -998,7 +1001,10 @@ serve(async (req) => {
       `;
 
       bodyAdmin = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #f9fafb;">
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="background-color: #ffffff; padding: 0 0 16px 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+          </div>
           <h2 style="color: #111827; margin-top: 0;">New Package Claim</h2>
           <p><strong>Name:</strong> ${escapeHtml(r.full_name)}</p>
           <p><strong>Email:</strong> ${escapeHtml(r.email)}</p>
@@ -1024,7 +1030,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
           </div>
 
           <div style="text-align: center; margin-bottom: 20px;">
@@ -1084,7 +1090,10 @@ serve(async (req) => {
       `;
 
       bodyAdmin = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #10b981; background-color: #f9fafb;">
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #10b981; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="background-color: #ffffff; padding: 0 0 16px 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+          </div>
           <h2 style="color: #111827; margin-top: 0;">Wallet Activated &amp; Notification Dispatched</h2>
           <p><strong>Recipient:</strong> ${escapeHtml(r.full_name || recipientName)}</p>
           <p><strong>Email:</strong> ${escapeHtml(r.email)}</p>
@@ -1121,7 +1130,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 24px auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px 28px; text-align: center; box-shadow: 0 4px 12px rgba(15,23,42,0.06);">
           <div style="margin-bottom: 20px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 220px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 220px; height: auto;" />
           </div>
           <div style="display: inline-block; background-color: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 4px 10px; border-radius: 4px; margin-bottom: 12px;">
             Confirm Your Email Address
@@ -1166,7 +1175,10 @@ serve(async (req) => {
       bodyUser = latest.html
         ? `${confirmedHeaderHtml}\n${latest.html}`
         : `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 24px auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 12px; text-align: center;">
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 24px auto; padding: 28px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-align: center;">
+            <div style="margin-bottom: 20px;">
+              <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 220px; height: auto;" />
+            </div>
             <h2 style="color: #00008b; margin-top: 0;">&#10003; Your Subscription is Confirmed!</h2>
             <p style="color: #334155; font-size: 15px; line-height: 1.6;">
               Thank you for confirming your email address, ${firstName}. You are now subscribed to both the Monday (Monday–Friday listings) and Thursday (this coming weekend & next weekend, Friday–Sunday listings) Welcome East Gwillimbury Newsletter editions!
@@ -1204,7 +1216,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
           </div>
 
           <div style="text-align: center; margin-bottom: 20px;">
@@ -1259,7 +1271,10 @@ serve(async (req) => {
 
       adminSubject = `[Staff Alert] New ${itemType} awaiting review: ${itemTitle}`;
       bodyAdmin = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #f9fafb;">
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border-left: 4px solid #00008b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="background-color: #ffffff; padding: 0 0 16px 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+          </div>
           <h2 style="color: #111827; margin-top: 0;">New ${itemType} Awaiting Review (email verified)</h2>
           <p><strong>Title:</strong> ${itemTitle}</p>
           <p><strong>Organization:</strong> ${itemOrg || 'N/A'}</p>
@@ -1298,7 +1313,7 @@ serve(async (req) => {
       bodyUser = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <img src="https://welcomeeg.ca/welcome-eg-logo.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+            <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
           </div>
 
           <div style="text-align: center; margin-bottom: 20px;">

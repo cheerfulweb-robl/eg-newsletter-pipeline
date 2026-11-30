@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v2.92`)
+# Community Platform — Pre-Build Setup Checklist (`v2.94`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -48,6 +48,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Update `website/shared/config.js`, `website/staff/assets/config.js`, `website/news/assets/config.js`, and `website/api/page_meta.php` (keep `WG_STAFF_MENU` & `staffMenu.js` in parity)
    - [ ] Verify locked `>= 16px` minimum font size and `>= 44px` touch targets in `site-src/src/index.css`, `website/staff/assets/styles.css`, and `site-src/tests/mobile_sizing_lock.test.js`
 7. **Build & Verify**
+   - [ ] Never run `_work/build_production.py` or build production `.zip` packages until explicitly instructed to build the files
    - [ ] Increment `VERSION` in `_work/build_production.py` before every production `.zip` build, and always reference full Windows paths when working across multiple sites
    - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change
    - [ ] Run `cd site-src && pnpm install --frozen-lockfile && npx vitest run`

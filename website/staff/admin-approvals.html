@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Newsletter Approvals Queue &bull; Staff Admin &bull; Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
     <script>
         // Immediately enforce ?view=events in URL if absent
         (function() {
@@ -766,31 +767,25 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 </div><!-- END #view-container-crawlers -->
 <div id="view-container-events" class="approvals-view-pane active">
 <!-- SECTION 2: VENDOR EVENT SUBMISSIONS -->
-        <div class="card" style="margin-bottom: 32px;">
+        <div class="card" id="events" style="margin-bottom: 32px; border-left: 4px solid #b45309;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
                 <div>
-                    <h2 style="margin: 0 0 4px 0; font-size: 20px;">2. Vendor Manual Event &amp; News Submissions</h2>
-                    <p style="margin: 0; color: var(--muted); font-size: 13px;">
-                        Review one-time event submissions for inclusion in the Thursday community edition.
+                    <h2 style="margin: 0; color: #b45309; display: flex; align-items: center; gap: 8px;">
+                        <span>📅 Vendor Manual Event &amp; News Submissions</span>
+                        <span class="badge" id="events-header-badge" style="background:#fef3c7; color:#92400e; font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px;">0</span>
+                    </h2>
+                    <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">
+                        Review one-time event submissions for inclusion in the East Gwillimbury Event Calendar and Newsletter.
                     </p>
                 </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <div id="events-bulk-actions" class="wg-bulk-bar" style="display: none;">                        <span class="wg-bulk-count"><span id="count-selected-events">0</span> selected</span>
-                        <select id="bulk-action-events" class="form-control wg-bulk-select" aria-label="Bulk action for the ticked rows">
-                            <option value="">Bulk action&hellip;</option>
-                            <option value="approve">&#9989; Approve / publish</option>
-                            <option value="pause">&#9208;&#65039; Pause (hide from site)</option>
-                            <option value="delete">&#128465;&#65039; Delete</option>
-                            <option value="blacklist">&#128683; Delete &amp; blacklist URL</option>
-                        </select>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="wgBulkApply('events')">Apply</button>
-                        <input type="checkbox" id="bulk-event-blacklist-cb" hidden>
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openAddEventModal()">&#10133; Add Event</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="/submit-event" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#b45309; border-color:#b45309; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">&#10133; Submit Event Listing Free &#8599;</a>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openAddEventModal()">&#10133; Quick Add Event (Admin)</button>
                     <button type="button" class="btn btn-secondary btn-sm wg-import-btn" onclick="wgOpenImport('event')">&#10024; Import from URL</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-cal-events" onclick="syncScrapedEventsToCalendar()" title="Imports verified events from approved crawl sources into the public event calendar">&#128259; Sync Scraped Events to Calendar</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="exportEventsCsv()">&#11015; Export Events (CSV)</button>
-<button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('events')">&#128203; Facebook Post</button>
+                    <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('events')">&#128203; Facebook Post</button>
+                    <a href="/events" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="color:#b45309; font-weight:700;">View Live Events Calendar &#8599;</a>
                 </div>
             </div>
 
@@ -814,17 +809,17 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <span class="badge" id="events-pill-rejected-count">0</span>
                 </button>
                 <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
-                    <a href="/events" target="_blank" rel="noopener noreferrer" style="font-size: 12px; font-weight: 700; color: #00008b; text-decoration: underline;">View Live Calendar &#8599;</a>
+                    <span id="events-count-badge" class="badge" style="background:#f1f5f9; color:#475569; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Showing 0 events</span>
                 </div>
             </div>
 
             <!-- EVENT FILTERS & SEARCH TOOLBAR -->
-            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;">
                 <div style="flex: 1; min-width: 220px;">
-                    <input type="text" id="filter-events-input" class="form-control" placeholder="🔍 Search events by vendor, title, summary, email, location..." style="font-size: 13px; padding: 7px 12px; margin: 0; width: 100%;" oninput="renderEventsTable()">
+                    <input type="text" id="filter-events-input" class="form-control" placeholder="Search events by vendor, title, summary, email, location..." oninput="renderEventsTable()">
                 </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <select id="filter-events-status" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 150px;" onchange="renderEventsTable()" aria-label="Filter events by status">
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="filter-events-status" class="form-control" style="display: none;" onchange="renderEventsTable()" aria-label="Filter events by status">
                         <option value="">Status: All Statuses</option>
                         <option value="pending">⏳ Pending Review</option>
                         <option value="approved">✅ Approved</option>
@@ -832,33 +827,47 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </select>
                     <select id="filter-events-dates" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('events')" aria-label="Filter by date"><option value="">Dates: All</option><option value="current">Current &amp; upcoming</option><option value="past">Past (ended)</option><option value="undated">Undated</option></select>
                     <select id="filter-events-confidence" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('events')" aria-label="Filter by confidence"><option value="">Confidence: All</option><option value="low">Low (check these)</option><option value="medium">Medium</option><option value="high">High</option></select>
-                    <select id="filter-events-source" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by source"><option value="">Source: All</option><option value="crawled">&#129302; Crawled / Scraped</option><option value="submitted">&#128233; User Submitted</option></select>
-                    <select id="filter-events-photo" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by photo"><option value="">Photo: All</option><option value="pending">&#9203; Pending Photo</option><option value="has">&#128247; Has Photo</option><option value="none">&#128683; No Photo</option></select>
-                    <select id="filter-events-location" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="renderEventsTable()" aria-label="Filter by location"><option value="">Location: All</option><option value="needs_check">&#9888;&#65039; Needs Location Check</option><option value="ooa">&#128663; Out of Area</option><option value="georgina">&#9989; In East Gwillimbury</option></select>
-                    <select id="filter-events-sort" class="form-control" style="font-size: 13px; padding: 7px 12px; margin: 0; min-width: 170px;" onchange="renderEventsTable()" aria-label="Sort events">
-                        <option value="created_desc">Sort: Newest First</option>
-                        <option value="created_asc">Sort: Oldest First</option>
-                        <option value="title_asc">Sort: Title (A-Z)</option>
-                        <option value="vendor_asc">Sort: Vendor (A-Z)</option>
-                        <option value="status_asc">Sort: Status</option>
-                        <option value="date_asc">Sort: Event Date (Soonest)</option>
+                    <select id="filter-events-source" class="form-control wg-dates-filter" style="display: none;" onchange="renderEventsTable()" aria-label="Filter by source"><option value="">Source: All</option><option value="crawled">&#129302; Crawled / Scraped</option><option value="submitted">&#128233; User Submitted</option></select>
+                    <select id="filter-events-photo" class="form-control wg-dates-filter" style="display: none;" onchange="renderEventsTable()" aria-label="Filter by photo"><option value="">Photo: All</option><option value="pending">&#9203; Pending Photo</option><option value="has">&#128247; Has Photo</option><option value="none">&#128683; No Photo</option></select>
+                    <select id="filter-events-location" class="form-control wg-dates-filter" style="display: none;" onchange="renderEventsTable()" aria-label="Filter by location"><option value="">Location: All</option><option value="needs_check">&#9888;&#65039; Needs Location Check</option><option value="ooa">&#128663; Out of Area</option><option value="georgina">&#9989; In East Gwillimbury</option></select>
+                    <select id="filter-events-sort" class="form-control" style="width: auto; font-size: 13px;" onchange="renderEventsTable()" aria-label="Sort events">
+                        <option value="created_desc">Newest Submissions First</option>
+                        <option value="created_asc">Oldest Submissions First</option>
+                        <option value="vendor_asc">Vendor Name (A &rarr; Z)</option>
+                        <option value="vendor_desc">Vendor Name (Z &rarr; A)</option>
+                        <option value="title_asc">Title (A &rarr; Z)</option>
+                        <option value="date_asc">Event Date (Soonest)</option>
+                        <option value="status_asc">Status</option>
                     </select>
-                    <button type="button" class="btn btn-sm btn-secondary" onclick="resetEventFilters()" style="font-size: 12px;">Reset</button>
-                    <span id="events-count-badge" style="font-size: 12px; font-weight: 700; color: #475569; margin-left: 4px;"></span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="resetEventFilters()">Reset Filters</button>
                 </div>
             </div>
 
-            <div class="table-wrap">
-                <table class="data-table">
+            <!-- BATCH ACTIONS TOOLBAR -->
+            <div id="events-bulk-actions" class="wg-bulk-bar wg-bulk-bar-row">
+                <span id="events-bulk-count" class="wg-bulk-count"><span id="count-selected-events">0</span> events selected</span>
+                <select id="bulk-action-events" class="form-control wg-bulk-select" aria-label="Bulk action for the ticked rows">
+                    <option value="">Bulk action&hellip;</option>
+                    <option value="approve">&#9989; Approve / publish</option>
+                    <option value="pause">&#9208;&#65039; Pause (hide from site)</option>
+                    <option value="delete">&#128465;&#65039; Delete</option>
+                    <option value="blacklist">&#128683; Delete &amp; blacklist URL</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="wgBulkApply('events')">Apply</button>
+                <input type="checkbox" id="bulk-event-blacklist-cb" hidden>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="table" style="font-size: 13.5px;">
                     <thead>
-                        <tr>
-                            <th style="width: 38px; text-align: center;"><input type="checkbox" id="bulk-select-all-events" onchange="toggleSelectAllEvents(this)" title="Select All Events"></th>
-                            <th onclick="toggleEventSort('vendor')" style="cursor: pointer; user-select: none;" title="Click to sort by Business">Business &amp; Submitter <span id="sort-icon-vendor">↕</span></th>
+                        <tr style="background: #f8fafc;">
+                            <th style="width: 36px; text-align: center;"><input type="checkbox" id="bulk-select-all-events" onchange="toggleSelectAllEvents(this)" title="Select All Events"></th>
+                            <th onclick="toggleEventSort('vendor')" style="width: 220px; cursor: pointer; user-select: none;" title="Click to sort by Business">Business &amp; Submitter <span id="sort-icon-vendor"></span></th>
                             <th style="width: 72px; text-align: center;">Photo</th>
-                            <th onclick="toggleEventSort('title')" style="cursor: pointer; user-select: none;" title="Click to sort by Title">Title &amp; Category <span id="sort-icon-title">↕</span></th>
-                            <th onclick="toggleEventSort('created')" style="cursor: pointer; user-select: none; white-space: nowrap;" title="Click to sort by Submitted or Scraped Date">Submitted / Scraped <span id="sort-icon-created">↓</span></th>
-                            <th onclick="toggleEventSort('date')" style="cursor: pointer; user-select: none;" title="Click to sort by Date">Date &amp; Location <span id="sort-icon-date">↕</span></th>
-                            <th style="min-width: 220px;">Actions</th>
+                            <th onclick="toggleEventSort('title')" style="cursor: pointer; user-select: none;" title="Click to sort by Title">Title &amp; Category <span id="sort-icon-title"></span></th>
+                            <th onclick="toggleEventSort('created')" style="cursor: pointer; user-select: none; white-space: nowrap; width: 150px;" title="Click to sort by Submitted or Scraped Date">Submitted / Scraped <span id="sort-icon-created">↓</span></th>
+                            <th onclick="toggleEventSort('date')" style="width: 220px; cursor: pointer; user-select: none;" title="Click to sort by Date">Date &amp; Location <span id="sort-icon-date"></span></th>
+                            <th style="width: 170px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="admin-events-tbody"></tbody>
@@ -969,29 +978,58 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
 <div id="view-container-sales" class="approvals-view-pane">
 <!-- SECTION 3: LOCAL SALES & DEALS MANAGEMENT (vendor_sales) -->
-        <div class="card" id="sales" style="margin-bottom: 32px;">
-            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+        <div class="card" id="sales" style="margin-bottom: 32px; border-left: 4px solid #b45309;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
                 <div>
-                    <h2 style="margin: 0 0 4px 0; font-size: 20px;">3. Local Store Sales &amp; Special Deals (`vendor_sales`)</h2>
-                    <p style="margin: 0; color: var(--muted); font-size: 13px;">
+                    <h2 style="margin: 0; color: #b45309; display: flex; align-items: center; gap: 8px;">
+                        <span>🏷️ Local Store Sales &amp; Special Deals</span>
+                        <span class="badge" id="sales-header-badge" style="background:#fef3c7; color:#92400e; font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px;">0</span>
+                    </h2>
+                    <p style="margin: 4px 0 0; color: var(--muted); font-size: 13px;">
                         Approve, edit, or delete merchant sales, discounts, and garage sales. Live on <code>welcomeeg.ca/sales</code> and newsletter.
                     </p>
                 </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <div id="sales-bulk-actions" class="wg-bulk-bar" style="display: none;">                        <span class="wg-bulk-count"><span id="count-selected-sales">0</span> selected</span>
-                        <select id="bulk-action-sales" class="form-control wg-bulk-select" aria-label="Bulk action for the ticked rows">
-                            <option value="">Bulk action&hellip;</option>
-                            <option value="approve">&#9989; Approve / publish</option>
-                            <option value="pause">&#9208;&#65039; Pause (hide from site)</option>
-                            <option value="delete">&#128465;&#65039; Delete</option>
-                            <option value="blacklist">&#128683; Delete &amp; blacklist URL</option>
-                        </select>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="wgBulkApply('sales')">Apply</button>
-                        <input type="checkbox" id="bulk-sale-blacklist-cb" hidden>
-                    </div>
-                    <input type="text" id="filter-sales-input" class="form-control" placeholder="Search sales by store or title..." style="max-width: 240px; font-size: 13px; padding: 6px 10px; margin: 0;" oninput="renderSalesTable()">
-<button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('sales')">&#128203; Facebook Post</button>
-                    <select id="filter-sales-status" class="form-control" style="max-width: 150px; font-size: 13px; padding: 6px 10px; margin: 0;" onchange="renderSalesTable()" aria-label="Filter sales by status">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="/submission" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#b45309; border-color:#b45309; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">&#10133; Submit Sale Listing Free &#8599;</a>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openAddSaleModal()">&#10133; Quick Add Sale / Deal (Admin)</button>
+                    <button type="button" class="btn btn-secondary btn-sm wg-import-btn" onclick="wgOpenImport('sale')">&#10024; Import from URL</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="exportSalesCsv()">&#11015; Export Sales (CSV)</button>
+                    <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('sales')">&#128203; Facebook Post</button>
+                    <a href="/sales" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="color:#b45309; font-weight:700;">View Live Sales Directory &#8599;</a>
+                </div>
+            </div>
+
+            <!-- SALES STATUS PILLS & WORKFLOW FILTERS -->
+            <div class="status-pills-row">
+                <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 4px;">Queue:</span>
+                <button type="button" class="status-pill-filter active" id="filter-sales-pill-pending" onclick="setSaleStatusFilter('pending')">
+                    <span>⏳ Waiting for Approval</span>
+                    <span class="badge" id="sales-pill-pending-count">0</span>
+                </button>
+                <button type="button" class="status-pill-filter" id="filter-sales-pill-approved" onclick="setSaleStatusFilter('approved')">
+                    <span>✅ Approved &amp; Live</span>
+                    <span class="badge" id="sales-pill-approved-count">0</span>
+                </button>
+                <button type="button" class="status-pill-filter" id="filter-sales-pill-all" onclick="setSaleStatusFilter('')">
+                    <span>All Submissions</span>
+                    <span class="badge" id="sales-pill-all-count">0</span>
+                </button>
+                <button type="button" class="status-pill-filter" id="filter-sales-pill-rejected" onclick="setSaleStatusFilter('rejected')">
+                    <span>Rejected</span>
+                    <span class="badge" id="sales-pill-rejected-count">0</span>
+                </button>
+                <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
+                    <span id="sales-count-badge" class="badge" style="background:#f1f5f9; color:#475569; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Showing 0 sales</span>
+                </div>
+            </div>
+
+            <!-- SALES SEARCH & SORT TOOLBAR -->
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;">
+                <div style="flex: 1; min-width: 220px;">
+                    <input type="text" id="filter-sales-input" class="form-control" placeholder="Search sales by store, offer, title, email, phone, location..." oninput="renderSalesTable()">
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="filter-sales-status" class="form-control" style="display: none;" onchange="renderSalesTable()" aria-label="Filter sales by status">
                         <option value="">All Statuses</option>
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
@@ -999,22 +1037,42 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </select>
                     <select id="filter-sales-dates" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('sales')" aria-label="Filter by date"><option value="">Dates: All</option><option value="current">Current &amp; upcoming</option><option value="past">Past (ended)</option><option value="undated">Undated</option></select>
                     <select id="filter-sales-confidence" class="form-control wg-dates-filter" style="font-size: 13px; padding: 7px 12px; margin: 0; width: auto;" onchange="wgRender('sales')" aria-label="Filter by confidence"><option value="">Confidence: All</option><option value="low">Low (check these)</option><option value="medium">Medium</option><option value="high">High</option></select>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openAddSaleModal()">&#10133; Add New Sale / Deal</button>
-                    <button type="button" class="btn btn-secondary btn-sm wg-import-btn" onclick="wgOpenImport('sale')">&#10024; Import from URL</button>
+                    <select id="filter-sales-sort" class="form-control" style="width: auto; font-size: 13px;" onchange="renderSalesTable()" aria-label="Sort sales submissions">
+                        <option value="created_desc">Newest Submissions First</option>
+                        <option value="created_asc">Oldest Submissions First</option>
+                        <option value="store_asc">Store Name (A &rarr; Z)</option>
+                        <option value="store_desc">Store Name (Z &rarr; A)</option>
+                        <option value="status_asc">Status</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="resetSaleFilters()">Reset Filters</button>
                 </div>
             </div>
 
-            <div class="table-wrap">
-                <table class="data-table">
+            <!-- BATCH ACTIONS TOOLBAR -->
+            <div id="sales-bulk-actions" class="wg-bulk-bar wg-bulk-bar-row">
+                <span id="sales-bulk-count" class="wg-bulk-count"><span id="count-selected-sales">0</span> sales items selected</span>
+                <select id="bulk-action-sales" class="form-control wg-bulk-select" aria-label="Bulk action for the ticked rows">
+                    <option value="">Bulk action&hellip;</option>
+                    <option value="approve">&#9989; Approve / publish</option>
+                    <option value="pause">&#9208;&#65039; Pause (hide from site)</option>
+                    <option value="delete">&#128465;&#65039; Delete</option>
+                    <option value="blacklist">&#128683; Delete &amp; blacklist URL</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="wgBulkApply('sales')">Apply</button>
+                <input type="checkbox" id="bulk-sale-blacklist-cb" hidden>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="table" style="font-size: 13.5px;">
                     <thead>
-                        <tr>
-                            <th style="width: 38px; text-align: center;"><input type="checkbox" id="bulk-select-all-sales" onchange="toggleSelectAllSales(this)" title="Select All Sales"></th>
-                            <th>Business &amp; Submitter</th>
+                        <tr style="background: #f8fafc;">
+                            <th style="width: 36px; text-align: center;"><input type="checkbox" id="bulk-select-all-sales" onchange="toggleSelectAllSales(this)" title="Select All Sales"></th>
+                            <th style="width: 220px;">Business &amp; Submitter</th>
                             <th style="width: 72px; text-align: center;">Photo</th>
                             <th>Title &amp; Category</th>
-                            <th onclick="toggleSalesSort('created')" style="cursor: pointer; user-select: none; white-space: nowrap;" title="Click to sort by Submitted or Scraped Date">Submitted / Scraped <span id="sort-icon-sales-created">↓</span></th>
-                            <th>Date &amp; Location</th>
-                            <th>Actions</th>
+                            <th onclick="toggleSalesSort('created')" style="cursor: pointer; user-select: none; white-space: nowrap; width: 150px;" title="Click to sort by Submitted or Scraped Date">Submitted / Scraped <span id="sort-icon-sales-created">↓</span></th>
+                            <th style="width: 220px;">Date &amp; Location</th>
+                            <th style="width: 170px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="admin-sales-tbody"></tbody>
@@ -1198,7 +1256,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <div style="background: #ffffff; border: 1px solid #fed7aa; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 12px; color: #7c2d12;">
                         &#9432; Multi-site web crawling takes 25–40 seconds to process all 12+ sources in the cloud.
                     </div>
-                    <a href="https://github.com/cheerfulweb-robl/georgina-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; text-align: center; border-color: #ea580c; color: #c2410c; font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; display: block; box-sizing: border-box; text-decoration: none;">
+                    <a href="https://github.com/cheerfulweb-robl/eg-newsletter-pipeline/actions/workflows/run_pipeline.yml" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; text-align: center; border-color: #ea580c; color: #c2410c; font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; display: block; box-sizing: border-box; text-decoration: none;">
                         &#128640; Launch Cloud Crawler on GitHub &#8599;
                     </a>
                 </div>
@@ -1811,7 +1869,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or inline-edit <strong>York Region Lights</strong> displays (title, public address label, viewing hours, description) via <em>York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
                     <li><strong>Photo Gallery Slider, Views &amp; Email Reports:</strong> Add unlimited photos/ads in <em>Photo Gallery</em> (newly uploaded photo cards open immediately below the upload area) and link each to a business to track impressions, clicks, and CTR; view daily page views and gallery performance in <em>Click Stats</em> and the Business Portal; set a business's destination reporting email and approve owner-submitted <strong>Profile Edits</strong> (info, photos, gallery, menus) in <em>Business Directory Editor</em>; and toggle <strong>Daily / Weekly (Wed) / Monthly (3rd)</strong> reports ON/OFF per business or Press Release.</li>
                     <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Beginner's Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
-                    <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
+                    <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>) and ServeByte StackCP backup trigger (<code>trigger_newsletter.php</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
+                    <li><strong>Unified Events / Dining / Sales Queues &amp; Past-Listing Archiving (<code>v2.92</code>–<code>v2.94</code>):</strong> Events, Dining, and Sales queues share an identical amber-accented layout with pending header badges, <code>Queue:</code> segmented status pills, search/dates/confidence/sort filters, and a bulk-actions bar. Concluded events, dining specials, and sales are automatically hidden from public feeds (while remaining archived &amp; Google-indexable at direct permalinks), and claimed business owners see their full past-listings archive paginated at 10 per page. All newsletter editions and notification emails feature the new white-background SVG header logo, and desktop top navigation text is set to <code>19px</code>.</li>
                 </ol>
             </details>
         </section>
@@ -2688,7 +2747,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             const bSub = document.getElementById("tab-badge-subscribers");
             if (bSub) bSub.textContent = activeSubs || (cachedSubscribers || []).length;
 
-            // Events Workflow Status Pills
+            // Events Workflow Status Pills & Header Badge
             const epP = document.getElementById("events-pill-pending-count");
             if (epP) epP.textContent = pendingEvents;
             const epA = document.getElementById("events-pill-approved-count");
@@ -2697,6 +2756,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             if (epAll) epAll.textContent = (cachedEvents || []).length;
             const epR = document.getElementById("events-pill-rejected-count");
             if (epR) epR.textContent = rejectedEvents;
+            const eHdr = document.getElementById("events-header-badge");
+            if (eHdr) eHdr.textContent = pendingEvents;
 
             // Dining Workflow Status Pills & Header Badge
             const dpP = document.getElementById("dining-pill-pending-count");
@@ -2710,7 +2771,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             const dHdr = document.getElementById("dining-header-badge");
             if (dHdr) dHdr.textContent = pendingDining;
 
-            // Sales Workflow Status Pills
+            // Sales Workflow Status Pills & Header Badge
             const spP = document.getElementById("sales-pill-pending-count");
             if (spP) spP.textContent = pendingSales;
             const spA = document.getElementById("sales-pill-approved-count");
@@ -2719,6 +2780,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             if (spAll) spAll.textContent = (cachedSales || []).length;
             const spR = document.getElementById("sales-pill-rejected-count");
             if (spR) spR.textContent = rejectedSales;
+            const sHdr = document.getElementById("sales-header-badge");
+            if (sHdr) sHdr.textContent = pendingSales;
 
             // When no submissions are waiting in pending queue, default to showing All so live events are immediately visible
             if (pendingEvents === 0 && (cachedEvents || []).length > 0 && currentEventStatusFilter === 'pending') {
@@ -3168,19 +3231,23 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         window.resetEventFilters = function() {
             const sInp = document.getElementById("filter-events-input");
             const sStat = document.getElementById("filter-events-status");
+            const sDates = document.getElementById("filter-events-dates");
+            const sConf = document.getElementById("filter-events-confidence");
             const sSrc = document.getElementById("filter-events-source");
             const sPhoto = document.getElementById("filter-events-photo");
             const sLoc = document.getElementById("filter-events-location");
             const sSort = document.getElementById("filter-events-sort");
             if (sInp) sInp.value = "";
             if (sStat) sStat.value = "";
+            if (sDates) sDates.value = "";
+            if (sConf) sConf.value = "";
             if (sSrc) sSrc.value = "";
             if (sPhoto) sPhoto.value = "";
             if (sLoc) sLoc.value = "";
             if (sSort) sSort.value = "created_desc";
             currentEventSort = "created_desc";
             updateSortHeaderIcons();
-            renderEventsTable();
+            setEventStatusFilter("pending");
         };
 
         function updateSortHeaderIcons() {
@@ -3346,9 +3413,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         function updateEventBulkCount() {
             const selected = Array.from(document.querySelectorAll('.event-bulk-cb:checked')).map(cb => cb.value);
             const countEl = document.getElementById("count-selected-events");
-            const actionsEl = document.getElementById("events-bulk-actions");
             if (countEl) countEl.textContent = selected.length;
-            if (actionsEl) actionsEl.style.display = selected.length > 0 ? "inline-flex" : "none";
         }
         window.updateEventBulkCount = updateEventBulkCount;
 
@@ -6053,6 +6118,10 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         window.resetDiningFilters = function() {
             const input = document.getElementById("filter-dining-input");
             if (input) input.value = "";
+            const dates = document.getElementById("filter-dining-dates");
+            if (dates) dates.value = "";
+            const conf = document.getElementById("filter-dining-confidence");
+            if (conf) conf.value = "";
             const sort = document.getElementById("filter-dining-sort");
             if (sort) sort.value = "created_desc";
             setDiningStatusFilter("pending");
@@ -6319,6 +6388,15 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             downloadCsv("georgina_events", headers, rows);
         };
 
+        window.exportSalesCsv = function () {
+            if (!cachedSales.length) { alert("No sales data to export."); return; }
+            const headers = ["ID", "Store / Business", "Sale Title", "Offer / Discount", "Category", "Community", "Dates", "Expires After", "Location", "Link", "Email", "Phone", "Status", "Created At"];
+            const rows = cachedSales.map(s => [s.id, s.business_name || "", wgCleanTitle(s.title), s.discount_text || s.discount || "", s.category || "", s.community || "",
+                s.dates || s.event_date_label || "", s.expires_after || "", s.location || "", s.link || "", s.submitter_email || "", s.phone || s.contact_phone || "",
+                s.status || "", s.created_at || ""]);
+            downloadCsv("eg_sales", headers, rows);
+        };
+
         // Direct Photo Approval from Table Rows
         window.approveEventImageDirect = async function(id) {
             const ev = cachedEvents.find(e => String(e.id) === String(id));
@@ -6391,13 +6469,21 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 return true;
             });
 
-            let currentSalesSort = window.currentSalesSort || "created_desc";
+            const sortVal = document.getElementById("filter-sales-sort")?.value || window.currentSalesSort || "created_desc";
             filtered.sort((a, b) => {
-                if (currentSalesSort === "created_asc") return String(a.created_at || a.id).localeCompare(String(b.created_at || b.id));
+                if (sortVal === "store_asc") return (a.business_name || "").localeCompare(b.business_name || "");
+                if (sortVal === "store_desc") return (b.business_name || "").localeCompare(a.business_name || "");
+                if (sortVal === "status_asc") return (a.status || "").localeCompare(b.status || "");
+                if (sortVal === "created_asc") return String(a.created_at || a.id).localeCompare(String(b.created_at || b.id));
                 return String(b.created_at || b.id).localeCompare(String(a.created_at || a.id));
             });
 
-            tbody.innerHTML = wgPaginate("sales", filtered, tbody, [searchVal, statusVal, currentSalesSort]).map(sale => {
+            const countBadge = document.getElementById("sales-count-badge");
+            if (countBadge) {
+                countBadge.innerText = `Showing ${filtered.length} of ${cachedSales.length} sales`;
+            }
+
+            tbody.innerHTML = wgPaginate("sales", filtered, tbody, [searchVal, statusVal, sortVal]).map(sale => {
                 const phoneMatch = sale.summary?.match(/(?:📞|Phone:?)\s*([0-9\-\(\)\s\.\+]+)/i);
                 const phone = sale.phone || phoneMatch?.[1]?.trim() || "";
                 const hasNoWeb = sale.has_no_website || !sale.link || sale.link.includes('no-website');
@@ -6474,11 +6560,27 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
         window.toggleSalesSort = function(field) {
             if (field !== "created") return;
-            const next = (window.currentSalesSort || "created_desc") === "created_desc" ? "created_asc" : "created_desc";
+            const sortSelect = document.getElementById("filter-sales-sort");
+            const cur = (sortSelect && sortSelect.value) || window.currentSalesSort || "created_desc";
+            const next = cur === "created_desc" ? "created_asc" : "created_desc";
             window.currentSalesSort = next;
+            if (sortSelect) sortSelect.value = next;
             const icon = document.getElementById("sort-icon-sales-created");
             if (icon) icon.textContent = next === "created_asc" ? "↑" : "↓";
             renderSalesTable();
+        };
+
+        window.resetSaleFilters = function() {
+            const input = document.getElementById("filter-sales-input");
+            if (input) input.value = "";
+            const dates = document.getElementById("filter-sales-dates");
+            if (dates) dates.value = "";
+            const conf = document.getElementById("filter-sales-confidence");
+            if (conf) conf.value = "";
+            const sort = document.getElementById("filter-sales-sort");
+            if (sort) sort.value = "created_desc";
+            window.currentSalesSort = "created_desc";
+            setSaleStatusFilter("pending");
         };
 
         window.toggleSelectAllSales = function (master) {
@@ -6490,9 +6592,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         function updateSaleBulkCount() {
             const selected = Array.from(document.querySelectorAll('.sale-bulk-cb:checked')).map(cb => cb.value);
             const countEl = document.getElementById("count-selected-sales");
-            const actionsEl = document.getElementById("sales-bulk-actions");
             if (countEl) countEl.textContent = selected.length;
-            if (actionsEl) actionsEl.style.display = selected.length > 0 ? "inline-flex" : "none";
         }
         window.updateSaleBulkCount = updateSaleBulkCount;
 

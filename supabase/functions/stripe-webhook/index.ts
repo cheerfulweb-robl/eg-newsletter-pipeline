@@ -65,6 +65,14 @@ async function claimStripeEvent(eventId: string, eventType: string): Promise<boo
 
 async function notifyAdminPurchase(subject: string, htmlBody: string): Promise<void> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !ADMIN_ALERT_EMAIL) return;
+  const wrappedHtml = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
+    <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+      <a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">
+        <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+      </a>
+    </div>
+    ${htmlBody}
+  </div>`;
   try {
     await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
       method: "POST",
@@ -78,7 +86,7 @@ async function notifyAdminPurchase(subject: string, htmlBody: string): Promise<v
         record: {
           email: ADMIN_ALERT_EMAIL,
           subject,
-          html_body: htmlBody,
+          html_body: wrappedHtml,
         },
       }),
     });

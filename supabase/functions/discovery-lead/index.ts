@@ -178,7 +178,12 @@ serve(async (req: Request) => {
           record: {
             email: ADMIN_NOTIFY_EMAIL,
             subject: `[Ask WEG Inquiry • ${leadType}] ${name}`,
-            html_body: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+            html_body: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
+              <div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">
+                <a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">
+                  <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />
+                </a>
+              </div>
               <h2 style="margin:0 0 12px 0;color:#00008b;">New Ask WEG Inquiry (${escapeHtml(leadType)})</h2>
               <p><strong>Name:</strong> ${escapeHtml(name)}</p>
               <p><strong>Email:</strong> ${escapeHtml(email)}</p>
