@@ -213,3 +213,55 @@ def test_recent_post_guard_uses_25_minute_window_and_6x_slots():
     assert [resolve_slot("auto", datetime(2026, 11, 25, h, 17)) for h in (8, 10, 13, 15, 18, 20)] == [
         "morning", "midday", "morning", "afternoon", "midday", "afternoon"
     ]
+
+
+def test_scheduled_spotlight_auto_fb_toggle():
+    from src.facebook_poster import select_scheduled_spotlight_candidate
+
+    now_utc = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)
+    vendor_rows = [
+        {
+            "id": "v-biz-1",
+            "slug": "spotlight-twisted-fork",
+            "title": "Twisted Fork Restaurant & Bar",
+            "business_name": "Twisted Fork Restaurant & Bar",
+            "category": "business_spotlight",
+            "status": "approved",
+            "location": "Mount Albert, ON",
+            "summary": "Local family dining and desserts.",
+        }
+    ]
+    sched_off = [
+        {
+            "id": "s-1",
+            "listing_id": "v-biz-1",
+            "starts_at": (now_utc - timedelta(hours=2)).isoformat(),
+            "ends_at": (now_utc + timedelta(hours=10)).isoformat(),
+            "priority": 0,
+            "active": True,
+            "notes": "Paid invoice #101",
+        }
+    ]
+    assert select_scheduled_spotlight_candidate(sched_off, vendor_rows, {}, now_utc) is None
+
+    sched_on = [
+        {
+            "id": "s-1",
+            "listing_id": "v-biz-1",
+            "starts_at": (now_utc - timedelta(hours=2)).isoformat(),
+            "ends_at": (now_utc + timedelta(hours=10)).isoformat(),
+            "priority": 0,
+            "active": True,
+            "notes": "[AUTO_FB] Paid invoice #101",
+        }
+    ]
+    cand = select_scheduled_spotlight_candidate(sched_on, vendor_rows, {}, now_utc)
+    assert cand is not None
+    assert cand.source_table == "spotlight_schedule"
+    assert cand.source_id == "s-1"
+    assert "/businesses/twisted-fork" in cand.target_url
+    assert "Featured Community Spotlight" in cand.caption
+
+    # Once posted in facebook_post_log, it does not repost
+    last_map = {("spotlight_schedule", "s-1"): now_utc - timedelta(hours=1)}
+    assert select_scheduled_spotlight_candidate(sched_on, vendor_rows, last_map, now_utc) is None

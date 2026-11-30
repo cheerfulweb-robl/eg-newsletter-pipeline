@@ -171,88 +171,99 @@ export default function AllOffers() {
         </div>
       </div>
 
-      {/* Control Bar: Categories, Search & Sorting */}
-      <div className="bg-white p-6 rounded-3xl border border-lake-100 shadow-sm flex flex-col gap-4">
-        {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-          {CATEGORIES.map((cat) => (
+      {/* Control Bar: Categories (ALL button + Dropdown), Search & Sorting */}
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-lake-100 shadow-sm flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* ALL Pill + Category Dropdown */}
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
             <button
-              key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
-                selectedCategory === cat
+              onClick={() => setSelectedCategory('All')}
+              className={`min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+                selectedCategory === 'All'
                   ? 'bg-lake-800 text-white shadow-pop-sm'
-                  : 'bg-lake-50 text-lake-900 border border-lake-200/60 hover:bg-lake-100'
+                  : 'bg-lake-50 text-lake-900 border border-lake-200/80 hover:bg-lake-100'
               }`}
             >
-              {cat}
+              All
             </button>
-          ))}
-        </div>
+            <div className="relative flex-1 sm:w-72">
+              <select
+                aria-label="Filter offers by category"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full min-h-[44px] px-4 py-2 rounded-2xl border-2 border-lake-200 bg-lake-50/70 text-sm font-black text-lake-950 focus:border-lake-800 focus:outline-none cursor-pointer"
+              >
+                <option value="All">All Categories ({CATEGORIES.length - 1})</option>
+                {CATEGORIES.filter((cat) => cat !== 'All').map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-        {/* Search, Audience Filter & A-Z Sort Dropdown */}
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between pt-2 border-t border-gray-100">
           {/* Keyword Search */}
-          <div className="relative w-full md:w-80">
+          <div className="relative w-full sm:w-72 md:w-80">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search business or perk..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-lake-800 focus:outline-none text-xs font-semibold text-gray-900"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-2xl border-2 border-gray-200 focus:border-lake-800 focus:outline-none text-sm font-semibold text-gray-900"
             />
           </div>
+        </div>
 
-          {/* Filters & Sorting */}
-          <div className="flex items-center gap-3 w-full md:w-auto flex-wrap justify-end">
-            {/* Audience Segment Tabs */}
-            <div className="flex items-center bg-gray-100 p-1 rounded-xl text-xs font-bold text-gray-700">
-              <button
-                type="button"
-                onClick={() => setAudienceFilter('all')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  audienceFilter === 'all' ? 'bg-white shadow-sm font-black text-lake-800' : 'hover:text-gray-900'
-                }`}
-              >
-                All Audiences
-              </button>
-              <button
-                type="button"
-                onClick={() => setAudienceFilter('b2c')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  audienceFilter === 'b2c' ? 'bg-white shadow-sm font-black text-emerald-800' : 'hover:text-gray-900'
-                }`}
-              >
-                Residents (B2C)
-              </button>
-              <button
-                type="button"
-                onClick={() => setAudienceFilter('b2b')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  audienceFilter === 'b2b' ? 'bg-white shadow-sm font-black text-purple-800' : 'hover:text-gray-900'
-                }`}
-              >
-                Businesses (B2B)
-              </button>
-            </div>
+        {/* Audience Filter & A-Z Sort Dropdown */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pt-3 border-t border-gray-100">
+          {/* Audience Segment Tabs */}
+          <div className="flex flex-wrap items-center bg-gray-100 p-1 rounded-xl text-xs font-bold text-gray-700 gap-1">
+            <button
+              type="button"
+              onClick={() => setAudienceFilter('all')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                audienceFilter === 'all' ? 'bg-white shadow-sm font-black text-lake-800' : 'hover:text-gray-900'
+              }`}
+            >
+              All Audiences
+            </button>
+            <button
+              type="button"
+              onClick={() => setAudienceFilter('b2c')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                audienceFilter === 'b2c' ? 'bg-white shadow-sm font-black text-emerald-800' : 'hover:text-gray-900'
+              }`}
+            >
+              Residents (B2C)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAudienceFilter('b2b')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                audienceFilter === 'b2b' ? 'bg-white shadow-sm font-black text-purple-800' : 'hover:text-gray-900'
+              }`}
+            >
+              Businesses (B2B)
+            </button>
+          </div>
 
-            {/* Sort Selector */}
-            <div className="flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200">
-              <ArrowUpDown className="w-3.5 h-3.5 text-gray-500" />
-              <label htmlFor="sortSelect" className="text-xs font-bold text-gray-600">Sort:</label>
-              <select
-                id="sortSelect"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="bg-transparent text-xs font-black text-gray-900 focus:outline-none cursor-pointer"
-              >
-                <option value="a-z">A to Z (Business Name)</option>
-                <option value="z-a">Z to A (Business Name)</option>
-                <option value="newest">Newest First</option>
-              </select>
-            </div>
+          {/* Sort Selector */}
+          <div className="flex items-center gap-2 bg-gray-100 px-3.5 py-2 rounded-xl border border-gray-200 min-h-[44px]">
+            <ArrowUpDown className="w-4 h-4 text-gray-500 shrink-0" />
+            <label htmlFor="sortSelect" className="text-xs font-bold text-gray-600 whitespace-nowrap">Sort:</label>
+            <select
+              id="sortSelect"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="bg-transparent text-sm font-black text-gray-900 focus:outline-none cursor-pointer w-full"
+            >
+              <option value="a-z">A to Z (Business Name)</option>
+              <option value="z-a">Z to A (Business Name)</option>
+              <option value="newest">Newest First</option>
+            </select>
           </div>
         </div>
       </div>

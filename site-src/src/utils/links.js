@@ -24,11 +24,12 @@ export function trackedLink(kind, id, page) {
 }
 
 const DINING_CATS = ['dining', 'restaurant', 'food_and_drink', 'dining_deals'];
-const SALE_CATS = ['sale', 'sales', 'local_sales', 'special_sale', 'sales_deal'];
+const SALE_CATS = ['sale', 'sales', 'local_sales', 'special_sale', 'sales_deal', 'retail_sale'];
 
-/** 'dining' | 'sale' | 'event' for a listing (raw category, or the calendars' item.type). */
+/** 'dining' | 'sale' | 'business' | 'event' for a listing (raw category, or the calendars' item.type). */
 export function listingKind(item) {
   const c = String(item?.category || '').toLowerCase().trim();
+  if (c === 'business_spotlight' || item?.type === 'business') return 'business';
   if (DINING_CATS.includes(c) || item?.type === 'dining') return 'dining';
   if (SALE_CATS.includes(c) || item?.type === 'sale' || String(item?.title || '').startsWith('[Sale]')) return 'sale';
   return 'event';
@@ -38,12 +39,18 @@ const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Friendly Welcome East Gwillimbury page for any listing (v61):
- * /events/<name>, /dining/<name> or /sales/<name>. Falls back to the id when a
+ * /events/<name>, /dining/<name>, /sales/<name>, or /businesses/<name>. Falls back to the id when a
  * listing has no address name yet.
  */
 export function detailPath(item) {
   if (!item) return '/events';
-  const base = { dining: '/dining/', sale: '/sales/', event: '/events/' }[listingKind(item)];
+  const kind = listingKind(item);
+  if (kind === 'business') {
+    const cleanSlug = String(item.slug || '').replace(/^spotlight-/, '');
+    if (cleanSlug && SLUG_RE.test(cleanSlug)) return `/businesses/${cleanSlug}`;
+    return '/directory';
+  }
+  const base = { dining: '/dining/', sale: '/sales/', event: '/events/' }[kind];
   if (item.slug && SLUG_RE.test(item.slug)) return base + item.slug;
   if (isUuid(item.id)) return base + item.id;
   return '/events';

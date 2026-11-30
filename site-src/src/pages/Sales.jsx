@@ -397,47 +397,20 @@ export default function Sales() {
 
 
 
-            // Strictly exclude news, municipal notices, library, and theatre
-
-
-
-            if (cat === 'news' || cat === 'local_news' || cat === 'municipal_news' || cat === 'library_events' || cat === 'theatre_events') {
-
-
-
+            // Strictly exclude news, municipal notices, library, theatre, and dining/restaurant specials (unless explicitly tagged as a sale in secondary_categories)
+            if (cat === 'news' || cat === 'local_news' || cat === 'municipal_news' || cat === 'library_events' || cat === 'theatre_events' || cat === 'press' || cat === 'press_release') {
               return;
-
-
-
             }
 
-
-
-
-
-
-
             const rawTitle = (it.title || '').trim();
-
-
-
-            const text = `${it.title || ''} ${it.summary || ''}`.toLowerCase();
-
-
-
+            const secCats = Array.isArray(it.secondary_categories) ? it.secondary_categories.map(c => String(c || '').toLowerCase().trim()) : [];
             const isExplicitSaleCat = cat === 'sale' || cat === 'sales' || cat === 'retail_sale' || cat === 'special_sale' || cat === 'local_sales' || cat === 'sales_deal';
-
-
-
+            const hasExplicitSecondarySaleCat = secCats.some(c => c === 'sale' || c === 'sales' || c === 'retail_sale' || c === 'special_sale' || c === 'local_sales' || c === 'sales_deal');
             const isSaleTagged = rawTitle.startsWith('[Sale]');
 
-
-
-            const hasSaleKeywords = /\b(sale|sales|discount|discounts|store clearance|clearance sale|flash sale|\d+%(?:\s*off)?|dollar off|save \$\d+)\b/i.test(text);
-
-
-
-            const isSale = isExplicitSaleCat || isSaleTagged || hasSaleKeywords;
+            // A listing appears on /sales ONLY when explicitly categorized as a sale (primary or secondary_categories) or tagged [Sale].
+            // Pure dining specials (category='dining') and community events (category='community_events') stay in their own sections unless also assigned a sale category.
+            const isSale = isExplicitSaleCat || hasExplicitSecondarySaleCat || isSaleTagged;
 
 
 

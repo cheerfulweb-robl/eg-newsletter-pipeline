@@ -384,7 +384,6 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               </div>
             )}
             <div className="min-w-0 space-y-4">
-              {relatedSection || noSpecialsSection}
               {listing?.notes && String(listing.notes).trim() && (
                 <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 space-y-1.5">
                   <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">
@@ -395,6 +394,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                   </p>
                 </div>
               )}
+              {relatedSection || noSpecialsSection}
             </div>
           </div>
         </div>

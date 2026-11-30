@@ -590,7 +590,65 @@ export default function DiningDetails() {
             </aside>
 
             <div className="min-w-0 space-y-5">
-              {/* When there are no current specials, show the submission blurb right where the specials are otherwise placed */}
+              {/* 1. Full Description & Details (First in right column) */}
+              {(!isNoCurrentSpecial || effectiveSummary) && (
+                <div>
+                  <h2 className="text-lg font-bold text-slate-950 mb-2.5 flex items-center gap-2">
+                    <Utensils className="w-5 h-5 text-[#00008b]" />
+                    <span>{isNoCurrentSpecial ? `About ${restaurant.business_name}` : 'Full Description & Details'}</span>
+                  </h2>
+                  <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                    {effectiveSummary || 'No additional description provided.'}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Other Current Dining Specials OR "No Current Specials" Submission Blurb (Second in right column) */}
+              {otherSpecials.length > 0 && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Also Available at {restaurant.business_name} ({otherSpecials.length} More {otherSpecials.length === 1 ? 'Special' : 'Specials'})</span>
+                    </h3>
+                  </div>
+                  <div className="grid gap-2.5">
+                    {otherSpecials.map((sp) => {
+                      const spTitle = stripServiceTags(sp.title) || sp.title;
+                      const spSchedule = [sp.event_date_label, sp.price_text].filter(Boolean).join(' • ');
+                      return (
+                        <Link
+                          key={sp.id}
+                          to={detailPath(sp)}
+                          className="block p-3.5 rounded-xl bg-white border border-amber-200/90 hover:border-[#00008b] shadow-2xs transition-all group"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-base font-extrabold text-slate-950 group-hover:text-[#00008b] break-words">
+                                &#9733; {spTitle}
+                              </div>
+                              {spSchedule && (
+                                <div className="text-xs font-semibold text-amber-900 mt-0.5">
+                                  {spSchedule}
+                                </div>
+                              )}
+                              {sp.summary && (
+                                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                                  {sp.summary}
+                                </p>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
+                              View Special &rarr;
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {isNoCurrentSpecial && (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -627,7 +685,7 @@ export default function DiningDetails() {
                 </div>
               )}
 
-              {/* Compact 3-Item Logistics Grid */}
+              {/* 3. Compact 3-Item Logistics Grid (Third in right column) */}
               <div className="grid grid-cols-1 gap-3.5 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/80">
                 {!isNoCurrentSpecial && (
                   <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex items-start gap-3">
@@ -697,65 +755,6 @@ export default function DiningDetails() {
                   </div>
                 </div>
               </div>
-
-              {/* Full Description Section */}
-              {(!isNoCurrentSpecial || effectiveSummary) && (
-                <div>
-                  <h2 className="text-lg font-bold text-slate-950 mb-2.5 flex items-center gap-2">
-                    <Utensils className="w-5 h-5 text-[#00008b]" />
-                    <span>{isNoCurrentSpecial ? `About ${restaurant.business_name}` : 'Full Description & Details'}</span>
-                  </h2>
-                  <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200">
-                    {effectiveSummary || 'No additional description provided.'}
-                  </div>
-                </div>
-              )}
-
-              {/* Other Current Dining Specials at This Restaurant — displayed right here with the main special */}
-              {otherSpecials.length > 0 && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>Also Available at {restaurant.business_name} ({otherSpecials.length} More {otherSpecials.length === 1 ? 'Special' : 'Specials'})</span>
-                    </h3>
-                  </div>
-                  <div className="grid gap-2.5">
-                    {otherSpecials.map((sp) => {
-                      const spTitle = stripServiceTags(sp.title) || sp.title;
-                      const spSchedule = [sp.event_date_label, sp.price_text].filter(Boolean).join(' • ');
-                      return (
-                        <Link
-                          key={sp.id}
-                          to={detailPath(sp)}
-                          className="block p-3.5 rounded-xl bg-white border border-amber-200/90 hover:border-[#00008b] shadow-2xs transition-all group"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="text-base font-extrabold text-slate-950 group-hover:text-[#00008b] break-words">
-                                &#9733; {spTitle}
-                              </div>
-                              {spSchedule && (
-                                <div className="text-xs font-semibold text-amber-900 mt-0.5">
-                                  {spSchedule}
-                                </div>
-                              )}
-                              {sp.summary && (
-                                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                                  {sp.summary}
-                                </p>
-                              )}
-                            </div>
-                            <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
-                              View Special &rarr;
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
 
               {/* Menu / Website Link */}
               {effectiveOutHref && (

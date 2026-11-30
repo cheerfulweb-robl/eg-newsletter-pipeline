@@ -1231,47 +1231,25 @@ export default function EventDetails() {
               </aside>
             );
           })()}
-          <div className="min-w-0">
-            {/* Key Logistics Grid */}
+          <div className="min-w-0 space-y-6">
+            {/* 1. Description (First in right column) */}
+            <div className="space-y-3 text-gray-800 text-sm md:text-base leading-relaxed bg-gray-50/70 p-4 sm:p-5 rounded-2xl border border-gray-200">
+              <h2 className="text-lg font-black text-gray-900">{isNewsOrArticle ? 'About This Article' : 'Full Description & Details'}</h2>
+              <p className="whitespace-pre-line font-normal text-gray-700">
+                {event.summary || event.description || 'Join fellow residents for this local community gathering in East Gwillimbury. Check the official organizer website for schedule, parking, and RSVP details.'}
+              </p>
+            </div>
 
-
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-6 rounded-2xl bg-gray-50 border border-gray-100">
-
-
-
-              <div className="flex items-start gap-3">
-
-
-
+            {/* 2. Key Logistics Stack (Dates & Schedule / Venue & Location) */}
+            <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 rounded-2xl bg-gray-50 border border-gray-200">
+              <div className="bg-white p-3.5 rounded-xl border border-gray-200/80 shadow-2xs flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-100 text-[#00008b] flex items-center justify-center shrink-0">
-
-
-
                   <Clock className="w-5 h-5" />
-
-
-
                 </div>
-
-
-
-                <div>
-
-
-
-                  <p className="text-[13px] sm:text-[10px] font-black uppercase tracking-wider text-gray-500">
-
-
-
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black uppercase tracking-wider text-gray-500">
                     {isNewsOrArticle ? 'Publication & Status' : 'Date & Schedule'}
-
-
-
                   </p>
-
-
-
                   {(() => {
                     const raw = formatEventScheduleDisplay(event) || event.event_date_label || event.event_start_date || event.date || '';
                     let dPart = raw;
@@ -1285,137 +1263,53 @@ export default function EventDetails() {
                       dPart = pts[0].trim();
                       tPart = pts.slice(1).join('@').trim();
                     }
-                    const formattedDate = formatDDMonthYYYY(dPart) || (isNewsOrArticle ? 'Community Feature' : 'See details below');
+                    const formattedDate = formatDDMonthYYYY(dPart) || (isNewsOrArticle ? 'Community Feature' : 'See details above');
                     return (
                       <div className="space-y-1 mt-1 text-left">
-                        <p className="text-[17px] sm:text-sm font-black text-gray-900 leading-tight">
-                          <span className="text-gray-500 font-bold text-[15px] sm:text-xs uppercase tracking-wider mr-1.5">Date:</span>
+                        <p className="text-base font-black text-gray-900 leading-tight">
+                          <span className="text-gray-500 font-bold text-xs uppercase tracking-wider mr-1.5">Date:</span>
                           {formattedDate}
                         </p>
                         {tPart && (
-                          <p className="text-[15px] sm:text-xs font-black text-[#00008b] leading-tight">
-                            <span className="text-gray-500 font-bold text-[14px] sm:text-[11px] uppercase tracking-wider mr-1.5">Time:</span>
+                          <p className="text-sm font-black text-[#00008b] leading-tight">
+                            <span className="text-gray-500 font-bold text-xs uppercase tracking-wider mr-1.5">Time:</span>
                             {tPart}
                           </p>
                         )}
                       </div>
                     );
                   })()}
-
-
-
-                  <p className="text-[15px] sm:text-xs text-gray-500 mt-0.5">
-
-
-
+                  <p className="text-xs text-gray-500 mt-0.5">
                     {isNewsOrArticle ? 'Town of East Gwillimbury Coverage' : 'America/Toronto Local Time'}
-
-
-
                   </p>
-
-
-
                 </div>
-
-
-
               </div>
 
-
-
-
-
-
-
-              <div className="flex items-start gap-3">
-
-
-
+              <div className="bg-white p-3.5 rounded-xl border border-gray-200/80 shadow-2xs flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-
-
-
                   <MapPin className="w-5 h-5" />
-
-
-
                 </div>
-
-
-
-                <div>
-
-
-
-                  <p className="text-[13px] sm:text-[10px] font-black uppercase tracking-wider text-gray-500">Venue &amp; Location</p>
-                  <p className="text-[17px] sm:text-sm font-black text-gray-900 mt-0.5 leading-snug">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black uppercase tracking-wider text-gray-500">Venue &amp; Location</p>
+                  <p className="text-base font-black text-gray-900 mt-0.5 leading-snug">
                     {formatLocationDisplay(event.location || 'East Gwillimbury, Ontario')}
                   </p>
-                  <p className="text-[15px] sm:text-xs text-blue-700 font-bold mt-0.5">
+                  <p className="text-xs text-blue-700 font-bold mt-0.5">
                     {isOutOfAreaLocation(event.location) ? 'York Region / Surrounding Area' : 'Town of East Gwillimbury'}
                   </p>
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(event.location))}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1.5 text-[17px] sm:text-sm font-bold text-green-800 hover:text-green-900 hover:underline"
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold text-green-800 hover:text-green-900 hover:underline"
                     title="Open this address in Google Maps"
                   >
                     <MapIcon className="w-4 h-4 shrink-0" />
                     <span>Directions &amp; Reviews</span>
                   </a>
-
-
-
                 </div>
-
-
-
               </div>
-
-
-
             </div>
-
-
-
-
-
-
-
-            {/* Description */}
-
-
-
-            <div className="space-y-4 text-gray-800 text-sm md:text-base leading-relaxed">
-
-
-
-              <h2 className="text-lg font-black text-gray-900">{isNewsOrArticle ? 'About This Article' : 'About This Event'}</h2>
-
-
-
-              <p className="whitespace-pre-line font-normal text-gray-700">
-
-
-
-                {event.summary || event.description || 'Join fellow residents for this local community gathering in East Gwillimbury. Check the official organizer website for schedule, parking, and RSVP details.'}
-
-
-
-              </p>
-
-
-
-            </div>
-
-
-
-
-
-
-
           </div>
         </div>
 

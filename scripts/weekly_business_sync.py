@@ -85,7 +85,7 @@ def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
         '{"is_dining": bool, "has_special_offer": bool, "special_offer_text": string, '
         '"events": [{"title": string, "event_start_date": "YYYY-MM-DD"}], '
         '"sales": [{"title": string, "expires_after": "YYYY-MM-DD or empty"}]}\n'
-        "Rules: Only include events with explicit upcoming dates. Only include sales with explicit promos/discounts."
+        "Rules: Only include events with explicit upcoming dates. Only include sales for retail/service merchandise or store promotions — NEVER put food, menu, drink, or ice cream specials under sales (put those under special_offer_text with is_dining=true)."
     )
     try:
         if anthropic_key:
@@ -327,7 +327,7 @@ def sync_businesses(limit: int = 0, force: bool = False) -> None:
                 }
             )
 
-        for sl in sales[:5]:
+        for sl in ([] if is_dining else sales[:5]):
             if not isinstance(sl, dict) or not sl.get("title"):
                 continue
             sl_slug = f"{slugify(biz['name'])}-{slugify(sl['title'])}"[:80]

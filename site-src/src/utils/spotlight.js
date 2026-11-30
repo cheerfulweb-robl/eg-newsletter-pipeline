@@ -7,7 +7,13 @@
 import { getTorontoTodayMidnight, parseToMidnight } from '../services/discoveryService';
 import { classifyRow, isCurrent } from './searchSuggestions';
 
-export const KIND_LABELS = { events: 'Event', sales: 'Sale', dining: 'Dining Special' };
+export const KIND_LABELS = { events: 'Event', sales: 'Sale', dining: 'Dining Special', businesses: 'Business Spotlight' };
+
+function spotlightKind(row) {
+  const cat = String(row?.category || '').toLowerCase().trim();
+  if (cat === 'business_spotlight') return 'businesses';
+  return classifyRow(row);
+}
 
 export const isFlaggedSpotlight = (e) =>
   Boolean(e && (e.is_featured === true || e.featured === true || e.is_spotlight === true));
@@ -79,7 +85,7 @@ export function selectSpotlightPageItems(
       currentSpotlights.push({
         item: found,
         source: 'scheduled',
-        kind: classifyRow(found),
+        kind: spotlightKind(found),
       });
     }
   }
@@ -87,7 +93,7 @@ export function selectSpotlightPageItems(
   // 2. Any current listing explicitly flagged as a spotlight item
   for (const e of list) {
     if (!e || activeIdSet.has(e.id)) continue;
-    const kind = classifyRow(e);
+    const kind = spotlightKind(e);
     if (kind !== 'skip' && isFlaggedSpotlight(e) && isCurrent(e, kind, today)) {
       activeIdSet.add(e.id);
       currentSpotlights.push({

@@ -425,6 +425,92 @@ def select_midday_candidate(
     return pool[0][2]
 
 
+def select_scheduled_spotlight_candidate(
+    schedule_rows: List[Dict[str, Any]],
+    vendor_rows: List[Dict[str, Any]],
+    last_map: Dict[Tuple[str, str], datetime],
+    now_utc: datetime,
+    slot: str = "morning",
+) -> Optional[PostCandidate]:
+    """Check if an admin-scheduled spotlight with [AUTO_FB] is currently active and has not been auto-published yet."""
+    site_name = _site_name()
+    domain = _site_domain()
+    vendor_by_id = {str(r.get("id")): r for r in vendor_rows if r.get("id")}
+
+    eligible: List[Tuple[int, str, Dict[str, Any], Dict[str, Any]]] = []
+    for s in schedule_rows:
+        if not s.get("active"):
+            continue
+        notes = str(s.get("notes") or "")
+        if "[AUTO_FB]" not in notes:
+            continue
+        sched_id = str(s.get("id") or "")
+        listing_id = str(s.get("listing_id") or "")
+        if not sched_id or not listing_id:
+            continue
+        if _in_cooldown(last_map, "spotlight_schedule", sched_id, None, now_utc):
+            continue
+        try:
+            starts_at = datetime.fromisoformat(str(s.get("starts_at") or "").replace("Z", "+00:00"))
+            ends_at = datetime.fromisoformat(str(s.get("ends_at") or "").replace("Z", "+00:00"))
+            if starts_at.tzinfo is None:
+                starts_at = starts_at.replace(tzinfo=timezone.utc)
+            if ends_at.tzinfo is None:
+                ends_at = ends_at.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if not (starts_at <= now_utc < ends_at):
+            continue
+        listing = vendor_by_id.get(listing_id)
+        if not listing or (listing.get("status") or "").lower() != "approved":
+            continue
+        prio = int(s.get("priority") or 0)
+        eligible.append((-prio, str(s.get("starts_at") or ""), s, listing))
+
+    if not eligible:
+        return None
+
+    eligible.sort(key=lambda item: (item[0], item[1]))
+    _, _, chosen_sched, listing = eligible[0]
+    title = _clean_title(listing.get("title") or "")
+    biz = " ".join((listing.get("business_name") or "").split())
+    loc = " ".join((listing.get("location") or "").split())
+    summary = _truncate(listing.get("summary") or "", 180)
+    cat = (listing.get("category") or "").strip().lower()
+    group = category_group(listing)
+
+    if cat == "business_spotlight":
+        clean_slug = re.sub(r"^spotlight-", "", str(listing.get("slug") or ""))
+        path_part = f"businesses/{quote(clean_slug, safe='')}" if clean_slug else "directory"
+    elif group == "dining":
+        path_part = f"dining/{quote(str(listing.get('slug') or listing.get('id')), safe='')}"
+    elif group == "sales":
+        path_part = f"sales/{quote(str(listing.get('slug') or listing.get('id')), safe='')}"
+    else:
+        path_part = f"events/{quote(str(listing.get('slug') or listing.get('id')), safe='')}"
+
+    url = with_utm(f"{domain}/{path_part}", "spotlight")
+    header = f"🔦 Featured Community Spotlight: {title}" + (f" — {biz}" if biz and biz.lower() not in title.lower() else "")
+    lines = [header]
+    when_label = " ".join((listing.get("event_date_label") or str(listing.get("event_start_date") or "")).split())
+    if when_label and cat != "business_spotlight":
+        lines.append(f"🗓 {when_label}")
+    if loc:
+        lines.append(f"📍 {loc}")
+    if summary:
+        lines.extend(["", summary])
+    lines.extend(["", f"👉 See the featured spotlight on {site_name}: {url}"])
+
+    return PostCandidate(
+        source_table="spotlight_schedule",
+        source_id=str(chosen_sched["id"]),
+        slot=slot,
+        caption="\n".join(lines),
+        target_url=url,
+        label=f"Spotlight: {title}",
+    )
+
+
 def select_afternoon_candidate(
     press_rows: List[Dict[str, Any]],
     vendor_rows: List[Dict[str, Any]],
@@ -578,6 +664,20 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
             "limit": "50",
         },
     )
+    spotlight_rows = _supabase_get(
+        "spotlight_schedule",
+        {
+            "select": "id,listing_id,starts_at,ends_at,priority,active,notes",
+            "active": "eq.true",
+            "order": "priority.desc,starts_at.desc",
+            "limit": "100",
+        },
+    )
+
+    # Priority 0: Any admin-scheduled spotlight with [AUTO_FB] enabled that is currently live and not yet posted
+    spot_cand = select_scheduled_spotlight_candidate(spotlight_rows, vendor_rows, last_map, now_utc, slot=resolved_slot)
+    if spot_cand is not None:
+        return spot_cand
 
     # Suppress unused variable warning while documenting tomorrow filter intent
     _ = tomorrow_iso

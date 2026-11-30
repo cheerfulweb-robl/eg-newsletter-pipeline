@@ -11,6 +11,7 @@ export default function FeaturedEvents() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [copiedFbId, setCopiedFbId] = useState(null);
   const [scheduledId, setScheduledId] = useState(null);
   const [currentIds, setCurrentIds] = useState([]);
   const [pastIds, setPastIds] = useState([]);
@@ -68,6 +69,45 @@ export default function FeaturedEvents() {
       await navigator.clipboard.writeText(url);
       setCopiedId(evt.id);
       setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  const toFacebookBold = (text) => {
+    if (!text) return '';
+    let res = '';
+    for (const ch of String(text)) {
+      const code = ch.codePointAt(0);
+      if (code >= 0x41 && code <= 0x5a) res += String.fromCodePoint(0x1d5d4 + (code - 0x41));
+      else if (code >= 0x61 && code <= 0x7a) res += String.fromCodePoint(0x1d5ee + (code - 0x61));
+      else if (code >= 0x30 && code <= 0x39) res += String.fromCodePoint(0x1d7ec + (code - 0x30));
+      else res += ch;
+    }
+    return res;
+  };
+
+  const handleCopyFacebookPost = async (evt, kind) => {
+    const path = detailPath(evt) || `/events/${evt.slug || evt.id}`;
+    const origin = (typeof window !== 'undefined' && window.location?.origin) || 'https://welcomeeg.ca';
+    const url = `${origin}${path}${path.includes('?') ? '&' : '?'}utm_source=facebook&utm_medium=social&utm_campaign=spotlight`;
+    const titleClean = String(evt.title || 'Local Spotlight').replace(/^\[Sale\]\s*/i, '');
+    const hashtags = `#WelcomeEG #EastGwillimbury ${kind === 'dining' ? '#EastGwillimburyDining' : kind === 'sales' ? '#ShopLocalEG' : '#EastGwillimburyEvents'} #YorkRegion #CommunitySpotlight`;
+    const lines = [
+      hashtags,
+      `🔦 ${toFacebookBold('WELCOME EAST GWILLIMBURY • COMMUNITY SPOTLIGHT')} ⭐`,
+      `📌 ${toFacebookBold(titleClean)}`,
+    ];
+    if (evt.business_name && evt.business_name !== titleClean) lines.push(`🏷️ Business / Host: ${evt.business_name}`);
+    if (evt.price_text) lines.push(`💰 Offer / Price: ${evt.price_text}`);
+    const whenVal = evt.event_date_label || evt.event_start_date;
+    if (whenVal && kind !== 'businesses') lines.push(`📅 When: ${whenVal}`);
+    if (evt.location) lines.push(`📍 Where: ${evt.location}`);
+    if (evt.summary) lines.push('', `📝 ${evt.summary}`);
+    lines.push('', `🔗 Full Details & Offer Preview:\n${url}`);
+    const fbText = lines.join('\n');
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(fbText);
+      setCopiedFbId(evt.id);
+      setTimeout(() => setCopiedFbId(null), 2500);
     }
   };
 
@@ -223,6 +263,20 @@ export default function FeaturedEvents() {
                             <Share2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                             <span>Share Spotlight Link</span>
                           </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyFacebookPost(activeSpotlight, kind)}
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#1877f2] hover:bg-blue-600 text-white font-black text-xs transition text-center shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedFbId === activeSpotlight.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-white shrink-0" />
+                            <span>Facebook Post Copied!</span>
+                          </>
+                        ) : (
+                          <span>📋 Copy Facebook Post</span>
                         )}
                       </button>
                     </div>

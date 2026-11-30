@@ -763,15 +763,25 @@ export default function AskWgWidget() {
                 <Send className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-gray-500 px-1">
-              <span>Grounded in approved Welcome East Gwillimbury listings</span>
-              <button
-                type="button"
-                onClick={() => setShowLeadForm((v) => !v)}
-                className="font-bold text-[#00008b] hover:underline"
-              >
-                {showLeadForm ? 'Close form' : 'Contact us'}
-              </button>
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500 px-1">
+              <span className="truncate">Grounded in approved Welcome East Gwillimbury listings</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  to="/privacy"
+                  onClick={() => setOpen(false)}
+                  className="text-[12px] font-semibold text-gray-500 hover:text-[#00008b] hover:underline whitespace-nowrap"
+                >
+                  Privacy Policy
+                </Link>
+                <span className="text-gray-300" aria-hidden="true">•</span>
+                <Link
+                  to="/terms"
+                  onClick={() => setOpen(false)}
+                  className="text-[12px] font-semibold text-gray-500 hover:text-[#00008b] hover:underline whitespace-nowrap"
+                >
+                  Terms of Use
+                </Link>
+              </div>
             </div>
           </footer>
         </section>

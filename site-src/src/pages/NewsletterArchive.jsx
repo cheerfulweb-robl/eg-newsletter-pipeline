@@ -178,9 +178,41 @@ export default function NewsletterArchive() {
               </span>
             </div>
 
-            {/* Edition Badge */}
-            <div className="px-3 py-2 bg-blue-50 border border-blue-100 rounded-xl text-xs font-black text-[#00008b]">
-              📬 Weekly Community Newsletter Editions
+            {/* Edition Filter Pills (Distinct Colours for Monday vs Thursday) */}
+            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100 rounded-2xl border border-gray-200">
+              <button
+                type="button"
+                onClick={() => setActiveTab('all')}
+                className={`flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  activeTab === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-white/70'
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('monday')}
+                className={`flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  activeTab === 'monday'
+                    ? 'bg-[#00008b] text-white shadow-xs'
+                    : 'bg-blue-50 text-[#00008b] border border-blue-200 hover:bg-blue-100'
+                }`}
+              >
+                Monday
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reader')}
+                className={`flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  activeTab === 'reader'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'
+                }`}
+              >
+                Thursday
+              </button>
             </div>
 
             {/* Chronological List (Newest First) - Clicking opens in new tab */}
@@ -215,10 +247,10 @@ export default function NewsletterArchive() {
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <span
-                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                            issue.edition === 'reader' || issue.edition === 'monday'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-amber-100 text-amber-800'
+                          className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
+                            issue.edition === 'monday'
+                              ? 'bg-[#00008b] text-white border-[#00008b]'
+                              : 'bg-amber-500 text-amber-950 border-amber-600'
                           }`}
                         >
                           {editionLabel(issue.edition, true)}
@@ -248,7 +280,11 @@ export default function NewsletterArchive() {
                 {/* Issue Header bar */}
                 <div className="p-6 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-50/50">
                   <div>
-                    <span className="text-xs font-black uppercase tracking-wider text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full">
+                    <span className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full border ${
+                      selectedIssue.edition === 'monday'
+                        ? 'bg-[#00008b] text-white border-[#00008b]'
+                        : 'bg-amber-500 text-amber-950 border-amber-600'
+                    }`}>
                       {editionLabel(selectedIssue.edition)}
                     </span>
                     <h2 className="text-xl md:text-2xl font-black text-gray-900 mt-2">

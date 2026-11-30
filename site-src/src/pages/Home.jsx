@@ -1830,19 +1830,19 @@ function Home() {
             {renderCommunityPicker()}
           </div>
 
-          {/* DYNAMIC WEEKEND SPOTLIGHT CARD */}
+          {/* DYNAMIC DAILY / WEEKEND SPOTLIGHT CARD */}
           {featuredWeekendSpotlight && (
             <div className="lg:col-span-2 bg-coral-600 text-white rounded-[2rem] p-5 sm:p-6 border-4 border-lake-950 shadow-pop flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="wg-shimmer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-xs font-black uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Featured Weekend Spotlight</span>
+                  <span>{scheduledSpotlightId ? "Today's Featured Spotlight" : 'Featured Weekend Spotlight'}</span>
                 </div>
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
                   {featuredWeekendSpotlight.title} {featuredWeekendSpotlight.business_name && featuredWeekendSpotlight.business_name !== featuredWeekendSpotlight.title ? `• ${featuredWeekendSpotlight.business_name}` : ''}
                 </h3>
                 <p className="text-sm font-bold flex items-center gap-x-3 gap-y-1 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5"><CalendarIcon className="w-4 h-4" aria-hidden="true" />{featuredWeekendSpotlight.event_date_label || formatDDMonthYYYY(featuredWeekendSpotlight.event_start_date) || 'This Weekend'}{featuredWeekendSpotlight.time ? ` (${featuredWeekendSpotlight.time})` : ''}</span>
+                  <span className="inline-flex items-center gap-1.5"><CalendarIcon className="w-4 h-4" aria-hidden="true" />{featuredWeekendSpotlight.event_date_label || formatDDMonthYYYY(featuredWeekendSpotlight.event_start_date) || 'Featured Spotlight'}{featuredWeekendSpotlight.time ? ` (${featuredWeekendSpotlight.time})` : ''}</span>
                   {featuredWeekendSpotlight.location && (
                     <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" aria-hidden="true" />{featuredWeekendSpotlight.location}</span>
                   )}

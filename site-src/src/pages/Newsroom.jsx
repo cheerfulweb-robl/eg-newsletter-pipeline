@@ -295,16 +295,16 @@ export default function Newsroom() {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="pt-4 border-t border-gray-100 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           {/* Source Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto">
-            <span className="text-[11px] font-black uppercase tracking-wider text-gray-400 mr-1">Source:</span>
+          <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
+            <span className="text-xs font-black uppercase tracking-wider text-gray-500 mr-1 whitespace-nowrap shrink-0">Source:</span>
             {['All', 'The NewmarketToday', 'Town of East Gwillimbury'].map(src => (
               <button
                 key={src}
                 type="button"
                 onClick={() => setSelectedSource(src)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedSource === src
                     ? 'bg-[#00008b] text-white shadow-sm'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -316,21 +316,114 @@ export default function Newsroom() {
           </div>
 
           {/* Search Bar */}
-          <div className="relative w-full md:w-72">
+          <div className="relative w-full xl:w-72">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               placeholder="Search headline, reporter, topic..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold focus:outline-none focus:border-[#00008b]"
+              className="w-full min-h-[44px] pl-9 pr-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:border-[#00008b]"
             />
           </div>
         </div>
       </div>
 
-      {/* 7-Column Master Calendar Grid */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 md:p-6 shadow-sm mb-8 overflow-hidden">
+      {/* MOBILE & TABLET VIEW (< 1280px): ONE HORIZONTAL ROW PER DAY (Matching 6-Week Calendar) */}
+      <div className="xl:hidden bg-white rounded-2xl border border-gray-200 p-4 md:p-6 shadow-sm mb-8 space-y-3">
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+          <span className="text-sm font-black uppercase tracking-wider text-gray-800">
+            {monthNames[viewMonth]} {viewYear} Daily Schedule
+          </span>
+          <span className="text-xs font-bold text-gray-500">Tap any day to filter stories</span>
+        </div>
+        <div className="space-y-2.5">
+          {calendarCells.filter(c => !c.isOutOfWindow).map((cell) => {
+            const isSelected = selectedDateStr === cell.dIso;
+            const postCount = cell.stories.filter(s => (s.business_name || '').toLowerCase().includes('post')).length;
+            const townCount = cell.stories.filter(s => !(s.business_name || '').toLowerCase().includes('post')).length;
+            const dt = new Date(viewYear, viewMonth, cell.dayNum);
+            const dayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()];
+            const monthShort = monthNames[viewMonth].slice(0, 3);
+
+            return (
+              <button
+                key={cell.dIso}
+                type="button"
+                onClick={() => setSelectedDateStr(isSelected ? null : cell.dIso)}
+                className={`w-full p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 group cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-50/90 border-[#00008b] ring-2 ring-[#00008b] shadow-sm'
+                    : cell.isToday
+                    ? 'bg-blue-50/50 border-blue-400 ring-1 ring-blue-300 hover:border-[#00008b]'
+                    : cell.hasStories
+                    ? 'bg-white border-blue-200 hover:border-blue-400 hover:shadow-xs'
+                    : 'bg-gray-50/60 border-gray-200 hover:border-blue-300'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className={`w-16 py-2 px-1.5 rounded-xl text-center flex flex-col items-center justify-center border shrink-0 ${
+                    cell.isToday
+                      ? 'bg-[#00008b] text-white border-[#00008b]'
+                      : cell.hasStories
+                      ? 'bg-blue-50 text-[#00008b] border-blue-200'
+                      : 'bg-white text-gray-700 border-gray-200'
+                  }`}>
+                    <span className={`text-[11px] font-black uppercase tracking-wider whitespace-nowrap ${cell.isToday ? 'text-blue-100' : 'text-gray-500'}`}>
+                      {dayShort}
+                    </span>
+                    <span className="text-xl font-black leading-none my-0.5 whitespace-nowrap">
+                      {cell.dayNum}
+                    </span>
+                    <span className={`text-[11px] font-bold whitespace-nowrap ${cell.isToday ? 'text-blue-100' : 'text-gray-500'}`}>
+                      {monthShort}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      {cell.isToday && (
+                        <span className="text-xs font-black uppercase bg-blue-600 text-white px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                          Today
+                        </span>
+                      )}
+                      {postCount > 0 && (
+                        <span className="bg-amber-50 text-amber-900 border border-amber-200 text-xs font-black px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                          📰 {postCount} News
+                        </span>
+                      )}
+                      {townCount > 0 && (
+                        <span className="bg-blue-50 text-blue-900 border border-blue-200 text-xs font-black px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                          🏛️ {townCount} Town
+                        </span>
+                      )}
+                      {!cell.hasStories && (
+                        <span className="text-sm text-gray-500 italic">No stories archived for this day</span>
+                      )}
+                    </div>
+                    {cell.hasStories && (
+                      <p className="text-sm sm:text-base font-black text-gray-900 line-clamp-1">
+                        {cell.stories[0].title}
+                        {cell.stories.length > 1 ? ` (+${cell.stories.length - 1} more)` : ''}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+                  <span className={`text-xs font-black ${cell.hasStories ? 'text-[#00008b]' : 'text-gray-400'}`}>
+                    {cell.hasStories ? `${cell.stories.length} ${cell.stories.length === 1 ? 'story' : 'stories'}` : 'View'}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-gray-400" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* DESKTOP VIEW (>= 1280px): 7-Column Master Calendar Grid */}
+      <div className="hidden xl:block bg-white rounded-2xl border border-gray-200 p-4 md:p-6 shadow-sm mb-8 overflow-hidden">
         <div className="overflow-x-auto -mx-2 sm:mx-0 px-2 sm:px-0">
           <div className="min-w-[640px]">
             <div className="grid grid-cols-7 gap-2 md:gap-3 text-center text-xs font-black uppercase tracking-wider text-gray-500 mb-3 px-1">
@@ -372,12 +465,12 @@ export default function Newsroom() {
                         : 'bg-white border-gray-200 hover:border-blue-300'
                     }`}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <span className={`text-sm font-black ${cell.isToday ? 'text-blue-900 font-extrabold' : 'text-gray-900'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-1 w-full">
+                      <span className={`text-sm font-black whitespace-nowrap ${cell.isToday ? 'text-blue-900 font-extrabold' : 'text-gray-900'}`}>
                         {cell.dayNum}
                       </span>
                       {cell.isToday && (
-                        <span className="text-[9px] font-black uppercase bg-blue-600 text-white px-1.5 py-0.5 rounded shadow-xs">
+                        <span className="text-[10px] font-black uppercase bg-blue-600 text-white px-2 py-0.5 rounded shadow-xs whitespace-nowrap">
                           Today
                         </span>
                       )}

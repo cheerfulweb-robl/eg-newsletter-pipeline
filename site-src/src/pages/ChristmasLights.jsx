@@ -575,7 +575,7 @@ export default function ChristmasLights() {
       <div className={`relative z-0 grid gap-6 ${viewMode === 'split' ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
         {viewMode !== 'list' && (
           <div className={`${viewMode === 'split' ? 'lg:col-span-7' : ''} min-w-0`}>
-            <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm h-[420px] sm:h-[540px] bg-slate-100" style={{ isolation: 'isolate' }}>
+            <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm w-full aspect-square sm:aspect-auto sm:h-[840px] lg:h-[840px] bg-slate-100" style={{ isolation: 'isolate' }}>
               <MapContainer center={center} zoom={11} className="w-full h-full">
                 <MapAutoResize viewMode={viewMode} center={center} />
                 <TileLayer

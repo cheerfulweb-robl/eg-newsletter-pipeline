@@ -892,7 +892,10 @@ export default function Dining() {
           </h1>
 
           <p className="text-blue-100 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl font-medium">
-            Discover verified restaurants, diners, pubs, waterfront bistros, and cafes across Holland Landing, Mount Albert, Jackson&apos;s Point, and Queensville.
+            Discover verified restaurants, diners, pubs, bistros, and cafes across Holland Landing, Mount Albert, Sharon, and Queensville.
+          </p>
+          <p className="text-sun-200/95 text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl font-semibold mt-2">
+            By default, restaurants and cafés with active dining specials appear first at the top, followed alphabetically by all verified local dining establishments.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">

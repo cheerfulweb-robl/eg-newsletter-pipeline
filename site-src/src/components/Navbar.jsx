@@ -84,6 +84,7 @@ export default function Navbar() {
   const [joinMenuOpen, setJoinMenuOpen] = useState(false);
   const [newsMenuOpen, setNewsMenuOpen] = useState(false);
   const [hamperMenuOpen, setHamperMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [portalRole, setPortalRole] = useState(() => safeGetItem('wg_user_role'));
   const [walletEmail, setWalletEmail] = useState(() => safeGetItem('wg_wallet_email') || '');
@@ -122,6 +123,7 @@ export default function Navbar() {
     setMobileMenuOpen(false);
     setAccountMenuOpen(false);
     setJoinMenuOpen(false);
+    setMoreMenuOpen(false);
 
     try {
       setWalletEmail(safeGetItem('wg_wallet_email') || '');
@@ -309,11 +311,11 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* Left-Aligned Links Directly Beside Logo on Desktop (>= 1025px): Events • Newsletter • Weather • News */}
-          <div className="hidden min-[1025px]:flex items-center gap-0.5 xl:gap-1 text-[13px] xl:text-[14px] 2xl:text-[15px] font-bold text-lake-900 whitespace-nowrap">
+          {/* Left-Aligned Links Directly Beside Logo on Desktop (>= 1025px): Events • Dining • Sales • More */}
+          <div className="hidden min-[1025px]:flex items-center gap-1 xl:gap-1.5 text-[14px] xl:text-[15px] font-bold text-lake-900 whitespace-nowrap">
             <Link
               to="/events"
-              className={`px-2.5 xl:px-3 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
+              className={`px-3 xl:px-3.5 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
                 location.pathname === '/events'
                   ? 'bg-lake-800 text-white hover:bg-lake-800'
                   : 'text-lake-900'
@@ -324,7 +326,7 @@ export default function Navbar() {
 
             <Link
               to="/dining"
-              className={`px-2.5 xl:px-3 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
+              className={`px-3 xl:px-3.5 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
                 location.pathname.startsWith('/dining')
                   ? 'bg-lake-800 text-white hover:bg-lake-800'
                   : 'text-lake-900'
@@ -335,7 +337,7 @@ export default function Navbar() {
 
             <Link
               to="/sales"
-              className={`px-2.5 xl:px-3 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
+              className={`px-3 xl:px-3.5 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
                 location.pathname.startsWith('/sales')
                   ? 'bg-lake-800 text-white hover:bg-lake-800'
                   : 'text-lake-900'
@@ -344,207 +346,236 @@ export default function Navbar() {
               Sales
             </Link>
 
-            <Link
-              to="/directory"
-              className={`px-2.5 xl:px-3 py-2.5 rounded-full transition-colors hover:bg-lake-50 whitespace-nowrap ${
-                location.pathname.startsWith('/directory')
-                  ? 'bg-lake-800 text-white hover:bg-lake-800'
-                  : 'text-lake-900'
-              }`}
-            >
-              Businesses
-            </Link>
-
-            <Link
-              to="/weather"
-              className={`px-2.5 xl:px-3 py-2.5 rounded-full transition-colors hover:bg-lake-50 flex items-center gap-1 whitespace-nowrap ${
-                location.pathname.startsWith('/weather')
-                  ? 'bg-lake-800 text-white hover:bg-lake-800'
-                  : 'text-lake-900'
-              }`}
-            >
-              <Sun className="w-4 h-4 text-sun-500 shrink-0" aria-hidden="true" />
-              <span>Weather</span>
-            </Link>
-
-            {/* Hamper with Dropdown: Parent of The Welcome Hamper, Digital Wallet, Merchant Redemption */}
-            <div 
+            {/* More Dropdown: Parent of Businesses, Weather, Hamper (with child links), and News (with child links) */}
+            <div
               className="relative"
-              onMouseEnter={() => setHamperMenuOpen(true)}
-              onMouseLeave={() => setHamperMenuOpen(false)}
+              onMouseEnter={() => setMoreMenuOpen(true)}
+              onMouseLeave={() => setMoreMenuOpen(false)}
             >
-              <a
-                href="/hamper/"
-                onClick={() => setHamperMenuOpen(false)}
-                className={`transition-colors hover:bg-lake-50 inline-flex items-center gap-1 cursor-pointer border-0 px-2.5 xl:px-3 py-2.5 rounded-full font-bold text-sm xl:text-[15px] ${
-                  location.pathname.startsWith('/hamper') || location.pathname === '/wallet' || location.pathname === '/claim' || location.pathname === '/verify'
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+                aria-expanded={moreMenuOpen}
+                className={`transition-colors hover:bg-lake-50 inline-flex items-center gap-1 cursor-pointer border-0 px-3 xl:px-3.5 py-2.5 rounded-full font-bold text-[14px] xl:text-[15px] ${
+                  location.pathname.startsWith('/directory') ||
+                  location.pathname.startsWith('/businesses') ||
+                  location.pathname.startsWith('/offers') ||
+                  location.pathname.startsWith('/weather') ||
+                  location.pathname.startsWith('/hamper') ||
+                  location.pathname === '/wallet' ||
+                  location.pathname === '/claim' ||
+                  location.pathname === '/verify' ||
+                  location.pathname.startsWith('/news') ||
+                  location.pathname.startsWith('/press') ||
+                  location.pathname === '/subscribe' ||
+                  location.pathname === '/newsletter'
                     ? 'bg-lake-800 text-white hover:bg-lake-800'
                     : 'text-lake-900'
                 }`}
               >
-                <span>Hamper</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${hamperMenuOpen ? 'rotate-180 text-coral-600' : 'text-lake-400'}`} />
-              </a>
+                <span>More</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? 'rotate-180 text-coral-600' : 'text-lake-400'}`} />
+              </button>
 
-              {hamperMenuOpen && (
-                <div className="absolute left-0 top-full pt-1.5 w-72 z-50 animate-fadeIn before:absolute before:-top-3 before:left-0 before:w-full before:h-3">
-                  <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-2">
-                    <a
-                      href="/hamper/"
-                      onClick={() => setHamperMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-[#00008b] group-hover:underline">
-                        The Welcome Hamper &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        New resident program &amp; application
-                      </span>
-                    </a>
+              {moreMenuOpen && (
+                <div className="absolute left-0 top-full pt-1.5 w-[540px] max-w-[90vw] z-50 animate-fadeIn before:absolute before:-top-3 before:left-0 before:w-full before:h-3">
+                  <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 grid grid-cols-2 gap-4 whitespace-normal">
+                    {/* Left Column: Businesses, Weather & News */}
+                    <div className="space-y-1.5">
+                      <Link
+                        to="/directory"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <Store className="w-4 h-4 text-coral-600 shrink-0 mt-0.5" aria-hidden="true" />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-black text-[#00008b] group-hover:underline">
+                            Businesses Directory &rarr;
+                          </span>
+                          <span className="text-xs text-gray-500 font-medium">
+                            Browse 445+ verified local businesses
+                          </span>
+                        </div>
+                      </Link>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <Link
+                        to="/offers"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <Tag className="w-4 h-4 text-coral-600 shrink-0 mt-0.5" aria-hidden="true" />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                            All Local Offers &amp; Perks &rarr;
+                          </span>
+                          <span className="text-xs text-gray-500 font-medium">
+                            Partner discounts &amp; welcome perks
+                          </span>
+                        </div>
+                      </Link>
 
-                    <a
-                      href="/hamper/wallet.html"
-                      onClick={() => setHamperMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Resident Digital Wallet &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        View coupons, QR codes &amp; 6-digit codes
-                      </span>
-                    </a>
+                      <Link
+                        to="/weather"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <Sun className="w-4 h-4 text-sun-500 shrink-0 mt-0.5" aria-hidden="true" />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                            7-Day Community Weather &rarr;
+                          </span>
+                          <span className="text-xs text-gray-500 font-medium">
+                            Local forecast across East Gwillimbury
+                          </span>
+                        </div>
+                      </Link>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <div className="border-t border-gray-100 my-1.5" />
+                      <p className="px-2.5 pt-1 text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <Newspaper className="w-3.5 h-3.5 text-coral-600" aria-hidden="true" />
+                        <span>News &amp; Newsletter</span>
+                      </p>
 
-                    <a
-                      href="/hamper/redeem.html"
-                      onClick={() => setHamperMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Redemptions &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Redeem Welcome Hamper coupon codes
-                      </span>
-                    </a>
+                      <a
+                        href="/news/newsroom.html"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col px-2.5 py-1.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-[#00008b] group-hover:underline">
+                          Community Newsroom &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          90-day local news &amp; town notices
+                        </span>
+                      </a>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <Link
+                        to="/press"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col px-2.5 py-1.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Press Releases &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Verified local business citations &amp; pressroom
+                        </span>
+                      </Link>
 
-                    <a
-                      href="/hamper/apply.html"
-                      onClick={() => setHamperMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Business Hamper Application &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Submit your business info &amp; newcomer offer
-                      </span>
-                    </a>
+                      <Link
+                        to="/subscribe"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col px-2.5 py-1.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Subscribe to Newsletter &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Twice-weekly Monday &amp; Thursday editions
+                        </span>
+                      </Link>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <Link
+                        to="/newsletter"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col px-2.5 py-1.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Past Editions &amp; Archives &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Read previous community issues
+                        </span>
+                      </Link>
+                    </div>
 
-                    <Link
-                      to="/advertise"
-                      onClick={() => setHamperMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Advertise here &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Sponsor Quick Search keywords on Welcome East Gwillimbury
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
+                    {/* Right Column: Hamper & Advertising */}
+                    <div className="space-y-1.5 border-l border-gray-100 pl-4">
+                      <p className="px-2.5 pt-1 text-xs font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <Gift className="w-3.5 h-3.5 text-coral-600" aria-hidden="true" />
+                        <span>Welcome Hamper</span>
+                      </p>
 
-            {/* News with Dropdown: Parent of Community Newsroom, Subscribe to Newsletter, Past Editions & Archives */}
-            <div 
-              className="relative"
-              onMouseEnter={() => setNewsMenuOpen(true)}
-              onMouseLeave={() => setNewsMenuOpen(false)}
-            >
-              <a
-                href="/news/newsroom.html"
-                onClick={() => setNewsMenuOpen(false)}
-                className={`transition-colors hover:bg-lake-50 inline-flex items-center gap-1 cursor-pointer border-0 px-2.5 xl:px-3 py-2.5 rounded-full font-bold text-sm xl:text-[15px] ${
-                  location.pathname.startsWith('/news') || location.pathname === '/subscribe' || location.pathname === '/newsletter'
-                    ? 'bg-lake-800 text-white hover:bg-lake-800'
-                    : 'text-lake-900'
-                }`}
-              >
-                <span>News</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${newsMenuOpen ? 'rotate-180 text-coral-600' : 'text-lake-400'}`} />
-              </a>
+                      <a
+                        href="/hamper/"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-[#00008b] group-hover:underline">
+                          The Welcome Hamper &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          New resident program &amp; application
+                        </span>
+                      </a>
 
-              {newsMenuOpen && (
-                <div className="absolute left-0 top-full pt-1.5 w-64 z-50 animate-fadeIn before:absolute before:-top-3 before:left-0 before:w-full before:h-3">
-                  <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-2">
-                    <a
-                      href="/news/newsroom.html"
-                      onClick={() => setNewsMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-[#00008b] group-hover:underline">
-                        Community Newsroom &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Local community news &amp; announcements
-                      </span>
-                    </a>
+                      <a
+                        href="/hamper/wallet.html"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Resident Digital Wallet &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          View coupons, QR codes &amp; 6-digit codes
+                        </span>
+                      </a>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <a
+                        href="/hamper/redeem.html"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Redemptions &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Redeem Welcome Hamper coupon codes
+                        </span>
+                      </a>
 
-                    <Link
-                      to="/press"
-                      onClick={() => setNewsMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Press Releases &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Verified local business citations &amp; pressroom
-                      </span>
-                    </Link>
+                      <a
+                        href="/hamper/apply.html"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Business Hamper Application &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Submit your business info &amp; newcomer offer
+                        </span>
+                      </a>
 
-                    <div className="border-t border-gray-100 my-1" />
+                      <div className="border-t border-gray-100 my-1.5" />
 
-                    <Link
-                      to="/subscribe"
-                      onClick={() => setNewsMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Subscribe to Newsletter &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Weekly local updates direct to your inbox
-                      </span>
-                    </Link>
+                      <Link
+                        to="/advertise"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Advertise here &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Sponsor Quick Search &amp; Photo Gallery on Welcome East Gwillimbury
+                        </span>
+                      </Link>
 
-                    <div className="border-t border-gray-100 my-1" />
-
-                    <Link
-                      to="/newsletter"
-                      onClick={() => setNewsMenuOpen(false)}
-                      className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
-                    >
-                      <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
-                        Past Editions &amp; Archives &rarr;
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        Read previous weekly community issues
-                      </span>
-                    </Link>
+                      <Link
+                        to="/claim-benefits"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex flex-col p-2.5 rounded-xl hover:bg-blue-50 transition-colors group"
+                      >
+                        <span className="text-xs font-black text-gray-800 group-hover:text-[#00008b] group-hover:underline">
+                          Claim Your Business &amp; Free Reports &rarr;
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          Free weekly &amp; monthly local visibility reports
+                        </span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               )}
@@ -653,8 +684,8 @@ export default function Navbar() {
         )}
         </div>
 
-        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (+ STAFF APPROVALS BADGE) */}
-        <div className="flex flex-1 sm:flex-initial min-[1025px]:hidden items-center justify-center sm:justify-end gap-2 sm:mr-2">
+        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (+ LOGOUT FOR STAFF) */}
+        <div className="flex min-[1025px]:hidden items-center justify-end gap-2 shrink-0">
           <Link
             to="/subscribe"
             className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-coral-600 hover:bg-sun-400 text-white hover:text-lake-950 font-black text-xs uppercase tracking-wider transition-colors focus-ring-dark"
@@ -662,14 +693,6 @@ export default function Navbar() {
             <Mail className="w-4 h-4" aria-hidden="true" />
             <span>Subscribe</span>
           </Link>
-          {!isLoggedOut && isStaff && (
-            <a
-              href="/staff/admin-approvals.html"
-              className="bg-blue-50 text-[#00008b] border border-blue-200 font-black text-xs uppercase px-2.5 py-1 rounded-lg shadow-xs"
-            >
-              Approvals
-            </a>
-          )}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -865,103 +888,89 @@ export default function Navbar() {
                   <span>Weather</span>
                 </Link>
 
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleParent('hamper')}
-                    className="w-full flex items-center justify-between px-3 min-h-[48px] rounded-2xl text-base hover:bg-lake-50 text-lake-950 font-bold cursor-pointer"
-                  >
+                <div className="pt-1">
+                  <div className="w-full flex items-center justify-between px-3 min-h-[44px] rounded-2xl text-base text-lake-950 font-black">
                     <span className="flex items-center gap-3">
                       <Gift className="w-5 h-5 text-coral-600" aria-hidden="true" />
                       <span>Hamper</span>
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedParent === 'hamper' ? 'rotate-180 text-[#00008b]' : ''}`} />
-                  </button>
-                  {(expandedParent === 'hamper' || location.pathname.startsWith('/hamper') || location.pathname === '/wallet' || location.pathname === '/claim' || location.pathname === '/verify' || location.pathname === '/advertise') && (
-                    <div className="pl-5 pt-1 pb-2 space-y-1">
-                      <a
-                        href="/hamper/"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-[#00008b] font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; The Welcome Hamper
-                      </a>
-                      <a
-                        href="/hamper/wallet.html"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Resident Digital Wallet
-                      </a>
-                      <a
-                        href="/hamper/redeem.html"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Redemptions
-                      </a>
-                      <a
-                        href="/hamper/apply.html"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Business Hamper Application
-                      </a>
-                      <Link
-                        to="/advertise"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Advertise here
-                      </Link>
-                    </div>
-                  )}
+                  </div>
+                  <div className="pl-5 pt-1 pb-2 space-y-1">
+                    <a
+                      href="/hamper/"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-[#00008b] font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; The Welcome Hamper
+                    </a>
+                    <a
+                      href="/hamper/wallet.html"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Resident Digital Wallet
+                    </a>
+                    <a
+                      href="/hamper/redeem.html"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Redemptions
+                    </a>
+                    <a
+                      href="/hamper/apply.html"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Business Hamper Application
+                    </a>
+                    <Link
+                      to="/advertise"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Advertise here
+                    </Link>
+                  </div>
                 </div>
 
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleParent('news')}
-                    className="w-full flex items-center justify-between px-3 min-h-[48px] rounded-2xl text-base hover:bg-lake-50 text-lake-950 font-bold cursor-pointer"
-                  >
+                <div className="pt-1">
+                  <div className="w-full flex items-center justify-between px-3 min-h-[44px] rounded-2xl text-base text-lake-950 font-black">
                     <span className="flex items-center gap-3">
                       <Newspaper className="w-5 h-5 text-coral-600" aria-hidden="true" />
                       <span>News</span>
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedParent === 'news' ? 'rotate-180 text-[#00008b]' : ''}`} />
-                  </button>
-                  {(expandedParent === 'news' || location.pathname.startsWith('/news') || location.pathname === '/subscribe' || location.pathname === '/newsletter') && (
-                    <div className="pl-5 pt-1 pb-2 space-y-1">
-                      <a
-                        href="/news/newsroom.html"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Community Newsroom
-                      </a>
-                      <Link
-                        to="/press"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Press Releases
-                      </Link>
-                      <Link
-                        to="/subscribe"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-[#00008b] font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Subscribe to Newsletter
-                      </Link>
-                      <Link
-                        to="/newsletter"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-700 font-bold hover:bg-lake-50 active:bg-lake-100"
-                      >
-                        &bull; Past Editions &amp; Archives
-                      </Link>
-                    </div>
-                  )}
+                  </div>
+                  <div className="pl-5 pt-1 pb-2 space-y-1">
+                    <a
+                      href="/news/newsroom.html"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Community Newsroom
+                    </a>
+                    <Link
+                      to="/press"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-800 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Press Releases
+                    </Link>
+                    <Link
+                      to="/subscribe"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-[#00008b] font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Subscribe to Newsletter
+                    </Link>
+                    <Link
+                      to="/newsletter"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-[16px] leading-snug text-gray-700 font-bold hover:bg-lake-50 active:bg-lake-100"
+                    >
+                      &bull; Past Editions &amp; Archives
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>

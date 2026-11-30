@@ -97,9 +97,9 @@ export default function ClaimBenefits() {
           <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
             <BarChart3 className="w-5 h-5 text-[#00008b] shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-bold text-slate-900">Click &amp; View Analytics</h3>
+              <h3 className="font-bold text-slate-900">Free &amp; Sponsored Traffic Reports — As Easy as Turning Them On</h3>
               <p className="text-sm text-slate-600 mt-0.5">
-                Track resident views and click-throughs inside the Business Portal, with free weekly &amp; monthly email reports for claimed businesses (subject to account verification) and full impression, view &amp; click analytics for advertisers.
+                Once your claimed business is verified, turning on your automated weekly &amp; monthly listing traffic reports is as easy as flipping a single toggle inside the Business Portal—tracking resident views of your Business Page, Events, Dining Specials &amp; Store Sales, plus website, phone, and Google Maps click-throughs. Sponsored advertisers also receive full impression, view, and click analytics across Quick Search pills, Polaroid Photo Gallery cards, Hero/Weekend Spotlights, and Twice-Weekly Newsletters.
               </p>
             </div>
           </div>

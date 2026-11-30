@@ -80,13 +80,19 @@
 
         <section id="spotlight-console" style="display: none;">
             <div class="card" style="margin-bottom: 20px;">
-                <h1 style="margin: 0 0 4px 0; font-size: 22px;">&#128294; Spotlight Schedule</h1>
-                <p style="margin: 0; font-size: 13px; color: var(--muted); max-width: 820px;">
-                    Choose which approved listing (event, sale or dining special) is featured as a <strong>Current Spotlight</strong> on
-                    <a href="/spotlight" target="_blank" rel="noopener">/spotlight</a> and in the Home page's Weekend Spotlight card,
-                    and when it shows. Times are Toronto time. The <a href="/spotlight" target="_blank" rel="noopener">/spotlight</a> page
-                    shows only current scheduled/selected spotlight businesses &amp; events, plus past spotlight events from the last 13 months.
-                </p>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h1 style="margin: 0 0 4px 0; font-size: 22px;">&#128294; Spotlight Schedule</h1>
+                        <p style="margin: 0; font-size: 13px; color: var(--muted); max-width: 820px;">
+                            Choose any approved listing (<strong>Event</strong>, <strong>Dining Special</strong>, <strong>Sale</strong>, or <strong>Business Profile</strong>) to feature as a <strong>Current Spotlight</strong> on
+                            <a href="/spotlight" target="_blank" rel="noopener">/spotlight</a> and on the Home page (daily or weekend).
+                            Times are Toronto time. You can schedule spotlights by the day (1 Day, Today, Tomorrow), Weekend, or 7 Days, copy ready-to-publish Facebook post text in one click, or enable automatic Facebook publishing.
+                        </p>
+                    </div>
+                    <button type="button" id="btn-open-fb-modal" class="btn" style="background: #1877f2; color: #ffffff; font-weight: 800; border: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                        &#128203; Copy Spotlight Facebook Post
+                    </button>
+                </div>
                 <p id="now-showing" style="margin: 10px 0 0 0; font-size: 13px; font-weight: 700;"></p>
             </div>
 
@@ -94,43 +100,77 @@
                 <h2 id="form-title" style="margin: 0 0 12px 0; font-size: 18px;">Schedule a spotlight</h2>
                 <form id="spot-form" autocomplete="off">
                     <input type="hidden" id="f-id">
+                    <input type="hidden" id="f-listing" required>
                     <div style="display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
-                        <label style="font-size: 12px; font-weight: 700;">Find a listing (title or business)
-                            <input type="search" id="f-search" class="form-control" maxlength="80" placeholder="Santa Claus Parade">
+                        <label style="font-size: 12px; font-weight: 700;">Find a listing (title, business, or community)
+                            <input type="search" id="f-search" class="form-control" maxlength="80" placeholder="Search events, dining, sales, or businesses...">
                         </label>
                         <label style="font-size: 12px; font-weight: 700;">Show only
                             <select id="f-kind-filter" class="form-control">
-                                <option value="">Events, sales and dining</option>
+                                <option value="">All eligible (Events, Dining, Sales &amp; Businesses)</option>
                                 <option value="events">Events</option>
-                                <option value="sales">Sales</option>
                                 <option value="dining">Dining specials</option>
+                                <option value="sales">Sales &amp; store deals</option>
+                                <option value="businesses">Businesses (Directory profiles)</option>
                             </select>
                         </label>
                     </div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-top: 14px;">Listing to spotlight *
-                        <select id="f-listing" class="form-control" required size="8" style="height: auto;"></select>
-                    </label>
-                    <p id="listing-preview" style="font-size: 12px; margin: 6px 0 0 0; color: var(--muted);"></p>
 
-                    <div style="display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 14px;">
-                        <label style="font-size: 12px; font-weight: 700;">Start showing (Toronto time) *
-                            <input type="datetime-local" id="f-start" class="form-control" required>
-                        </label>
-                        <label style="font-size: 12px; font-weight: 700;">Stop showing (Toronto time) *
-                            <input type="datetime-local" id="f-end" class="form-control" required>
-                        </label>
-                        <label style="font-size: 12px; font-weight: 700;">Priority (higher wins overlaps)
-                            <input type="number" id="f-priority" class="form-control" min="-100" max="100" step="1" value="0">
-                        </label>
-                        <label style="font-size: 12px; font-weight: 700; display: flex; gap: 8px; align-items: center; padding-top: 18px;">
+                    <div style="margin-top: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+                            <span style="font-size: 12px; font-weight: 700;">Listing to spotlight * <span id="listing-count-label" style="font-weight: 600; color: var(--muted);"></span></span>
+                            <span style="font-size: 11px; color: var(--muted);">Tap any row below to select &amp; preview before saving</span>
+                        </div>
+                        <div id="f-listing-picker" role="listbox" aria-label="Listing to spotlight" style="max-height: 310px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; divide-y: 1px solid #f1f5f9;"></div>
+                    </div>
+
+                    <div id="listing-preview" style="font-size: 13px; margin: 10px 0 0 0; padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; color: var(--muted);">
+                        Pick a listing from the list above to preview its offer and check special status.
+                    </div>
+                    <div id="listing-no-special-warning" style="display: none; margin: 10px 0 0 0; padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; font-size: 13px; line-height: 1.5;"></div>
+
+                    <div style="margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; border: 1px solid #cbd5e1;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                            <span style="font-size: 12px; font-weight: 800; color: #0f172a;">&#128197; Schedule by Day or Custom Window (Toronto time)</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                <button type="button" class="btn btn-secondary btn-sm" data-preset="today">Today (1 Day)</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-preset="tomorrow">Tomorrow (1 Day)</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-preset="plus1">+1 Day from Start</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-preset="weekend">This Weekend (Fri–Sun)</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-preset="7days">7 Days</button>
+                            </div>
+                        </div>
+                        <div style="display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                            <label style="font-size: 12px; font-weight: 700;">Start showing (Toronto time) *
+                                <input type="datetime-local" id="f-start" class="form-control" required>
+                            </label>
+                            <label style="font-size: 12px; font-weight: 700;">Stop showing (Toronto time) *
+                                <input type="datetime-local" id="f-end" class="form-control" required>
+                            </label>
+                            <label style="font-size: 12px; font-weight: 700;">Quick pick single day
+                                <input type="date" id="f-single-day" class="form-control" title="Pick any calendar day to spotlight for that full day (12:00 AM – 11:59 PM)">
+                            </label>
+                            <label style="font-size: 12px; font-weight: 700;">Priority (higher wins overlaps)
+                                <input type="number" id="f-priority" class="form-control" min="-100" max="100" step="1" value="0">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 14px;">
+                        <label style="font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; cursor: pointer;">
                             <input type="checkbox" id="f-active" checked> On (untick to pause without deleting)
                         </label>
+                        <label style="font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; cursor: pointer;">
+                            <input type="checkbox" id="f-auto-fb"> &#128227; Auto-publish to Facebook Page when spotlight goes live (On / Off)
+                        </label>
                     </div>
+
                     <label style="display: block; font-size: 12px; font-weight: 700; margin-top: 14px;">Notes (staff only: who asked, price paid, invoice)
                         <textarea id="f-notes" class="form-control" maxlength="1000" rows="2"></textarea>
                     </label>
                     <div style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
                         <button type="submit" id="btn-save" class="btn btn-primary">Save spotlight</button>
+                        <button type="button" id="btn-copy-selected-fb" class="btn" style="background: #1877f2; color: #ffffff; font-weight: 800; border: none;">&#128203; Copy Facebook Post for Selected</button>
                         <button type="button" id="btn-cancel" class="btn btn-secondary" style="display: none;">Cancel editing</button>
                     </div>
                 </form>
@@ -143,12 +183,36 @@
                 </div>
                 <div class="table-wrap">
                     <table class="data-table">
-                        <thead><tr><th>Listing</th><th>Type</th><th>Shows</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th>Listing</th><th>Type</th><th>Shows</th><th>Status</th><th>Facebook</th><th></th></tr></thead>
                         <tbody id="spot-tbody"></tbody>
                     </table>
                 </div>
             </div>
         </section>
+
+        <!-- MODAL: SPOTLIGHT FACEBOOK POST COPY -->
+        <div id="modal-spotlight-fb" style="display:none; align-items:flex-start; justify-content:center; overflow-y:auto; background:rgba(15,23,42,0.8); position:fixed; top:0; left:0; right:0; bottom:0; z-index:9999; padding:24px 16px;">
+            <div style="background:#ffffff; max-width:720px; width:100%; border-radius:16px; border:2px solid #1877f2; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.25); max-height:90vh; display:flex; flex-direction:column;">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1877f2; padding-bottom:12px; margin-bottom:14px;">
+                    <div>
+                        <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#1877f2; background:#e0f2fe; padding:3px 8px; border-radius:4px;">Spotlight Social Publisher</span>
+                        <h2 style="margin:6px 0 0 0; color:#0f172a; font-size:20px;">&#128203; One-Click Spotlight Facebook Post Copy</h2>
+                    </div>
+                    <button type="button" id="btn-close-fb-modal-x" style="background:none; border:none; font-size:24px; cursor:pointer; color:#64748b; line-height:1;">&times;</button>
+                </div>
+                <p style="font-size:13px; color:#475569; margin:0 0 12px 0; line-height:1.5;">
+                    Ready-to-publish Facebook post copy with <strong>5 content-based hashtags</strong>, <strong>Unicode Bold title</strong>, schedule/offer details, and a tracked link back to Welcome East Gwillimbury.
+                </p>
+                <textarea id="spot-fb-textarea" readonly rows="14" style="width:100%; box-sizing:border-box; background:#0f172a; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:14px; font-family:'Courier New',Courier,monospace; font-size:13px; line-height:1.6; resize:vertical; user-select:all; margin-bottom:16px; flex:1;"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid #e2e8f0; padding-top:14px;">
+                    <a id="btn-open-fb-sharer" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size:12px;">&#128279; Open Facebook Sharer &#8599;</a>
+                    <div style="display:flex; gap:10px;">
+                        <button type="button" id="btn-close-fb-modal" class="btn btn-secondary">Close</button>
+                        <button type="button" id="btn-copy-spot-fb" class="btn" style="background:#1877f2; color:#fff; font-weight:900; border:none;">&#128203; Copy Text to Clipboard</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
     </div>
 
@@ -250,6 +314,16 @@
         let rows = [];
         let listings = [];
         let byId = {};
+        let directoryListings = [];
+        let dirById = {};
+        let dirByNormName = {};
+        let partnerOffers = [];
+        let specialsByBizNorm = {};
+
+        const SITE_NAME = (window.GEORGINA_CONFIG && window.GEORGINA_CONFIG.SITE_NAME) || "Welcome East Gwillimbury";
+        const SITE_URL = ((window.GEORGINA_CONFIG && window.GEORGINA_CONFIG.MAIN_SITE_URL) || "https://welcomeeg.ca").replace(/\/$/, "");
+        const CONTACT_EMAIL = SITE_URL.includes("welcomeeg") ? "contact@welcomeeg.ca" : "contact@welcomegeorgina.ca";
+        const AUTO_FB_TAG = "[AUTO_FB]";
 
         function showAlert(msg, type = "info") {
             const el = document.getElementById("page-alert");
@@ -266,6 +340,9 @@
             if (!ts) return "";
             const d = new Date(ts);
             return isNaN(d) ? "" : d.toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
+        }
+        function normBiz(str) {
+            return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         }
 
         function torontoParts(ms) {
@@ -291,33 +368,101 @@
             return `${p.year}-${p.month}-${p.day}T${String(+p.hour % 24).padStart(2, "0")}:${p.minute}`;
         }
 
-        const SALE_CATS = ["sale", "retail_sale", "special_sale"];
+        const SALE_CATS = ["sale", "sales", "retail_sale", "special_sale", "local_sales", "sales_deal"];
         const DINING_CATS = ["dining", "restaurant", "food_and_drink", "dining_deals"];
+        const BLOCKED_CATS = ["partner_deals", "news", "local_news", "municipal_news", "community_update", "article", "past_events"];
+
+        function isGenericRegularMenuTitle(title) {
+            const clean = String(title || "").replace(/\s+/g, " ").trim();
+            return /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i.test(clean);
+        }
+
         function kindOf(l) {
+            if (!l) return "skip";
+            if (l._isDirectoryBusiness || String(l.category || "").toLowerCase().trim() === "business_spotlight") return "businesses";
             const cat = String(l.category || "").toLowerCase().trim();
+            if (BLOCKED_CATS.includes(cat)) return "skip";
             if (String(l.title || "").startsWith("[Sale]") || SALE_CATS.includes(cat)) return "sales";
-            if (DINING_CATS.includes(cat)) return "dining";
-            if (cat === "partner_deals") return "skip";
+            if (DINING_CATS.includes(cat)) {
+                if (isGenericRegularMenuTitle(l.title)) return "businesses";
+                return "dining";
+            }
             return "events";
         }
-        const KIND_LABEL = { events: "Event", sales: "Sale", dining: "Dining special", skip: "Partner deal" };
+
+        const KIND_LABEL = {
+            events: "Event",
+            sales: "Sale",
+            dining: "Dining special",
+            businesses: "Business",
+            skip: "Partner deal"
+        };
+        const KIND_BADGE_STYLE = {
+            events: "background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;",
+            dining: "background:#fef3c7; color:#92400e; border:1px solid #fde68a;",
+            sales: "background:#dcfce7; color:#166534; border:1px solid #bbf7d0;",
+            businesses: "background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe;"
+        };
+
         function listingLabel(l) {
+            const k = kindOf(l);
+            const titleClean = String(l.title || l.name || "(untitled)").replace(/^\[Sale\]\s*/i, "");
+            if (k === "businesses") {
+                const sub = l.category && l.category !== "business_spotlight" ? l.category : (l.community || l.location || "Directory Business");
+                return `${l.business_name || titleClean} · ${sub}`;
+            }
             const when = l.event_date_label || l.event_start_date || "";
-            const biz = l.business_name && l.business_name !== l.title ? ` · ${l.business_name}` : "";
-            return `${String(l.title || "(untitled)").replace(/^\[Sale\]\s*/i, "")}${biz}${when ? ` · ${when}` : ""}`;
+            const biz = l.business_name && l.business_name !== titleClean ? ` · ${l.business_name}` : "";
+            return `${titleClean}${biz}${when ? ` · ${when}` : ""}`;
         }
+
         function listingKindPath(l) {
-            const c = String(l.category || "").toLowerCase();
-            if (c === "dining") return "dining";
-            if (["special_sale", "sale", "sales", "retail_sale", "local_sales", "sales_deal"].includes(c) || /^\[sale\]/i.test(String(l.title || ""))) return "sales";
+            const k = kindOf(l);
+            if (k === "businesses") return "businesses";
+            if (k === "dining") return "dining";
+            if (k === "sales") return "sales";
             return "events";
         }
-        function listingUrl(l) { return `/${listingKindPath(l)}/${encodeURIComponent(l.slug || l.id)}`; }
+
+        function listingUrl(l) {
+            if (!l) return "/spotlight";
+            const k = kindOf(l);
+            if (k === "businesses") {
+                const dir = (l._dirSlug && { slug: l._dirSlug }) || dirByNormName[normBiz(l.business_name || l.title || l.name)];
+                const slugOrId = (dir && dir.slug) || l.slug || l._dirId || l.id;
+                return `/businesses/${encodeURIComponent(slugOrId)}`;
+            }
+            return `/${listingKindPath(l)}/${encodeURIComponent(l.slug || l.id)}`;
+        }
+
         function isCurrentListing(l) {
             const d = new Date();
             const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
             const last = String(l.expires_after || l.event_start_date || "").slice(0, 10);
             return !last || last >= today;
+        }
+
+        function getActiveSpecialsForListing(l) {
+            if (!l) return [];
+            const k = kindOf(l);
+            if (k === "events" || k === "dining" || k === "sales") {
+                if (!isGenericRegularMenuTitle(l.title) && isCurrentListing(l)) {
+                    return [l];
+                }
+            }
+            const key = normBiz(l.business_name || l.title || l.name);
+            return (key && specialsByBizNorm[key]) ? specialsByBizNorm[key] : [];
+        }
+
+        function hasAutoFbFlag(notes) {
+            return String(notes || "").includes(AUTO_FB_TAG);
+        }
+        function stripAutoFbFlag(notes) {
+            return String(notes || "").replace(/\[AUTO_FB\]\s*/g, "").trim();
+        }
+        function applyAutoFbFlag(notes, enabled) {
+            const clean = stripAutoFbFlag(notes);
+            return enabled ? `${AUTO_FB_TAG}${clean ? " " + clean : ""}` : (clean || null);
         }
 
         function statusOf(r) {
@@ -329,44 +474,331 @@
             return ["Live", "badge-pill badge-pill-success"];
         }
 
+        function selectListing(id) {
+            const input = document.getElementById("f-listing");
+            input.value = id || "";
+            renderListingOptions(id);
+        }
+
         function renderListingOptions(keepId) {
             const q = document.getElementById("f-search").value.trim().toLowerCase();
             const k = document.getElementById("f-kind-filter").value;
-            const sel = document.getElementById("f-listing");
-            const current = keepId || sel.value;
+            const input = document.getElementById("f-listing");
+            const picker = document.getElementById("f-listing-picker");
+            const current = keepId !== undefined ? keepId : input.value;
+
             let list = listings.filter(l => kindOf(l) !== "skip");
             if (k) list = list.filter(l => kindOf(l) === k);
-            if (q) list = list.filter(l => `${l.title || ""} ${l.business_name || ""} ${l.location || ""}`.toLowerCase().includes(q));
-            if (current && byId[current] && !list.some(l => l.id === current)) list.unshift(byId[current]);
-            sel.innerHTML = list.slice(0, 300).map(l =>
-                `<option value="${escapeHtml(l.id)}">${escapeHtml(`[${KIND_LABEL[kindOf(l)]}] ${listingLabel(l)}`)}</option>`).join("")
-                || `<option value="" disabled>No approved listings match.</option>`;
-            if (current && byId[current]) sel.value = current;
+            if (q) {
+                list = list.filter(l => `${l.title || ""} ${l.business_name || ""} ${l.location || ""} ${l.community || ""} ${l.category || ""}`.toLowerCase().includes(q));
+            }
+            if (current && byId[current] && !list.some(l => l.id === current)) {
+                list.unshift(byId[current]);
+            }
+
+            const countEl = document.getElementById("listing-count-label");
+            if (countEl) countEl.textContent = `(${list.length} eligible)`;
+
+            if (!list.length) {
+                picker.innerHTML = `<div style="padding:18px; text-align:center; color:var(--muted); font-size:13px;">No approved listings match your search/filter.</div>`;
+                syncPreview();
+                return;
+            }
+
+            picker.innerHTML = list.slice(0, 400).map(l => {
+                const lKind = kindOf(l);
+                const selected = l.id === current;
+                const specials = getActiveSpecialsForListing(l);
+                const hasSpecial = specials.length > 0;
+                const badgeStyle = KIND_BADGE_STYLE[lKind] || KIND_BADGE_STYLE.events;
+                const previewHref = listingUrl(l);
+                const statusBadge = hasSpecial
+                    ? `<span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:9999px; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">&#10003; Active Special/Offer</span>`
+                    : `<span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:9999px; background:#fffbeb; color:#b45309; border:1px solid #fde68a;">&#9888; No Current Special</span>`;
+
+                return `<div role="option" aria-selected="${selected}" data-pick-id="${escapeHtml(l.id)}" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:${selected ? "#eff6ff" : "#ffffff"}; border-left:${selected ? "4px solid #00008b" : "4px solid transparent"};">
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+                            <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; padding:2px 7px; border-radius:6px; ${badgeStyle}">${escapeHtml(KIND_LABEL[lKind])}</span>
+                            ${statusBadge}
+                            ${l.location ? `<span style="font-size:11px; color:#64748b;">&#128205; ${escapeHtml(l.location)}</span>` : ""}
+                        </div>
+                        <div style="font-size:13.5px; font-weight:${selected ? "800" : "700"}; color:#0f172a; word-break:break-word;">
+                            ${escapeHtml(listingLabel(l))}
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; shrink:0;">
+                        <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:12px; font-weight:800; color:#00008b; text-decoration:none; padding:5px 10px; border-radius:8px; background:#f8fafc; border:1px solid #cbd5e1; white-space:nowrap;">
+                            Preview Offer &#8599;
+                        </a>
+                        <span style="font-size:12px; font-weight:800; padding:5px 12px; border-radius:8px; background:${selected ? "#00008b" : "#f1f5f9"}; color:${selected ? "#ffffff" : "#334155"};">
+                            ${selected ? "Selected &#10003;" : "Select"}
+                        </span>
+                    </div>
+                </div>`;
+            }).join("");
+
+            if (current && byId[current]) input.value = current;
             syncPreview();
         }
+
         function syncPreview() {
-            const l = byId[document.getElementById("f-listing").value];
-            document.getElementById("listing-preview").innerHTML = l
-                ? `Selected: <strong>${escapeHtml(l.title)}</strong> &middot; <a href="${escapeHtml(listingUrl(l))}" target="_blank" rel="noopener">open listing &#8599;</a>`
-                : "Pick a listing from the list above.";
+            const val = document.getElementById("f-listing").value;
+            const l = byId[val];
+            const previewEl = document.getElementById("listing-preview");
+            const warnEl = document.getElementById("listing-no-special-warning");
+
+            if (!l) {
+                previewEl.innerHTML = "Pick a listing from the list above to preview its offer and check special status.";
+                warnEl.style.display = "none";
+                return;
+            }
+
+            const k = kindOf(l);
+            const url = listingUrl(l);
+            const specials = getActiveSpecialsForListing(l);
+            const hasSpecial = specials.length > 0;
+            const summarySnippet = l.summary || l.notes || "";
+
+            let specialLinksHtml = "";
+            if (specials.length > 0) {
+                specialLinksHtml = `<div style="margin-top:6px; font-size:12px; color:#047857;">
+                    <strong>Active/Upcoming Offer (${specials.length}):</strong>
+                    ${specials.slice(0, 3).map(sp => `<a href="${escapeHtml(listingUrl(sp))}" target="_blank" rel="noopener" style="color:#00008b; font-weight:700; text-decoration:underline; margin-left:6px;">${escapeHtml(sp.title || "View Offer")} &#8599;</a>`).join(" &middot; ")}
+                </div>`;
+            }
+
+            previewEl.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                    <div style="min-width:0; flex:1;">
+                        <div style="font-size:14px; color:#0f172a;">
+                            Selected: <strong>${escapeHtml(l.business_name && k === "businesses" ? l.business_name : l.title)}</strong>
+                            <span style="font-size:12px; color:#475569;">(${escapeHtml(KIND_LABEL[k])})</span>
+                        </div>
+                        ${summarySnippet ? `<div style="font-size:12px; color:#475569; margin-top:4px;">${escapeHtml(summarySnippet.slice(0, 220))}${summarySnippet.length > 220 ? "..." : ""}</div>` : ""}
+                        ${specialLinksHtml}
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="font-weight:800; color:#00008b;">
+                            &#128065; Preview Offer / Listing Page &#8599;
+                        </a>
+                    </div>
+                </div>`;
+
+            if (!hasSpecial) {
+                warnEl.style.display = "block";
+                warnEl.innerHTML = `<strong>&#9888; Warning — No Current or Upcoming Special Found:</strong>
+                    <strong>${escapeHtml(l.business_name || l.title)}</strong> does not currently have an active or upcoming event, dining special, or store sale offer attached.
+                    You can still schedule this business/listing in the Spotlight, or <a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:#92400e; font-weight:800; text-decoration:underline;">preview the listing page &#8599;</a> first before saving.`;
+            } else {
+                warnEl.style.display = "none";
+            }
+        }
+
+        // Convert plain text to Unicode Sans-Serif Bold for Facebook posts (matches Newsletter Facebook copy)
+        function toFacebookBold(text) {
+            if (!text) return "";
+            let res = "";
+            for (const ch of String(text)) {
+                const code = ch.codePointAt(0);
+                if (code >= 0x41 && code <= 0x5a) res += String.fromCodePoint(0x1d5d4 + (code - 0x41));
+                else if (code >= 0x61 && code <= 0x7a) res += String.fromCodePoint(0x1d5ee + (code - 0x61));
+                else if (code >= 0x30 && code <= 0x39) res += String.fromCodePoint(0x1d7ec + (code - 0x30));
+                else res += ch;
+            }
+            return res;
+        }
+
+        function buildSpotlightFacebookCopy(l, schedRow) {
+            if (!l) return "Pick a spotlight listing first to generate Facebook post copy.";
+            const k = kindOf(l);
+            const isEg = SITE_URL.includes("welcomeeg");
+            const townTag = isEg ? "#EastGwillimbury" : "#GeorginaON";
+            const welcomeTag = isEg ? "#WelcomeEG" : "#WelcomeGeorgina";
+            const regionTag = isEg ? "#YorkRegion" : "#LakeSimcoe";
+            const kindTag = k === "dining" ? (isEg ? "#EastGwillimburyDining" : "#GeorginaDining")
+                : k === "sales" ? (isEg ? "#ShopLocalEG" : "#ShopLocalGeorgina")
+                : k === "businesses" ? (isEg ? "#SupportLocalEG" : "#SupportLocalGeorgina")
+                : (isEg ? "#EastGwillimburyEvents" : "#GeorginaEvents");
+            const hashtags = `${welcomeTag} ${townTag} ${kindTag} ${regionTag} #CommunitySpotlight`;
+
+            const displayTitle = (k === "businesses" && l.business_name) ? l.business_name : String(l.title || "").replace(/^\[Sale\]\s*/i, "");
+            const boldTitle = toFacebookBold(displayTitle);
+            const rawPath = listingUrl(l);
+            const fullUrl = `${SITE_URL}${rawPath}${rawPath.includes("?") ? "&" : "?"}utm_source=facebook&utm_medium=social&utm_campaign=spotlight`;
+
+            const specials = getActiveSpecialsForListing(l);
+            const whenLabel = l.event_date_label || l.event_start_date || (schedRow ? `${fmtWhen(schedRow.starts_at)} – ${fmtWhen(schedRow.ends_at)}` : "Featured Today");
+
+            const lines = [
+                hashtags,
+                `🔦 ${toFacebookBold(SITE_NAME.toUpperCase() + " • COMMUNITY SPOTLIGHT")} ⭐`,
+                `📌 ${boldTitle}`
+            ];
+            if (l.business_name && l.business_name !== displayTitle) {
+                lines.push(`🏷️ Business / Host: ${l.business_name}`);
+            }
+            if (l.price_text) {
+                lines.push(`💰 Offer / Price: ${l.price_text}`);
+            } else if (specials.length > 0 && specials[0].id !== l.id) {
+                lines.push(`🎁 Active Special: ${specials[0].title}${specials[0].price_text ? " (" + specials[0].price_text + ")" : ""}`);
+            }
+            if (whenLabel && k !== "businesses") {
+                lines.push(`📅 When: ${whenLabel}`);
+            }
+            if (l.location || l.community) {
+                lines.push(`📍 Where: ${l.location || l.community}`);
+            }
+            const desc = String(l.summary || l.notes || "").trim();
+            if (desc) {
+                lines.push("");
+                lines.push(`📝 ${desc}`);
+            }
+            lines.push("");
+            lines.push(`🔗 Preview & Full Details on ${SITE_NAME}:\n${fullUrl}`);
+            lines.push("");
+            lines.push(`🌐 Spotlight Showcase: ${SITE_URL}/spotlight\n📬 Free Twice-Weekly Newsletter: ${SITE_URL}/subscribe\nReport any errors or omissions to ${CONTACT_EMAIL}`);
+            return lines.join("\n");
+        }
+
+        function openFacebookModalForListing(l, schedRow) {
+            const target = l || byId[document.getElementById("f-listing").value] || (rows[0] && byId[rows[0].listing_id]);
+            const text = buildSpotlightFacebookCopy(target, schedRow);
+            const ta = document.getElementById("spot-fb-textarea");
+            ta.value = text;
+            const shareBtn = document.getElementById("btn-open-fb-sharer");
+            if (shareBtn && target) {
+                const u = `${SITE_URL}${listingUrl(target)}`;
+                shareBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`;
+            }
+            document.getElementById("modal-spotlight-fb").style.display = "flex";
+        }
+
+        async function ensureRealVendorListingId(selectedId) {
+            const l = byId[selectedId];
+            if (!l) return null;
+            if (!l._isDirectoryBusiness) return l.id;
+
+            // Check if this directory business already has an approved vendor_events row we can use or if we create a clean Business Spotlight entry
+            const existing = listings.find(x => !x._isDirectoryBusiness && x.directory_listing_id === l._dirId);
+            if (existing) return existing.id;
+
+            const payload = {
+                title: l.business_name || l.title,
+                business_name: l.business_name || l.title,
+                category: "business_spotlight",
+                community: l.community || null,
+                location: l.location || l.community || null,
+                link: l.link || `${SITE_URL}/businesses/${l._dirSlug || l._dirId}`,
+                image_url: l.image_url || null,
+                contact_phone: l.phone || null,
+                summary: l.summary || `Featured local business in ${SITE_NAME}. Visit their profile for hours, location, and current offers.`,
+                event_date_label: "Featured Business Spotlight",
+                status: "approved",
+                slug: l._dirSlug ? `spotlight-${l._dirSlug}` : null
+            };
+            const { data, error } = await client.from("vendor_events").insert(payload).select("id, title, business_name, category, event_start_date, event_date_label, location, slug, expires_after, summary").single();
+            if (error) {
+                showAlert("Could not prepare business spotlight record: " + error.message, "danger");
+                return null;
+            }
+            byId[data.id] = data;
+            listings.unshift(data);
+            return data.id;
         }
 
         async function load() {
             clearAlert();
-            const [sched, lst, live] = await Promise.all([
+            const [sched, lst, dirRes, partRes, live] = await Promise.all([
                 client.from("spotlight_schedule").select("*").order("starts_at", { ascending: false }),
-                client.from("vendor_events").select("id, title, business_name, category, event_start_date, event_date_label, location, slug, expires_after").eq("status", "approved").order("created_at", { ascending: false }),
+                client.from("vendor_events").select("id, title, business_name, category, event_start_date, event_date_label, location, slug, expires_after, summary, price_text, link").eq("status", "approved").order("created_at", { ascending: false }),
+                client.from("directory_listings").select("id, slug, name, category, community, location, phone, link, notes, image_url").eq("status", "approved").order("name", { ascending: true }).limit(1000),
+                client.from("partners").select("id, business_name, offer_details, category, location").eq("status", "Approved"),
                 client.rpc("wg_active_spotlight")
             ]);
             if (sched.error) { showAlert("Could not load the spotlight schedule: " + sched.error.message + " (has the 20261122 database update been run?)", "danger"); return; }
             if (lst.error) { showAlert("Could not load listings: " + lst.error.message, "danger"); return; }
+
             rows = sched.data || [];
-            listings = (lst.data || []).filter(isCurrentListing);
+            const rawVendor = lst.data || [];
+            directoryListings = dirRes.data || [];
+            partnerOffers = partRes.data || [];
+
+            dirById = {};
+            dirByNormName = {};
+            directoryListings.forEach(d => {
+                dirById[d.id] = d;
+                const nk = normBiz(d.name);
+                if (nk) dirByNormName[nk] = d;
+            });
+
+            // Build active specials index per normalized business name
+            specialsByBizNorm = {};
+            const addSpecial = (bizName, item) => {
+                const nk = normBiz(bizName);
+                if (!nk) return;
+                if (!specialsByBizNorm[nk]) specialsByBizNorm[nk] = [];
+                specialsByBizNorm[nk].push(item);
+            };
+
+            const currentVendor = rawVendor.filter(isCurrentListing);
+            currentVendor.forEach(v => {
+                const vk = kindOf(v);
+                if ((vk === "events" || vk === "dining" || vk === "sales") && !isGenericRegularMenuTitle(v.title)) {
+                    addSpecial(v.business_name || v.title, v);
+                }
+            });
+            partnerOffers.forEach(p => {
+                addSpecial(p.business_name, {
+                    id: `partner-${p.id}`,
+                    title: p.offer_details || `${p.business_name} Welcome Perk`,
+                    business_name: p.business_name,
+                    category: "special_sale",
+                    price_text: p.offer_details,
+                    slug: ""
+                });
+            });
+
+            // Combine current vendor_events + any scheduled vendor_events + all approved directory businesses
             byId = {};
-            listings.forEach(l => { byId[l.id] = l; });
+            rawVendor.forEach(v => { byId[v.id] = v; });
+
+            const vendorBizNames = new Set(
+                currentVendor
+                    .filter(v => kindOf(v) === "businesses")
+                    .map(v => normBiz(v.business_name || v.title))
+            );
+
+            const syntheticBusinesses = [];
+            directoryListings.forEach(d => {
+                const nk = normBiz(d.name);
+                if (!nk || vendorBizNames.has(nk)) return;
+                const synId = `dir:${d.id}`;
+                const syn = {
+                    id: synId,
+                    _isDirectoryBusiness: true,
+                    _dirId: d.id,
+                    _dirSlug: d.slug,
+                    title: d.name,
+                    business_name: d.name,
+                    category: d.category || "Local Business",
+                    community: d.community,
+                    location: d.location || d.community,
+                    phone: d.phone,
+                    link: d.link,
+                    image_url: d.image_url,
+                    summary: d.notes || "",
+                    slug: d.slug
+                };
+                byId[synId] = syn;
+                syntheticBusinesses.push(syn);
+            });
+
+            listings = [...currentVendor, ...syntheticBusinesses];
+
             const nowId = !live.error && typeof live.data === "string" ? live.data : null;
             document.getElementById("now-showing").innerHTML = nowId && byId[nowId]
-                ? `Showing now: <a href="${escapeHtml(listingUrl(byId[nowId]))}" target="_blank" rel="noopener">${escapeHtml(byId[nowId].title)}</a>`
+                ? `Showing now: <a href="${escapeHtml(listingUrl(byId[nowId]))}" target="_blank" rel="noopener">${escapeHtml(byId[nowId].title)}</a> &middot; <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="openFacebookModalForListing(byId['${escapeHtml(nowId)}'])">&#128203; Copy FB Post</button>`
                 : "Nothing scheduled right now: /spotlight only displays scheduled or flagged spotlight items.";
             renderListingOptions();
             render();
@@ -376,46 +808,98 @@
             document.getElementById("spot-tbody").innerHTML = rows.map(r => {
                 const [label, cls] = statusOf(r);
                 const l = byId[r.listing_id];
+                const autoFb = hasAutoFbFlag(r.notes);
+                const cleanNotes = stripAutoFbFlag(r.notes);
                 return `<tr>
-                    <td>${l ? `<a href="${escapeHtml(listingUrl(l))}" target="_blank" rel="noopener"><strong>${escapeHtml(l.title)}</strong></a>${l.business_name ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(l.business_name)}</span>` : ""}` : `<em>Listing no longer approved</em>`}${r.notes ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(r.notes)}</span>` : ""}</td>
+                    <td>
+                        ${l ? `<a href="${escapeHtml(listingUrl(l))}" target="_blank" rel="noopener"><strong>${escapeHtml(l.title)}</strong></a>${l.business_name && l.business_name !== l.title ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(l.business_name)}</span>` : ""}` : `<em>Listing no longer approved</em>`}
+                        ${cleanNotes ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(cleanNotes)}</span>` : ""}
+                    </td>
                     <td>${l ? KIND_LABEL[kindOf(l)] : "&mdash;"}</td>
                     <td style="font-size:12px; white-space:nowrap;">${escapeHtml(fmtWhen(r.starts_at))}<br>to ${escapeHtml(fmtWhen(r.ends_at))}</td>
                     <td><span class="${cls}">${label}</span>${r.priority ? `<br><span style="font-size:11px; color:var(--muted);">priority ${Number(r.priority)}</span>` : ""}</td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" data-fb-copy="${escapeHtml(r.id)}" title="Copy formatted Facebook post text">&#128203; Copy FB Post</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-toggle-fb="${escapeHtml(r.id)}" title="Toggle automatic Facebook publishing when spotlight goes live" style="font-size:11px;">
+                            ${autoFb ? "&#128227; Auto-FB: ON" : "Auto-FB: Off"}
+                        </button>
+                    </td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn btn-secondary btn-sm" data-edit="${escapeHtml(r.id)}">Edit</button>
                         <button type="button" class="btn btn-secondary btn-sm" data-toggle="${escapeHtml(r.id)}">${r.active ? "Pause" : "Turn on"}</button>
                         <button type="button" class="btn btn-danger btn-sm" data-delete="${escapeHtml(r.id)}">Delete</button>
                     </td></tr>`;
-            }).join("") || `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Nothing scheduled yet. Add one above.</td></tr>`;
+            }).join("") || `<tr><td colspan="6" style="color:var(--muted); text-align:center;">Nothing scheduled yet. Add one above.</td></tr>`;
+        }
+
+        function setDaySchedulePreset(preset) {
+            const now = new Date();
+            const p = torontoParts(now.getTime());
+            const baseDate = new Date(+p.year, +p.month - 1, +p.day);
+            const fmtYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+            if (preset === "today") {
+                const ymd = fmtYmd(baseDate);
+                document.getElementById("f-start").value = `${ymd}T00:00`;
+                document.getElementById("f-end").value = `${ymd}T23:59`;
+                document.getElementById("f-single-day").value = ymd;
+            } else if (preset === "tomorrow") {
+                const tom = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 1);
+                const ymd = fmtYmd(tom);
+                document.getElementById("f-start").value = `${ymd}T00:00`;
+                document.getElementById("f-end").value = `${ymd}T23:59`;
+                document.getElementById("f-single-day").value = ymd;
+            } else if (preset === "plus1") {
+                const startIso = torontoLocalToIso(document.getElementById("f-start").value) || now.toISOString();
+                const endMs = new Date(startIso).getTime() + 86400000;
+                document.getElementById("f-end").value = isoToTorontoLocal(new Date(endMs).toISOString());
+            } else if (preset === "weekend") {
+                const wd = baseDate.getDay(); // 0=Sun..5=Fri,6=Sat
+                const daysUntilFri = wd === 6 ? -1 : wd === 0 ? -2 : (5 - wd);
+                const fri = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + daysUntilFri);
+                const sun = new Date(fri.getFullYear(), fri.getMonth(), fri.getDate() + 2);
+                document.getElementById("f-start").value = `${fmtYmd(fri)}T00:00`;
+                document.getElementById("f-end").value = `${fmtYmd(sun)}T23:59`;
+            } else if (preset === "7days") {
+                const startIso = torontoLocalToIso(document.getElementById("f-start").value) || now.toISOString();
+                const endMs = new Date(startIso).getTime() + 7 * 86400000;
+                document.getElementById("f-end").value = isoToTorontoLocal(new Date(endMs).toISOString());
+            }
         }
 
         function resetForm() {
             document.getElementById("spot-form").reset();
             document.getElementById("f-id").value = "";
+            document.getElementById("f-listing").value = "";
+            document.getElementById("f-auto-fb").checked = false;
             document.getElementById("form-title").textContent = "Schedule a spotlight";
             document.getElementById("btn-cancel").style.display = "none";
             const now = new Date();
             document.getElementById("f-start").value = isoToTorontoLocal(now.toISOString());
-            document.getElementById("f-end").value = isoToTorontoLocal(new Date(now.getTime() + 7 * 86400000).toISOString());
-            renderListingOptions();
+            document.getElementById("f-end").value = isoToTorontoLocal(new Date(now.getTime() + 86400000).toISOString());
+            renderListingOptions("");
         }
+
         function editRow(id) {
             const r = rows.find(x => x.id === id);
             if (!r) return;
             document.getElementById("f-id").value = r.id;
             document.getElementById("f-search").value = "";
             document.getElementById("f-kind-filter").value = "";
+            document.getElementById("f-listing").value = r.listing_id;
             renderListingOptions(r.listing_id);
             document.getElementById("f-start").value = isoToTorontoLocal(r.starts_at);
             document.getElementById("f-end").value = isoToTorontoLocal(r.ends_at);
             document.getElementById("f-priority").value = r.priority || 0;
             document.getElementById("f-active").checked = !!r.active;
-            document.getElementById("f-notes").value = r.notes || "";
+            document.getElementById("f-auto-fb").checked = hasAutoFbFlag(r.notes);
+            document.getElementById("f-notes").value = stripAutoFbFlag(r.notes);
             const l = byId[r.listing_id];
             document.getElementById("form-title").textContent = `Edit spotlight: ${l ? l.title : "listing"}`;
             document.getElementById("btn-cancel").style.display = "inline-flex";
             document.getElementById("spot-form").scrollIntoView({ behavior: "smooth", block: "start" });
         }
+
         function friendlyError(error) {
             const m = String(error && error.message || "");
             if (error && (error.code === "42501" || /row-level security|permission denied/i.test(m))) return "Only admins can schedule the spotlight.";
@@ -428,19 +912,41 @@
             e.preventDefault();
             clearAlert();
             const id = document.getElementById("f-id").value;
-            const payload = {
-                listing_id: document.getElementById("f-listing").value,
-                starts_at: torontoLocalToIso(document.getElementById("f-start").value),
-                ends_at: torontoLocalToIso(document.getElementById("f-end").value),
-                priority: Math.max(-100, Math.min(100, parseInt(document.getElementById("f-priority").value, 10) || 0)),
-                active: document.getElementById("f-active").checked,
-                notes: document.getElementById("f-notes").value.trim() || null
-            };
-            if (!payload.listing_id || !byId[payload.listing_id]) { showAlert("Pick a listing to spotlight.", "warning"); return; }
-            if (!payload.starts_at || !payload.ends_at) { showAlert("Enter both a start and a stop time.", "warning"); return; }
-            if (payload.ends_at <= payload.starts_at) { showAlert("The stop time must be after the start time.", "warning"); return; }
+            const rawSelectedId = document.getElementById("f-listing").value;
+            const selectedListing = byId[rawSelectedId];
+            if (!rawSelectedId || !selectedListing) { showAlert("Pick a listing from the list above to spotlight.", "warning"); return; }
+
+            const startsAt = torontoLocalToIso(document.getElementById("f-start").value);
+            const endsAt = torontoLocalToIso(document.getElementById("f-end").value);
+            if (!startsAt || !endsAt) { showAlert("Enter both a start and a stop time.", "warning"); return; }
+            if (endsAt <= startsAt) { showAlert("The stop time must be after the start time.", "warning"); return; }
+
+            // Trigger admin confirmation warning if the selected listing has no current or upcoming special
+            const specials = getActiveSpecialsForListing(selectedListing);
+            if (specials.length === 0) {
+                const ok = window.confirm(
+                    `Warning: "${selectedListing.business_name || selectedListing.title}" does not currently have an active or upcoming special offer, event, or sale listed.\n\nDo you still want to schedule this listing as a Spotlight?`
+                );
+                if (!ok) return;
+            }
+
             const btn = document.getElementById("btn-save");
             btn.disabled = true;
+            const realListingId = await ensureRealVendorListingId(rawSelectedId);
+            if (!realListingId) { btn.disabled = false; return; }
+
+            const autoFb = document.getElementById("f-auto-fb").checked;
+            const notesVal = applyAutoFbFlag(document.getElementById("f-notes").value, autoFb);
+
+            const payload = {
+                listing_id: realListingId,
+                starts_at: startsAt,
+                ends_at: endsAt,
+                priority: Math.max(-100, Math.min(100, parseInt(document.getElementById("f-priority").value, 10) || 0)),
+                active: document.getElementById("f-active").checked,
+                notes: notesVal
+            };
+
             const { error } = id
                 ? await client.from("spotlight_schedule").update(payload).eq("id", id).select("id").single()
                 : await client.from("spotlight_schedule").insert(payload).select("id").single();
@@ -448,12 +954,45 @@
             if (error) { showAlert(friendlyError(error), "danger"); return; }
             resetForm();
             await load();
-            showAlert(id ? "Spotlight updated." : "Spotlight scheduled.", "success");
+            showAlert(id ? "Spotlight updated." : (autoFb ? "Spotlight scheduled (Auto-Publish to Facebook enabled)." : "Spotlight scheduled."), "success");
+        });
+
+        document.getElementById("f-listing-picker").addEventListener("click", (e) => {
+            const row = e.target.closest("[data-pick-id]");
+            if (!row) return;
+            selectListing(row.dataset.pickId);
+        });
+
+        document.querySelectorAll("[data-preset]").forEach(btn => {
+            btn.addEventListener("click", () => setDaySchedulePreset(btn.dataset.preset));
+        });
+
+        document.getElementById("f-single-day").addEventListener("change", (e) => {
+            const ymd = e.target.value;
+            if (!ymd) return;
+            document.getElementById("f-start").value = `${ymd}T00:00`;
+            document.getElementById("f-end").value = `${ymd}T23:59`;
         });
 
         document.getElementById("spot-tbody").addEventListener("click", async (e) => {
             const b = e.target.closest("button");
             if (!b) return;
+            if (b.dataset.fbCopy) {
+                const r = rows.find(x => x.id === b.dataset.fbCopy);
+                if (r) openFacebookModalForListing(byId[r.listing_id], r);
+                return;
+            }
+            if (b.dataset.toggleFb) {
+                const r = rows.find(x => x.id === b.dataset.toggleFb);
+                if (!r) return;
+                const nextAuto = !hasAutoFbFlag(r.notes);
+                const nextNotes = applyAutoFbFlag(r.notes, nextAuto);
+                const { error } = await client.from("spotlight_schedule").update({ notes: nextNotes }).eq("id", r.id).select("id").single();
+                if (error) { showAlert(friendlyError(error), "danger"); return; }
+                await load();
+                showAlert(nextAuto ? "Auto-publish to Facebook turned ON for this spotlight." : "Auto-publish to Facebook turned OFF for this spotlight.", "info");
+                return;
+            }
             if (b.dataset.edit) { editRow(b.dataset.edit); return; }
             if (b.dataset.toggle) {
                 const r = rows.find(x => x.id === b.dataset.toggle);
@@ -476,9 +1015,38 @@
 
         document.getElementById("f-search").addEventListener("input", () => renderListingOptions());
         document.getElementById("f-kind-filter").addEventListener("change", () => renderListingOptions());
-        document.getElementById("f-listing").addEventListener("change", syncPreview);
         document.getElementById("btn-cancel").addEventListener("click", resetForm);
         document.getElementById("btn-refresh").addEventListener("click", load);
+
+        document.getElementById("btn-open-fb-modal").addEventListener("click", () => openFacebookModalForListing());
+        document.getElementById("btn-copy-selected-fb").addEventListener("click", () => {
+            const val = document.getElementById("f-listing").value;
+            if (!val || !byId[val]) {
+                showAlert("Select a listing above first to copy its Facebook post.", "warning");
+                return;
+            }
+            openFacebookModalForListing(byId[val]);
+        });
+        document.getElementById("btn-close-fb-modal").addEventListener("click", () => {
+            document.getElementById("modal-spotlight-fb").style.display = "none";
+        });
+        document.getElementById("btn-close-fb-modal-x").addEventListener("click", () => {
+            document.getElementById("modal-spotlight-fb").style.display = "none";
+        });
+        document.getElementById("btn-copy-spot-fb").addEventListener("click", async () => {
+            const ta = document.getElementById("spot-fb-textarea");
+            const btn = document.getElementById("btn-copy-spot-fb");
+            try {
+                await navigator.clipboard.writeText(ta.value);
+                const orig = btn.innerHTML;
+                btn.innerHTML = "&#10003; Copied to Clipboard!";
+                btn.style.background = "#059669";
+                setTimeout(() => { btn.innerHTML = orig; btn.style.background = "#1877f2"; }, 2500);
+            } catch (_) {
+                ta.select();
+                document.execCommand("copy");
+            }
+        });
 
         async function initPage() {
             if (!window.GeorginaStore || !window.GeorginaStore.isSupabaseConfigured()) {
