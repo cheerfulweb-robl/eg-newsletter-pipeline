@@ -109,7 +109,6 @@ export default function Contact() {
       }
 
       setSent(true);
-      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err?.message || 'Unable to send your message. Please try again.');
     } finally {

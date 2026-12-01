@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Calendar, Store, ArrowLeft } from 'lucide-react';
 import SubmitEvent from './SubmitEvent.jsx';
@@ -11,12 +11,6 @@ export default function MultiSubmission() {
   const rawTab = String(params.tab || new URLSearchParams(location.search).get('tab') || 'events').toLowerCase();
   const tab = rawTab.startsWith('sale') ? 'sales' : rawTab.startsWith('dining') || rawTab.startsWith('restaurant') ? 'dining' : 'events';
   const tabLabel = tab === 'sales' ? 'Sales' : tab === 'dining' ? 'Dining' : 'Event';
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, [tab]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">

@@ -10,7 +10,7 @@ const TOWN_ONLY_KEYS = new Set([
 
 const TRAILING_TOWN_RE = /\s*(?:[-–—,|]\s*|\s+)\b(holland landing|east gwillimbury|mount albert|queensville|sharon|river drive park|keswick|sutton west|sutton|jackson'?s point|pefferlaw|willow beach|udora|baldwin|virginia|port bolster|newmarket|georgina|ontario|on)\s*$/i;
 
-const TRAILING_SUFFIX_RE = /\s*(?:[-–—,|]\s*|\s+)\b(pub\s*(?:&|and)\s*restaurant|restaurant\s*(?:&|and)\s*bar|bar\s*(?:&|and)\s*grill|tap\s*(?:&|and)\s*kitchen|kitchen\s*(?:\+|&|and)\s*grill|pancake\s*(?:&|and)\s*breakfast\s*house|pancake\s*house|tavern\s*(?:&|and)\s*grill|pub\s*(?:&|and)\s*grill|bar\s*(?:&|and)\s*lounge|restaurant|bistro|pub|grill|tavern|pizzeria|cafe|café|bakery|diner|eatery|bar|lounge|inc\.?|ltd\.?|llc\.?)\s*$/i;
+const TRAILING_SUFFIX_RE = /\s*(?:[-–—,|]\s*|\s+)\b(pub\s*(?:&|and)\s*restaurant|restaurant\s*(?:&|and)\s*bar|bar\s*(?:&|and)\s*grill|broiler\s*(?:&|and)?\s*bar|tap\s*(?:&|and)\s*kitchen|kitchen\s*(?:\+|&|and)\s*grill|pancake\s*(?:&|and)\s*breakfast\s*house|pancake\s*house|tavern\s*(?:&|and)\s*grill|pub\s*(?:&|and)\s*grill|bar\s*(?:&|and)\s*lounge|restaurant|bistro|broiler|pub|grill|tavern|pizzeria|cafe|café|bakery|diner|eatery|bar|lounge|inc\.?|ltd\.?|llc\.?)\s*$/i;
 
 function compactKey(str) {
   return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -67,4 +67,16 @@ export function businessesMatch(nameA, nameB) {
   const keyB = normalizeBusinessMatchKey(b);
   if (keyA.length < 4 || keyB.length < 4) return false;
   return keyA === keyB;
+}
+
+/**
+ * Build an apostrophe-tolerant SQL ILIKE fragment (without outer % wildcards)
+ * so "Tatlows" and "Tatlow's" match each other in Supabase ILIKE queries.
+ */
+export function apostropheTolerantLike(term) {
+  const escaped = String(term || '').trim().replace(/[\\%_]/g, '\\$&');
+  return escaped
+    .replace(/['’]/g, '%')
+    .replace(/\b([a-zA-Z]{4,})s\b/g, '$1%s')
+    .replace(/%+/g, '%');
 }

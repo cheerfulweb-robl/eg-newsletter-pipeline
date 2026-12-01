@@ -3,6 +3,7 @@ import {
   isImageExpired,
   resolveBusinessImage,
   resolveListingImage,
+  getActiveSpecialNotice,
   SITE_DEFAULT_IMAGE,
 } from '../src/utils/listingImage.js';
 
@@ -48,5 +49,16 @@ describe('listingImage expiry & custom default fallback', () => {
     expect(resolveListingImage(listing, biz, SITE_DEFAULT_IMAGE, { todayYmd: '2026-12-01' })).toBe('https://example.ca/flyer.webp');
     expect(resolveListingImage(listing, biz, SITE_DEFAULT_IMAGE, { todayYmd: '2026-12-11' })).toBe('https://example.ca/bistro-default.webp');
     expect(resolveListingImage(listing, null, SITE_DEFAULT_IMAGE, { todayYmd: '2026-12-11' })).toBe(SITE_DEFAULT_IMAGE);
+  });
+
+  it('returns active special notice through expiry date and hides it once expired', () => {
+    const biz = {
+      special_notice: 'Christmas Eve Hours: Open 8 AM - 2 PM',
+      special_notice_expires_at: '2026-12-24',
+    };
+    expect(getActiveSpecialNotice(biz, '2026-12-01')).toBe('Christmas Eve Hours: Open 8 AM - 2 PM');
+    expect(getActiveSpecialNotice(biz, '2026-12-24')).toBe('Christmas Eve Hours: Open 8 AM - 2 PM');
+    expect(getActiveSpecialNotice(biz, '2026-12-25')).toBeNull();
+    expect(getActiveSpecialNotice({ special_notice: 'Open Daily 9-5' }, '2026-12-25')).toBe('Open Daily 9-5');
   });
 });

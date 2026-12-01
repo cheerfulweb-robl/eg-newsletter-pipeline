@@ -23,8 +23,8 @@ import {
 } from 'lucide-react';
 import { formatPhoneNumber, formatDDMonthYYYY, isListingExpired } from '../services/discoveryService';
 import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
-import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
-import { resolveListingImage } from '../utils/listingImage';
+import { coreBusinessSearchTerm, businessesMatch, apostropheTolerantLike } from '../utils/businessMatch';
+import { resolveListingImage, getActiveSpecialNotice } from '../utils/listingImage';
 
 const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
 
@@ -82,11 +82,11 @@ export default function DiningDetails() {
     if (!dirId && bName.length < 2) return undefined;
     (async () => {
       try {
-        const dirFullCols = 'id, slug, name, link, phone, community, location, image_url, default_image_url, image_expires_at, notes';
+        const dirFullCols = 'id, slug, name, link, phone, community, location, image_url, default_image_url, image_expires_at, hours, special_notice, special_notice_expires_at, notes';
         const dirBaseCols = 'id, slug, name, link, phone, community, location, image_url, notes';
         const safeDirSelect = async (build) => {
           let res = await build(dirFullCols);
-          if (res.error && /default_image_url|image_expires_at/.test(res.error.message || '')) {
+          if (res.error && /default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at/.test(res.error.message || '')) {
             res = await build(dirBaseCols);
           }
           return res;
@@ -97,13 +97,13 @@ export default function DiningDetails() {
           if (data && data[0]) row = data[0];
         }
         if (!row && bName.length >= 2) {
-          const pattern = bName.replace(/[\\%_]/g, '\\$&');
+          const pattern = apostropheTolerantLike(bName);
           const { data } = await safeDirSelect((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', pattern).limit(1));
           if (data && data[0]) row = data[0];
           if (!row) {
             const coreBase = coreBusinessSearchTerm(bName);
             if (coreBase.length >= 3) {
-              const sPat = coreBase.replace(/[\\%_]/g, '\\$&');
+              const sPat = apostropheTolerantLike(coreBase);
               const { data: fb } = await safeDirSelect((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10));
               const hit = (fb || []).find((r) => businessesMatch(bName, r.name));
               if (hit) row = hit;
@@ -116,27 +116,47 @@ export default function DiningDetails() {
         }
 
         // Load all other active dining specials for this restaurant so they display together at the top
-        if (bName.length >= 3) {
+        if (bName.length >= 3 || row?.id || dirId) {
           const coreBase = coreBusinessSearchTerm(row?.name || bName);
-          const fuzzyBase = (coreBase.length >= 3 ? coreBase : bName).replace(/[\\%_]/g, '\\$&');
+          const fuzzyBase = apostropheTolerantLike(coreBase.length >= 3 ? coreBase : bName);
           const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+          const resolvedDirId = row?.id || dirId || null;
           let sq = supabase
             .from('vendor_events')
-            .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+            .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
             .eq('status', 'approved')
             .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
             .or(`expires_after.is.null,expires_after.gte.${today}`)
-            .ilike('business_name', `%${fuzzyBase}%`)
             .order('event_start_date', { ascending: true, nullsFirst: false })
             .limit(20);
+          if (resolvedDirId && fuzzyBase) {
+            sq = sq.or(`directory_listing_id.eq.${resolvedDirId},business_name.ilike.%${fuzzyBase}%`);
+          } else if (resolvedDirId) {
+            sq = sq.eq('directory_listing_id', resolvedDirId);
+          } else {
+            sq = sq.ilike('business_name', `%${fuzzyBase}%`);
+          }
           if (curId && !restaurant?._fromDirectoryOnly) sq = sq.neq('id', curId);
-          const { data: spRows } = await sq;
+          let { data: spRows, error: spErr } = await sq;
+          if (spErr && /directory_listing_id/.test(spErr.message || '')) {
+            let fbq = supabase
+              .from('vendor_events')
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+              .eq('status', 'approved')
+              .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
+              .or(`expires_after.is.null,expires_after.gte.${today}`)
+              .ilike('business_name', `%${fuzzyBase}%`)
+              .order('event_start_date', { ascending: true, nullsFirst: false })
+              .limit(20);
+            if (curId && !restaurant?._fromDirectoryOnly) fbq = fbq.neq('id', curId);
+            ({ data: spRows } = await fbq);
+          }
           if (alive && Array.isArray(spRows)) {
             const refName = row?.name || bName;
             setOtherSpecials(spRows.filter((s) =>
               !isRegularMenuTitle(s.title) &&
               !isListingExpired(s) &&
-              (businessesMatch(refName, s.business_name) || businessesMatch(bName, s.business_name))
+              ((resolvedDirId && s.directory_listing_id && s.directory_listing_id === resolvedDirId) || businessesMatch(refName, s.business_name) || businessesMatch(bName, s.business_name))
             ));
           }
         }
@@ -201,12 +221,12 @@ export default function DiningDetails() {
           }
           let dirRes = await supabase
             .from('directory_listings')
-            .select('id, slug, name, category, community, location, phone, link, image_url, default_image_url, image_expires_at, notes')
+            .select('id, slug, name, category, community, location, phone, link, image_url, default_image_url, image_expires_at, hours, special_notice, special_notice_expires_at, notes')
             .eq('status', 'approved')
             .or(slugOrAliasFilter(slug))
             .limit(1)
             .maybeSingle();
-          if (dirRes.error && /default_image_url|image_expires_at/.test(dirRes.error.message || '')) {
+          if (dirRes.error && /default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at/.test(dirRes.error.message || '')) {
             dirRes = await supabase
               .from('directory_listings')
               .select('id, slug, name, category, community, location, phone, link, image_url, notes')
@@ -217,7 +237,7 @@ export default function DiningDetails() {
           }
           const dirRow = dirRes.data;
           if (dirRow && isMounted) {
-            const corePat = coreBusinessSearchTerm(dirRow.name).replace(/[\\%_]/g, '\\$&');
+            const corePat = apostropheTolerantLike(coreBusinessSearchTerm(dirRow.name));
             const { data: veRows } = await supabase
               .from('vendor_events')
               .select('slug, title, business_name, category, event_start_date, expires_after, event_date_label, date_type, recurrence_rule')
@@ -627,6 +647,39 @@ export default function DiningDetails() {
 
             <div className="min-w-0 space-y-5">
               {/* 1. Full Description & Details (First in right column) */}
+              {(() => {
+                const noticeSrc = businessDir || restaurant?._dirRow || restaurant;
+                const activeNotice = getActiveSpecialNotice(noticeSrc);
+                const bizHours = String(noticeSrc?.hours || '').trim();
+                return (
+                  <>
+                    {activeNotice && (
+                      <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 sm:p-5 space-y-1.5 shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                            <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+                            <span>Special Hours &amp; Notice</span>
+                          </p>
+                          {noticeSrc?.special_notice_expires_at && (
+                            <span className="text-xs font-bold text-amber-800">
+                              Through {noticeSrc.special_notice_expires_at}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm sm:text-base font-semibold text-amber-950 leading-relaxed whitespace-pre-line">
+                          {activeNotice}
+                        </p>
+                      </div>
+                    )}
+                    {bizHours && (
+                      <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 flex items-start gap-2.5 text-sm sm:text-base text-slate-800">
+                        <Clock className="w-4 h-4 text-[#00008b] shrink-0 mt-1" />
+                        <span><strong className="text-[#00008b]">Hours:</strong> {bizHours}</span>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               {(!isNoCurrentSpecial || effectiveSummary) && (
                 <div>
                   <h2 className="text-lg font-bold text-slate-950 mb-2.5 flex items-center gap-2">

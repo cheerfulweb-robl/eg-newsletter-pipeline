@@ -68,3 +68,14 @@ export function resolveListingImage(
   }
   return siteFallback;
 }
+
+/**
+ * Return the active (non-expired) special notice / holiday hours string for a business, or null.
+ */
+export function getActiveSpecialNotice(business, todayYmd = getTorontoTodayYMD()) {
+  if (!business) return null;
+  const notice = String(business.special_notice || '').trim();
+  if (!notice) return null;
+  if (isImageExpired(business.special_notice_expires_at, todayYmd)) return null;
+  return notice;
+}

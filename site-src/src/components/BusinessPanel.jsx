@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
-import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
-import { resolveBusinessImage } from '../utils/listingImage';
+import { coreBusinessSearchTerm, businessesMatch, apostropheTolerantLike } from '../utils/businessMatch';
+import { resolveBusinessImage, getActiveSpecialNotice } from '../utils/listingImage';
 import { matchEventToCalendarDay, isListingExpired } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
 
@@ -83,14 +83,14 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     if (businessName.length < 3) return undefined;
     (async () => {
       try {
-        const pattern = businessName.replace(/[\\%_]/g, '\\$&');
+        const pattern = apostropheTolerantLike(businessName);
         const coreBase = coreBusinessSearchTerm(businessName) || businessName;
-        const fuzzyBase = coreBase.replace(/[\\%_]/g, '\\$&');
+        const fuzzyBase = apostropheTolerantLike(coreBase);
         const safeTokens = coreBase
           .replace(/[,()]/g, ' ')
           .split(/\s+/)
           .filter((t) => t.length >= 3 && !/^(the|and|for|of)$/i.test(t));
-        const escLike = (v) => String(v || '').replace(/[\\%_]/g, '\\$&');
+        const escLike = (v) => apostropheTolerantLike(v);
         const spacedLike = safeTokens.length ? `%${safeTokens.map(escLike).join('%')}%` : `%${fuzzyBase}%`;
         const leadToken = safeTokens[0] || '';
         const leadPrefix = leadToken.length >= 8 ? leadToken.slice(0, 6) : leadToken;
@@ -99,11 +99,11 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         const dirId = listingProp?.id || event?.directory_listing_id || null;
         const resolveDir = async () => {
           if (listingProp) return { data: [listingProp] };
-          const dirFullCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url, default_image_url, image_expires_at';
+          const dirFullCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url, default_image_url, image_expires_at, hours, special_notice, special_notice_expires_at';
           const dirBaseCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url';
           const safeDirQuery = async (build) => {
             let res = await build(dirFullCols);
-            if (res.error && /default_image_url|image_expires_at/.test(res.error.message || '')) {
+            if (res.error && /default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at/.test(res.error.message || '')) {
               res = await build(dirBaseCols);
             }
             return res;
@@ -378,6 +378,26 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     </div>
   ) : null;
 
+  const activeSpecialNotice = getActiveSpecialNotice(listing);
+  const specialNoticeBlock = activeSpecialNotice ? (
+    <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 sm:p-5 space-y-1.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+          <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+          <span>Special Hours &amp; Notice</span>
+        </p>
+        {listing?.special_notice_expires_at && (
+          <span className="text-xs font-bold text-amber-800">
+            Through {listing.special_notice_expires_at}
+          </span>
+        )}
+      </div>
+      <p className="text-sm sm:text-base font-semibold text-amber-950 leading-relaxed whitespace-pre-line">
+        {activeSpecialNotice}
+      </p>
+    </div>
+  ) : null;
+
   return (
     <section className={`${page === 'business' ? 'mt-4' : 'mt-8'} bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 space-y-6`}>
       {page !== 'business' ? (
@@ -432,6 +452,13 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                     <span>No website provided</span>
                   </div>
                 )}
+              </div>
+            )}
+            {specialNoticeBlock}
+            {listing?.hours && String(listing.hours).trim() && (
+              <div className="flex items-start gap-2 text-sm text-gray-700">
+                <Clock className="w-4 h-4 text-[#00008b] shrink-0 mt-0.5" />
+                <span><strong>Hours:</strong> {String(listing.hours).trim()}</span>
               </div>
             )}
             {listing?.notes && String(listing.notes).trim() && (
@@ -491,6 +518,13 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               </div>
             )}
             <div className="min-w-0 space-y-4">
+              {specialNoticeBlock}
+              {listing?.hours && String(listing.hours).trim() && (
+                <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 flex items-start gap-2.5 text-sm sm:text-base text-gray-800">
+                  <Clock className="w-4 h-4 text-[#00008b] shrink-0 mt-1" />
+                  <span><strong className="text-[#00008b]">Hours:</strong> {String(listing.hours).trim()}</span>
+                </div>
+              )}
               {listing?.notes && String(listing.notes).trim() && (
                 <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 space-y-1.5">
                   <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">

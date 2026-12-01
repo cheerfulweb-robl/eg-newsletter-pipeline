@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isListingExpired, parseToMidnight } from '../src/services/discoveryService.js';
-import { businessesMatch, coreBusinessSearchTerm } from '../src/utils/businessMatch.js';
+import { businessesMatch, coreBusinessSearchTerm, apostropheTolerantLike } from '../src/utils/businessMatch.js';
 
 const dec1 = new Date(2026, 11, 1, 0, 0, 0, 0); // Dec 1, 2026
 
@@ -14,6 +14,14 @@ describe('businessMatch canonical linking', () => {
   it('links Lake Simcoe Arms with Lake Simcoe Arms Pub & Restaurant', () => {
     expect(coreBusinessSearchTerm('Lake Simcoe Arms Pub & Restaurant')).toBe('Lake Simcoe Arms');
     expect(businessesMatch('Lake Simcoe Arms', 'Lake Simcoe Arms Pub & Restaurant')).toBe(true);
+  });
+
+  it('links Tatlows, Tatlow\'s, and Tatlows Broiler Bar with apostrophe tolerance', () => {
+    expect(businessesMatch('Tatlows', 'Tatlows Broiler Bar')).toBe(true);
+    expect(businessesMatch("Tatlow's", 'Tatlows Broiler Bar')).toBe(true);
+    expect(businessesMatch("Tatlow's", 'Tatlows')).toBe(true);
+    expect(apostropheTolerantLike("Tatlow's")).toBe('Tatlow%s');
+    expect(apostropheTolerantLike('Tatlows')).toBe('Tatlow%s');
   });
 
   it('never false-matches distinct businesses sharing only a town name', () => {

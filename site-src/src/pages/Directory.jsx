@@ -298,7 +298,6 @@ export default function Directory() {
     }
 
     setSearchParams(params);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const setPage = (newPage) => {

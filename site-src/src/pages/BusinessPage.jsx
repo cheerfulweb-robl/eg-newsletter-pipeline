@@ -28,14 +28,14 @@ export default function BusinessPage() {
     setState('loading');
     (async () => {
       const baseCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url';
-      const optCols = ['gallery_urls', 'menu_items', 'menu_updated_at', 'default_image_url', 'image_expires_at'];
+      const optCols = ['gallery_urls', 'menu_items', 'menu_updated_at', 'default_image_url', 'image_expires_at', 'hours', 'special_notice', 'special_notice_expires_at'];
       const runSelect = (cols) => {
         let q = supabase.from('directory_listings').select(cols).eq('status', 'approved');
         q = isUuid(slug) ? q.eq('id', slug) : q.or(slugOrAliasFilter(slug));
         return q.limit(1);
       };
       let { data, error } = await runSelect(`${baseCols}, ${optCols.join(', ')}`);
-      if (error && /menu_items|menu_updated_at|gallery_urls|default_image_url|image_expires_at/.test(error.message || '')) {
+      if (error && /menu_items|menu_updated_at|gallery_urls|default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at/.test(error.message || '')) {
         const remaining = optCols.filter((c) => !String(error.message || '').includes(c));
         const res = await runSelect(remaining.length ? `${baseCols}, ${remaining.join(', ')}` : baseCols);
         data = res.data;

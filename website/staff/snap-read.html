@@ -56,7 +56,10 @@
                     <h1 style="margin:0; font-size:24px; color:#00008b;">&#128248; Snap &amp; Read Menu / Flyer</h1>
                     <p style="margin:4px 0 0 0; font-size:14px; color:#475569;">Take a photo of a menu board or flyer (compressed to &lt;150 KB WebP), preview it, then tap <strong>Read with AI</strong>.</p>
                 </div>
-                <a href="/staff/admin-approvals.html" class="btn btn-secondary btn-sm">&larr; Approvals Queue</a>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="/staff/businesses.html" class="btn btn-secondary btn-sm">&larr; Business Directory</a>
+                    <a href="/staff/admin-approvals.html" class="btn btn-secondary btn-sm">&larr; Approvals Queue</a>
+                </div>
             </div>
 
             <details class="wg-admin-guide">
@@ -100,7 +103,8 @@
                                     <option value="dining">Dining Special Listing</option>
                                     <option value="event">Community / Business Event</option>
                                     <option value="sale">Local Store Sale / Deal</option>
-                                    <option value="business_info">Business Page: About / Info Update</option>
+                                    <option value="business_info">Business Page: About / Hours / Info Update</option>
+                                    <option value="create_business">Create Business (Business Card / Flyer)</option>
                                 </select>
                             </label>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -368,7 +372,7 @@
                 const { data, error } = await c.functions.invoke("admin-extract-media", {
                     headers: { Authorization: `Bearer ${token}` },
                     body: {
-                        target_kind: targetKind,
+                        target_kind: targetKind === "create_business" ? "business_info" : targetKind,
                         business_name: bizName,
                         image_base64: currentMedia.base64 || undefined,
                         storage_path: currentMedia.storagePath || undefined,
@@ -400,7 +404,6 @@
             if ($("media-biz-name")) $("media-biz-name").value = "";
             setStatus("");
             window.wgLoadMediaInbox && window.wgLoadMediaInbox();
-            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         function showPostSaveActions(target, msg) {
@@ -433,7 +436,7 @@
             let s = String(name || "").toLowerCase().trim();
             s = s.replace(/^the\s+/, "");
             s = s.replace(/\([^)]*\)/g, " ");
-            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house|pub|restaurant|grill|bistro|cafe|café|bakery|pizzeria|bar)\b/g, " ");
+            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|broiler\s*(?:&|and)?\s*bar|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house|pub|restaurant|grill|bistro|broiler|cafe|café|bakery|pizzeria|bar)\b/g, " ");
             s = s.replace(/\s*(?:-\s*)?\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina|ontario|on)\s*$/g, " ");
             return s.replace(/[^a-z0-9]+/g, "");
         }
@@ -442,10 +445,14 @@
             let s = String(name || "").trim();
             s = s.replace(/\([^)]*\)/g, " ");
             s = s.replace(/\s+-\s+.*$/, " ");
-            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house)\b/gi, " ");
+            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|broiler\s*(?:&|and)?\s*bar|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house)\b/gi, " ");
             s = s.replace(/\s+\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina)\s*$/gi, " ");
             s = s.replace(/\s+/g, " ").trim();
             return s.length >= 4 ? s : String(name || "").trim();
+        }
+
+        function apostropheLike(v) {
+            return String(v || "").trim().replace(/[\\%_]/g, "\\$&").replace(/['’]/g, "%").replace(/\b([a-zA-Z]{4,})s\b/g, "$1%s").replace(/%+/g, "%");
         }
 
         function findMatchingBusiness(rawName) {
@@ -472,7 +479,7 @@
             const local = findMatchingBusiness(q);
             if (local) return local;
             if (!c) return null;
-            const esc = (v) => v.replace(/[\\%_]/g, "\\$&");
+            const esc = (v) => apostropheLike(v);
             const { data: exactRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").ilike("name", esc(q)).limit(1);
             if (exactRows && exactRows[0]) return exactRows[0];
             const core = coreBizSearchTerm(q);
@@ -732,35 +739,369 @@
                     const secCount = Array.isArray(finalMenu.sections) ? finalMenu.sections.length : 0;
                     showPostSaveActions(updated[0], `Saved menu to ${updated[0].name} (${secCount} section${secCount === 1 ? "" : "s"} total)!`);
                 };
-            } else if (kind === "business_info") {
+            } else if (kind === "create_business") {
+                const initName = ex.business_name || bizName || "";
+                const initCat = BIZ_CATEGORIES.find((c) => c.toLowerCase() === String(ex.category || "").toLowerCase()) || "Local Business";
+                const catOpts = BIZ_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}"${c === initCat ? " selected" : ""}>${escapeHtml(c)}</option>`).join("");
+                const cbImgHtml = hasScanPhoto
+                    ? `<div style="margin-top:4px;padding:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;display:grid;gap:8px;">
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:15px;font-weight:800;color:#1e3a8a;margin:0;">
+                            <input type="checkbox" id="media-cb-use-img" checked style="width:20px;height:20px;margin-top:2px;">
+                            <span>Use this uploaded image as the Business Photo</span>
+                        </label>
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:14px;font-weight:700;color:#1e3a8a;margin:0;">
+                            <input type="checkbox" id="media-cb-save-default-img" checked style="width:18px;height:18px;margin-top:2px;">
+                            <span>Also save as this business&rsquo;s permanent Custom Default Image</span>
+                        </label>
+                        <label style="font-size:14px;font-weight:800;color:#1e3a8a;margin:0;">Image Expiry Date (optional — leave blank for permanent photo)
+                            <input type="date" id="media-cb-img-exp" class="form-control" style="font-size:16px;margin-top:4px;">
+                        </label>
+                    </div>`
+                    : "";
                 box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
                     ${toggleImg}
                     ${warningsHtml}
-                    <label style="font-size:13px;font-weight:800;">Public Description<textarea id="media-bi-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.description || "")}</textarea></label>
-                    <label style="font-size:13px;font-weight:800;">Phone<input id="media-bi-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
-                    ${bizImageReplaceHtml}
-                    <button type="button" id="media-save-bi-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Update Business Page</button>
+                    <strong style="font-size:16px;color:#166534;">&#127970; Create New Business Listing</strong>
+                    <label style="font-size:14px;font-weight:800;">Business Name *<input id="media-cb-name" class="form-control" style="font-size:16px;" value="${escapeHtml(initName)}" placeholder="e.g. Tatlows"></label>
+                    <div id="media-cb-dup-hint" style="font-size:13px;font-weight:700;"></div>
+                    <label style="font-size:14px;font-weight:800;">Category *<select id="media-cb-cat" class="form-control" style="font-size:16px;"><option value="">-- Select Category --</option>${catOpts}</select></label>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+                        <label style="font-size:14px;font-weight:800;">Street Address / Location<input id="media-cb-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.address || "")}" placeholder="e.g. 19000 Yonge St, Holland Landing"></label>
+                        <label style="font-size:14px;font-weight:800;">Community / Town<input id="media-cb-comm" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.community || "")}" placeholder="e.g. Holland Landing, Mount Albert, Queensville"></label>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+                        <label style="font-size:14px;font-weight:800;">Phone<input id="media-cb-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
+                        <label style="font-size:14px;font-weight:800;">Website (optional)<input id="media-cb-link" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.website || "")}" placeholder="https://..."></label>
+                    </div>
+                    <label style="font-size:14px;font-weight:800;">Regular Hours (optional)<input id="media-cb-hours" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.hours || "")}" placeholder="e.g. Mon–Fri 9 AM – 5 PM"></label>
+                    <label style="font-size:14px;font-weight:800;">Public Description / Services<textarea id="media-cb-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.description || "")}</textarea></label>
+                    <label style="font-size:14px;font-weight:800;">Additional Info (contact person, email, reservations, parking, social, etc.)<textarea id="media-cb-extra" class="form-control" rows="2" style="font-size:16px;" placeholder="Optional extra details from the business card or flyer...">${escapeHtml(ex.additional_info || "")}</textarea></label>
+                    <div style="padding:10px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;display:grid;gap:8px;">
+                        <label style="font-size:14px;font-weight:800;color:#92400e;margin:0;">Special / Holiday Hours Notice (optional)
+                            <textarea id="media-cb-notice" class="form-control" rows="2" style="font-size:16px;margin-top:4px;" placeholder="e.g. Christmas Eve Hours: Open 8 AM – 2 PM">${escapeHtml(ex.special_notice || "")}</textarea>
+                        </label>
+                        <label style="font-size:13px;font-weight:800;color:#92400e;margin:0;">Notice Expiry Date (auto-hides notice after this date)
+                            <input type="date" id="media-cb-notice-exp" class="form-control" style="font-size:16px;margin-top:4px;" value="${escapeHtml(ex.special_notice_expires_at || "")}">
+                        </label>
+                    </div>
+                    ${cbImgHtml}
+                    <button type="button" id="media-create-biz-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:16px;">Create Business Listing</button>
                 </div>`;
+                const cbNameEl = $("media-cb-name");
+                const cbDupHint = $("media-cb-dup-hint");
+                const syncCbDup = () => {
+                    const hit = findMatchingBusiness(cbNameEl.value.trim());
+                    if (hit) {
+                        cbDupHint.style.color = "#b45309";
+                        cbDupHint.textContent = `⚠ Existing business found: "${hit.name}". Use "About / Hours / Info Update" to update it instead of creating a duplicate.`;
+                    } else {
+                        cbDupHint.style.color = "#065f46";
+                        cbDupHint.textContent = cbNameEl.value.trim() ? "✓ No matching duplicate found — ready to create." : "";
+                    }
+                };
+                syncCbDup();
+                cbNameEl.addEventListener("input", syncCbDup);
+                $("media-create-biz-btn").onclick = async () => {
+                    const c = window.GeorginaStore.getClient();
+                    const name = cbNameEl.value.trim();
+                    if (!name) { setStatus("Business Name is required.", false); return; }
+                    const existingDup = await resolveExistingBusiness(c, name);
+                    if (existingDup) {
+                        setStatus(`Duplicate prevented: "${existingDup.name}" already exists in the directory. Switch to "Business Page: About / Hours / Info Update" to attach this info to its existing page.`, false);
+                        if ($("media-biz-name")) $("media-biz-name").value = existingDup.name;
+                        return;
+                    }
+                    const btn = $("media-create-biz-btn");
+                    btn.disabled = true;
+                    btn.textContent = "Creating...";
+                    const desc = $("media-cb-desc").value.trim();
+                    const extra = $("media-cb-extra").value.trim();
+                    const hours = $("media-cb-hours").value.trim();
+                    const notice = $("media-cb-notice").value.trim();
+                    const noticeExp = $("media-cb-notice-exp").value || null;
+                    const combinedNotes = [desc, extra].filter(Boolean).join("\n\n") || null;
+                    const payload = {
+                        name,
+                        slug: slugify(name),
+                        category: $("media-cb-cat").value.trim() || "Local Business",
+                        location: $("media-cb-loc").value.trim() || "",
+                        community: $("media-cb-comm").value.trim() || "",
+                        phone: $("media-cb-phone").value.trim() || null,
+                        link: $("media-cb-link").value.trim() || null,
+                        notes: combinedNotes,
+                        hours: hours || null,
+                        special_notice: notice || null,
+                        special_notice_expires_at: notice ? noticeExp : null,
+                        listing_type: "business",
+                        source: "curated",
+                        status: "approved",
+                    };
+                    if ($("media-cb-use-img")?.checked) {
+                        const scanImg = await getPermanentScanImageUrl();
+                        if (scanImg) {
+                            payload.image_url = scanImg;
+                            if ($("media-cb-save-default-img")?.checked) payload.default_image_url = scanImg;
+                            if ($("media-cb-img-exp")?.value) payload.image_expires_at = $("media-cb-img-exp").value;
+                        }
+                    }
+                    let { data: created, error } = await c.from("directory_listings").insert([payload]).select("id, name, slug").single();
+                    if (error && /hours|special_notice|special_notice_expires_at|default_image_url|image_expires_at/.test(error.message || "")) {
+                        const fallbackParts = [combinedNotes];
+                        if (hours && /hours/.test(error.message || "")) fallbackParts.push(`Hours: ${hours}`);
+                        if (notice && /special_notice/.test(error.message || "")) fallbackParts.push(`Special Notice: ${notice}`);
+                        payload.notes = fallbackParts.filter(Boolean).join("\n\n") || null;
+                        delete payload.hours;
+                        delete payload.special_notice;
+                        delete payload.special_notice_expires_at;
+                        delete payload.default_image_url;
+                        delete payload.image_expires_at;
+                        ({ data: created, error } = await c.from("directory_listings").insert([payload]).select("id, name, slug").single());
+                    }
+                    btn.disabled = false;
+                    btn.textContent = "Create Business Listing";
+                    if (error) { setStatus("Create failed: " + error.message, false); return; }
+                    if (!allBizNames.includes(created.name)) allBizNames.push(created.name);
+                    if (!allBusinesses.some((b) => b.id === created.id)) allBusinesses.push({ id: created.id, name: created.name, slug: created.slug, location: payload.location, community: payload.community });
+                    if ($("media-biz-name")) $("media-biz-name").value = created.name;
+                    if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
+                    showPostSaveActions(created, `Created business "${created.name}"!`);
+                };
+            } else if (kind === "business_info") {
+                const initBiMatched = findMatchingBusiness(bizName) || findMatchingBusiness(ex.business_name);
+                const initBiBizDisplay = (initBiMatched && initBiMatched.name) || bizName || ex.business_name || "";
+                const descLooksLikeHoliday = !ex.special_notice && /\b(christmas|holiday|boxing day|new year|easter|thanksgiving|special hours|holiday hours|closed\s+(dec|jan|on))\b/i.test(String(ex.description || ""));
+                const initNotice = ex.special_notice || (descLooksLikeHoliday ? ex.description : "") || "";
+                const initDesc = descLooksLikeHoliday ? "" : (ex.description || "");
+                const initNoticeExp = ex.special_notice_expires_at || "";
+                const initNoticeStart = ex.special_notice_start_date || initNoticeExp || "";
+                const initNoticeTitle = ex.special_notice_title || (initNotice ? "Special / Holiday Hours" : "");
+                const defaultDescMode = initNotice && !initDesc ? "keep" : "append";
+                box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
+                    ${toggleImg}
+                    ${warningsHtml}
+                    <div style="position:relative;">
+                        <label style="font-size:15px;font-weight:800;display:block;">Target Business *
+                            <input id="media-bi-biz" autocomplete="off" class="form-control" style="font-size:16px;" value="${escapeHtml(initBiBizDisplay)}" placeholder="Start typing business name...">
+                        </label>
+                        <div id="media-bi-biz-dd" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:45;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #94a3b8;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.12);margin-top:4px;"></div>
+                        <div id="media-bi-biz-match" style="margin-top:5px;font-size:13px;font-weight:700;"></div>
+                    </div>
+                    <div style="padding:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;display:grid;gap:8px;">
+                        <strong style="font-size:15px;color:#92400e;">&#128338; Special Hours / Holiday Notice (shown on Business &amp; Dining pages)</strong>
+                        <textarea id="media-bi-notice" class="form-control" rows="3" style="font-size:16px;" placeholder="e.g. Christmas Eve Hours: Open 8 AM – 2 PM. Closed Christmas Day.">${escapeHtml(initNotice)}</textarea>
+                        <label style="font-size:13px;font-weight:800;color:#92400e;margin:0;">Notice Expiry Date (optional — auto-hides after this date without erasing your About description)
+                            <input type="date" id="media-bi-notice-exp" class="form-control" style="font-size:16px;margin-top:4px;" value="${escapeHtml(initNoticeExp)}">
+                        </label>
+                    </div>
+                    <label style="font-size:14px;font-weight:800;">Regular Hours (optional — leave blank to keep existing)<input id="media-bi-hours" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.hours || "")}" placeholder="e.g. Mon–Sun 8 AM – 9 PM"></label>
+                    <label style="font-size:14px;font-weight:800;">Public Description / About Text<textarea id="media-bi-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(initDesc)}</textarea></label>
+                    <div style="padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;display:grid;gap:6px;">
+                        <span style="font-size:12px;font-weight:800;color:#166534;">How should Public Description be saved?</span>
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;font-weight:700;margin:0;"><input type="radio" name="media-bi-desc-mode" value="append"${defaultDescMode === "append" ? " checked" : ""}> Keep existing description &amp; append new text</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;font-weight:700;margin:0;"><input type="radio" name="media-bi-desc-mode" value="keep"${defaultDescMode === "keep" ? " checked" : ""}> Leave existing description unchanged</label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;font-weight:700;margin:0;"><input type="radio" name="media-bi-desc-mode" value="replace"> Replace entire description</label>
+                    </div>
+                    <label style="font-size:14px;font-weight:800;">Additional Info (optional — appended cleanly)<textarea id="media-bi-extra" class="form-control" rows="2" style="font-size:16px;">${escapeHtml(ex.additional_info || "")}</textarea></label>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+                        <label style="font-size:13px;font-weight:800;">Phone (leave blank to keep)<input id="media-bi-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Website (leave blank to keep)<input id="media-bi-website" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.website || "")}"></label>
+                    </div>
+                    <label style="font-size:13px;font-weight:800;">Street Address (leave blank to keep)<input id="media-bi-address" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.address || "")}"></label>
+                    <div style="padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;display:grid;gap:8px;">
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:15px;font-weight:800;color:#0f172a;margin:0;">
+                            <input type="checkbox" id="media-bi-also-publish" style="width:20px;height:20px;margin-top:2px;">
+                            <span>Also publish as a dated listing on Events / Dining / Sales</span>
+                        </label>
+                        <div id="media-bi-pub-fields" style="display:none;gap:8px;">
+                            <label style="font-size:13px;font-weight:800;">Listing Title<input id="media-bi-pub-title" class="form-control" style="font-size:16px;" value="${escapeHtml(initNoticeTitle)}"></label>
+                            <label style="font-size:13px;font-weight:800;">Publish To
+                                <select id="media-bi-pub-kind" class="form-control" style="font-size:16px;">
+                                    <option value="dining">Dining Specials (/dining)</option>
+                                    <option value="event">Events Calendar (/events)</option>
+                                    <option value="sale">Local Store Sales (/sales)</option>
+                                </select>
+                            </label>
+                            <label style="font-size:13px;font-weight:800;">Date Line<input id="media-bi-pub-datelabel" class="form-control" style="font-size:16px;" placeholder="e.g. Dec 24, 8 AM – 2 PM" value="${escapeHtml(initNoticeStart || "")}"></label>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+                                <label style="font-size:13px;font-weight:800;">Start Date<input type="date" id="media-bi-pub-start" class="form-control" style="font-size:16px;" value="${escapeHtml(initNoticeStart)}"></label>
+                                <label style="font-size:13px;font-weight:800;">End Date<input type="date" id="media-bi-pub-end" class="form-control" style="font-size:16px;" value="${escapeHtml(initNoticeExp)}"></label>
+                            </div>
+                        </div>
+                    </div>
+                    ${bizImageReplaceHtml}
+                    <button type="button" id="media-save-bi-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:16px;">Update Business Page</button>
+                </div>`;
+                if ($("media-biz-img-exp") && initNoticeExp && !$("media-biz-img-exp").value) {
+                    $("media-biz-img-exp").value = initNoticeExp;
+                }
+                $("media-bi-also-publish").onchange = () => {
+                    $("media-bi-pub-fields").style.display = $("media-bi-also-publish").checked ? "grid" : "none";
+                };
+                let selectedBiBiz = initBiMatched || null;
+                const biBizInp = $("media-bi-biz");
+                const biBizDd = $("media-bi-biz-dd");
+                const biBizMatchEl = $("media-bi-biz-match");
+                const syncBiBizStatus = () => {
+                    const val = biBizInp.value.trim();
+                    if (!selectedBiBiz || selectedBiBiz.name.toLowerCase() !== val.toLowerCase()) {
+                        selectedBiBiz = findMatchingBusiness(val);
+                    }
+                    if (selectedBiBiz) {
+                        biBizMatchEl.style.color = "#065f46";
+                        biBizMatchEl.textContent = `✓ Will update existing business: ${selectedBiBiz.name}`;
+                    } else {
+                        biBizMatchEl.style.color = "#b45309";
+                        biBizMatchEl.textContent = "⚠ Not matched to an existing business yet — pick from suggestions above or a new business prompt will open.";
+                    }
+                };
+                syncBiBizStatus();
+                const renderBiBizMatches = () => {
+                    const q = biBizInp.value.trim().toLowerCase();
+                    if (q.length < 2) { biBizDd.style.display = "none"; return; }
+                    const qKey = normalizeBizKey(q);
+                    const matches = allBusinesses.filter((b) => {
+                        const bn = String(b.name || "").toLowerCase();
+                        return bn.includes(q) || (qKey.length >= 4 && normalizeBizKey(b.name).includes(qKey));
+                    }).slice(0, 12);
+                    if (!matches.length) { biBizDd.style.display = "none"; return; }
+                    biBizDd.innerHTML = matches.map((b) => `<button type="button" data-bi-biz-id="${escapeHtml(b.id)}" style="display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid #e2e8f0;background:#fff;font-size:15px;font-weight:700;color:#0f172a;cursor:pointer;">${escapeHtml(b.name)}</button>`).join("");
+                    biBizDd.style.display = "block";
+                };
+                biBizInp.addEventListener("input", () => { syncBiBizStatus(); renderBiBizMatches(); });
+                biBizInp.addEventListener("focus", renderBiBizMatches);
+                biBizDd.addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-bi-biz-id]");
+                    if (!btn) return;
+                    const found = allBusinesses.find((b) => b.id === btn.dataset.biBizId);
+                    if (found) {
+                        selectedBiBiz = found;
+                        biBizInp.value = found.name;
+                        if ($("media-biz-name")) $("media-biz-name").value = found.name;
+                        syncBiBizStatus();
+                    }
+                    biBizDd.style.display = "none";
+                });
+                document.addEventListener("click", (e) => {
+                    if (!biBizInp.contains(e.target) && !biBizDd.contains(e.target)) biBizDd.style.display = "none";
+                });
                 $("media-save-bi-btn").onclick = async () => {
                     const c = window.GeorginaStore.getClient();
-                    const targetBiz = $("media-biz-name").value.trim() || bizName;
+                    const targetBiz = biBizInp.value.trim() || $("media-biz-name").value.trim() || bizName;
                     if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
-                    const upd = { notes: $("media-bi-desc").value.trim() || null };
-                    if ($("media-bi-phone").value.trim()) upd.phone = $("media-bi-phone").value.trim();
-                    const matchedBiBiz = await resolveExistingBusiness(c, targetBiz);
-                    const updQ = matchedBiBiz
-                        ? c.from("directory_listings").update(upd).eq("id", matchedBiBiz.id).select("id, name, slug")
-                        : c.from("directory_listings").update(upd).ilike("name", targetBiz).select("id, name, slug");
-                    const { data: updated, error } = await updQ;
-                    if (error) { setStatus("Update failed: " + error.message, false); return; }
-                    if (!updated || !updated.length) { renderNewBusinessPrompt(targetBiz, upd, "Save Info"); return; }
-                    if ($("media-biz-replace-img")?.checked) {
-                        const scanImg = await getPermanentScanImageUrl();
-                        const imgExp = $("media-biz-img-exp")?.value || null;
-                        if (scanImg) await applyBusinessScanImageUpdate(c, updated[0].id, scanImg, imgExp);
+                    const matchedBiBiz = (selectedBiBiz && selectedBiBiz.name.toLowerCase() === targetBiz.toLowerCase())
+                        ? selectedBiBiz
+                        : await resolveExistingBusiness(c, targetBiz);
+                    const noticeText = $("media-bi-notice").value.trim();
+                    const noticeExp = $("media-bi-notice-exp").value || null;
+                    const hoursText = $("media-bi-hours").value.trim();
+                    const newDescText = $("media-bi-desc").value.trim();
+                    const extraText = $("media-bi-extra").value.trim();
+                    const descMode = document.querySelector('input[name="media-bi-desc-mode"]:checked')?.value || "append";
+                    const phoneVal = $("media-bi-phone").value.trim();
+                    const webVal = $("media-bi-website").value.trim();
+                    const addrVal = $("media-bi-address").value.trim();
+                    if (!matchedBiBiz) {
+                        const fallbackPayload = {
+                            notes: [newDescText, extraText, noticeText ? `Special Notice: ${noticeText}` : ""].filter(Boolean).join("\n\n") || null,
+                            phone: phoneVal || null,
+                            link: webVal || null,
+                            location: addrVal || "",
+                        };
+                        renderNewBusinessPrompt(targetBiz, fallbackPayload, "Save Info");
+                        return;
                     }
+                    const { data: curRows } = await c.from("directory_listings").select("id, name, slug, notes, location, community").eq("id", matchedBiBiz.id).limit(1);
+                    const curRow = (curRows && curRows[0]) || matchedBiBiz;
+                    const existingNotes = String(curRow.notes || "").trim();
+                    const upd = {};
+                    const addlChunk = [newDescText, extraText].filter(Boolean).join("\n\n");
+                    if (descMode === "replace") {
+                        if (addlChunk) upd.notes = addlChunk;
+                    } else if (descMode === "append") {
+                        if (addlChunk) upd.notes = existingNotes ? `${existingNotes}\n\n${addlChunk}` : addlChunk;
+                    } else if (extraText) {
+                        upd.notes = existingNotes ? `${existingNotes}\n\n${extraText}` : extraText;
+                    }
+                    if (noticeText) {
+                        upd.special_notice = noticeText;
+                        upd.special_notice_expires_at = noticeExp;
+                    }
+                    if (hoursText) upd.hours = hoursText;
+                    if (phoneVal) upd.phone = phoneVal;
+                    if (webVal) upd.link = webVal;
+                    if (addrVal) upd.location = addrVal;
+
+                    let updated = [curRow];
+                    if (Object.keys(upd).length > 0) {
+                        let res = await c.from("directory_listings").update(upd).eq("id", matchedBiBiz.id).select("id, name, slug");
+                        if (res.error && /hours|special_notice|special_notice_expires_at/.test(res.error.message || "")) {
+                            const fbNotes = [upd.notes !== undefined ? upd.notes : existingNotes];
+                            if (hoursText) fbNotes.push(`Hours: ${hoursText}`);
+                            if (noticeText) fbNotes.push(`Special Notice${noticeExp ? ` (until ${noticeExp})` : ""}: ${noticeText}`);
+                            const fbUpd = { ...upd, notes: fbNotes.filter(Boolean).join("\n\n") };
+                            delete fbUpd.hours;
+                            delete fbUpd.special_notice;
+                            delete fbUpd.special_notice_expires_at;
+                            res = await c.from("directory_listings").update(fbUpd).eq("id", matchedBiBiz.id).select("id, name, slug");
+                        }
+                        if (res.error) { setStatus("Update failed: " + res.error.message, false); return; }
+                        if (res.data && res.data.length) updated = res.data;
+                    }
+
+                    const scanImgData = $("media-biz-replace-img")?.checked ? await getPermanentScanImageUrl() : null;
+                    const scanImgExp = $("media-biz-img-exp")?.value || noticeExp || null;
+                    if (scanImgData) {
+                        await applyBusinessScanImageUpdate(c, updated[0].id, scanImgData, scanImgExp);
+                    }
+
+                    let publishedEvUrl = "";
+                    if ($("media-bi-also-publish")?.checked) {
+                        const pubKind = $("media-bi-pub-kind").value || "dining";
+                        const pubTitle = $("media-bi-pub-title").value.trim() || `${updated[0].name} — Special Hours & Notice`;
+                        const pubSummary = [noticeText, newDescText, extraText].filter(Boolean).join("\n\n") || pubTitle;
+                        const pubStart = $("media-bi-pub-start").value || null;
+                        const pubEnd = $("media-bi-pub-end").value || noticeExp || null;
+                        const evRec = {
+                            title: pubTitle,
+                            business_name: updated[0].name,
+                            directory_listing_id: updated[0].id,
+                            community: curRow.community || "East Gwillimbury",
+                            location: addrVal || curRow.location || "East Gwillimbury, ON",
+                            event_date_label: $("media-bi-pub-datelabel").value.trim() || (pubStart || "Upcoming"),
+                            date_type: (pubStart && pubEnd && pubEnd !== pubStart) ? "date_range" : "one_time",
+                            event_start_date: pubStart,
+                            expires_after: pubEnd,
+                            summary: pubSummary,
+                            category: pubKind === "dining" ? "dining" : pubKind === "sale" ? "special_sale" : "community_events",
+                            submitter_email: adminEmail || "contact@welcomeeg.ca",
+                            status: "approved",
+                        };
+                        if (scanImgData) {
+                            evRec.image_url = scanImgData;
+                            if (scanImgExp) evRec.image_expires_at = scanImgExp;
+                        }
+                        let { data: insEv, error: evErr } = await c.from("vendor_events").insert([evRec]).select("id, slug, category").single();
+                        if (evErr && /directory_listing_id|image_expires_at/.test(evErr.message || "")) {
+                            if (/directory_listing_id/.test(evErr.message || "")) delete evRec.directory_listing_id;
+                            if (/image_expires_at/.test(evErr.message || "")) delete evRec.image_expires_at;
+                            ({ data: insEv, error: evErr } = await c.from("vendor_events").insert([evRec]).select("id, slug, category").single());
+                        }
+                        if (!evErr && insEv) {
+                            const evBase = pubKind === "dining" ? "/dining" : pubKind === "sale" ? "/sales" : "/events";
+                            publishedEvUrl = `${evBase}/${encodeURIComponent(insEv.slug || insEv.id)}`;
+                        }
+                    }
+
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
-                    showPostSaveActions(updated[0], `Updated ${updated[0].name}!`);
+                    const bizUrl = `/businesses/${encodeURIComponent(updated[0].slug || updated[0].id)}`;
+                    showPostSaveActions(
+                        publishedEvUrl
+                            ? { url: bizUrl, label: "View Business Page &rarr;", businessUrl: publishedEvUrl, businessLabel: "View Published Listing &rarr;" }
+                            : updated[0],
+                        publishedEvUrl
+                            ? `Updated ${updated[0].name} and published dated listing!`
+                            : `Updated ${updated[0].name}!`
+                    );
                 };
             } else {
                 const initDateType = ex.date_type || (ex.end_date && ex.end_date !== ex.start_date ? "date_range" : "one_time");
@@ -1050,6 +1391,10 @@
             const { data: biz } = await c.from("directory_listings").select("id, name, slug, location, community").eq("status", "approved").order("name").limit(3000);
             allBusinesses = Array.isArray(biz) ? biz.filter(b => b && b.name) : [];
             allBizNames = allBusinesses.map(b => b.name);
+            const urlMode = new URLSearchParams(window.location.search).get("mode");
+            if (urlMode && $("media-target-kind") && Array.from($("media-target-kind").options).some((o) => o.value === urlMode)) {
+                $("media-target-kind").value = urlMode;
+            }
             window.wgLoadMediaInbox();
         }
         if (document.readyState === "loading") {

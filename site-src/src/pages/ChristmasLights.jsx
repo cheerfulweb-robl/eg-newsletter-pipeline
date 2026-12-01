@@ -402,7 +402,6 @@ export default function ChristmasLights() {
       setTurnstileToken('');
       setForm((prev) => ({ ...prev, title: '', address: '', description: '', features: [], pinLat: null, pinLon: null }));
       setActionMsg('Submitted! Please check your email and click the verification link within 48 hours.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSubmitError(err.message || 'Could not submit display.');
       setTurnstileToken('');

@@ -64,6 +64,7 @@
                     <button type="button" class="btn btn-secondary" id="btn-autofill-desc" onclick="autoFillMissingDescriptions()">&#10024; Auto-Fill Missing Descriptions</button>
                     <button type="button" class="btn btn-secondary" id="btn-sync-categories" onclick="syncBusinessesToCategories()">&#127869; Sync Dining / Events / Sales</button>
                     <button type="button" class="btn btn-secondary" onclick="exportBusinessesCsv()">&#11015; Export All Businesses (CSV)</button>
+                    <a href="/staff/snap-read.html?mode=create_business" class="btn btn-primary" style="background:#0284c7;border-color:#0369a1;text-decoration:none;display:inline-flex;align-items:center;">&#128248; Snap &amp; Read Businesses</a>
                     <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
             </div>
@@ -370,6 +371,19 @@
                         <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Dine-In"> Dine-In</label>
                         <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Take-Out"> Take-Out</label>
                         <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Delivery"> Delivery</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-biz-hours">Regular Hours (optional)</label>
+                    <input type="text" id="edit-biz-hours" class="form-control" placeholder="e.g. Mon–Sun 8 AM – 9 PM">
+                </div>
+                <div class="form-group" style="padding:12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;">
+                    <label for="edit-biz-special-notice" style="color:#92400e;font-weight:800;">&#128338; Special Hours / Holiday Notice (shown on Business &amp; Dining pages)</label>
+                    <textarea id="edit-biz-special-notice" class="form-control" rows="2" placeholder="e.g. Christmas Eve Hours: Open 8 AM – 2 PM. Closed Christmas Day."></textarea>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                        <label for="edit-biz-special-notice-expires" style="margin:0;font-size:12px;font-weight:700;color:#92400e;">Notice Expiry Date (optional):</label>
+                        <input type="date" id="edit-biz-special-notice-expires" class="form-control" style="width:auto;min-width:160px;font-size:13px;padding:4px 8px;">
+                        <span style="font-size:11px;color:#92400e;">Auto-hides after this date without touching your About text</span>
                     </div>
                 </div>
                 <div class="form-group">
@@ -1041,8 +1055,8 @@
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
-            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "default_image_url", "image_expires_at", "gallery_urls", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
-            const optionalCols = ["contact_email", "default_image_url", "image_expires_at", "gallery_urls", "weekly_report_enabled", "monthly_report_enabled"];
+            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
+            const optionalCols = ["contact_email", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "weekly_report_enabled", "monthly_report_enabled"];
             let data = null, error = null;
             for (let attempt = 0; attempt <= optionalCols.length; attempt++) {
                 ({ data, error } = await sbClient
@@ -1715,6 +1729,12 @@
             renderBizGallery();
             const svcOpts = Array.isArray(b?.menu_items?.service_options) ? b.menu_items.service_options : [];
             document.querySelectorAll(".edit-biz-svc-opt").forEach((el) => { el.checked = svcOpts.includes(el.value); });
+            const bizHoursEl = document.getElementById("edit-biz-hours");
+            if (bizHoursEl) bizHoursEl.value = b ? (b.hours || "") : "";
+            const bizNoticeEl = document.getElementById("edit-biz-special-notice");
+            if (bizNoticeEl) bizNoticeEl.value = b ? (b.special_notice || "") : "";
+            const bizNoticeExpEl = document.getElementById("edit-biz-special-notice-expires");
+            if (bizNoticeExpEl) bizNoticeExpEl.value = b ? (b.special_notice_expires_at || "") : "";
             document.getElementById("edit-biz-notes").value = b ? (b.notes || "") : "";
 
             const adminGroup = document.getElementById("admin-notes-group");
@@ -2000,6 +2020,9 @@
             const image_url = (document.getElementById("edit-biz-image-url").value || "").trim();
             const image_expires_at = (document.getElementById("edit-biz-image-expires")?.value || "").trim() || null;
             const default_image_url = (document.getElementById("edit-biz-default-image-url")?.value || "").trim() || null;
+            const hours = (document.getElementById("edit-biz-hours")?.value || "").trim() || null;
+            const special_notice = (document.getElementById("edit-biz-special-notice")?.value || "").trim() || null;
+            const special_notice_expires_at = special_notice ? ((document.getElementById("edit-biz-special-notice-expires")?.value || "").trim() || null) : null;
             const notes = document.getElementById("edit-biz-notes").value.trim();
             const newNoteEl = document.getElementById("edit-biz-admin-note-new");
             if (newNoteEl && newNoteEl.value.trim()) {
@@ -2039,6 +2062,9 @@
                 image_expires_at: image_expires_at || null,
                 default_image_url: default_image_url || null,
                 gallery_urls: currentBizGallery.slice(0, 6),
+                hours: hours || null,
+                special_notice: special_notice || null,
+                special_notice_expires_at: special_notice_expires_at || null,
                 notes: notes || null,
                 menu_items: Object.keys(mergedMenu).length ? mergedMenu : null
             };
@@ -2054,7 +2080,7 @@
                     ? await sbClient.from("directory_listings").update(p).eq("id", id)
                     : await sbClient.from("directory_listings").insert([p]).select("id").single();
                 let res = await saveRow(writePayload);
-                for (const col of ["secondary_categories", "contact_email", "gallery_urls", "default_image_url", "image_expires_at"]) {
+                for (const col of ["secondary_categories", "contact_email", "gallery_urls", "default_image_url", "image_expires_at", "hours", "special_notice", "special_notice_expires_at"]) {
                     if (res.error && (res.error.message || "").includes(col)) {
                         delete writePayload[col];
                         res = await saveRow(writePayload);

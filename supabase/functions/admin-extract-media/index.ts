@@ -155,16 +155,26 @@ Return ONLY valid JSON with this exact shape:
   "warnings": ["List any blurry, cut-off, or unreadable areas"]
 }
 Rules: Transcribe ONLY items, prices, and descriptions actually visible in the image/PDF. Never invent prices or items.`;
-  } else if (targetKind === "business_info") {
-    instruction = `Read this business flyer, card, or storefront sign${businessName ? ` for "${businessName}"` : ""}.
+  } else if (targetKind === "business_info" || targetKind === "create_business") {
+    instruction = `Today in Ontario is ${today}. Read this business card, brochure, storefront sign, holiday hours notice, or company flyer${businessName ? ` for "${businessName}"` : ""}.
 Return ONLY valid JSON:
 {
-  "description": "1-3 plain sentences describing the business and services shown",
+  "business_name": "Business name shown on image or null",
+  "category": "Best match from: Arts & Culture | Automotive | Bakery & Cafe | Community Organization | Dining & Restaurant | Health & Wellness | Home & Garden Services | Library & Learning | Local Business | Marine & Waterfront | Municipal Government | Professional Services | Recreation & Parks | Retail & Shopping | Tourism & Accommodation (or null)",
+  "description": "1-3 plain sentences describing the business and services shown (leave null if this image is ONLY a temporary holiday hours / closure notice)",
+  "hours": "Regular operating hours if shown (e.g. Mon-Fri 9 AM - 5 PM) or null",
+  "special_notice": "Full verbatim summary of any holiday hours (e.g. Christmas Eve / Boxing Day / New Year's hours), temporary closure, or special announcement shown, or null",
+  "special_notice_title": "Short title for the holiday hours / special notice (e.g. Christmas Eve & Holiday Hours) or null",
+  "special_notice_start_date": "YYYY-MM-DD start date of the holiday/special notice if dates are shown (resolve year using today=${today}), or null",
+  "special_notice_expires_at": "YYYY-MM-DD last active date of the holiday/special notice (when it should stop showing, e.g. 2026-12-24 for Christmas Eve only), or null",
+  "additional_info": "Any other useful business details visible (contact person/title, email, reservations, social handles, parking, licensing, etc.) or null",
   "phone": "phone number or null",
-  "website": "URL or null",
+  "website": "external URL or null",
   "address": "street address or null",
-  "warnings": ["any unclear details"]
-}`;
+  "community": "town or community name if visible (e.g. Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, Franklin, Keswick, Sutton, Pefferlaw) or null",
+  "warnings": ["any unclear or blurry details"]
+}
+Rules: Transcribe ONLY details actually visible in the image/PDF. Never invent phone numbers, addresses, hours, or dates.`;
   } else {
     instruction = `Today in Ontario is ${today}. Read this ${targetKind} flyer/poster/special${businessName ? ` for "${businessName}"` : ""}.
 Return ONLY valid JSON:

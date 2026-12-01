@@ -28,7 +28,6 @@ function HamperRedirect({ to = '/hamper/' }) {
 }
 import Footer from './components/Footer.jsx';
 import BugReportModal from './components/BugReportModal.jsx';
-import ScrollToTop from './components/ScrollToTop.jsx';
 import AskWgWidget from './components/AskWgWidget.jsx';
 
 function lazyWithRetry(importer) {
@@ -222,7 +221,6 @@ function App() {
   return (
 
     <Router>
-      <ScrollToTop />
       <RouteMetaHandler />
       <div className="min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip pb-16 lg:pb-0">
 
