@@ -296,20 +296,39 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         };
 
         async function getStaffAuthStatus(client, user) {
-            if (!user) return { authorized: false, role: "" };
+            if (!user) return { authorized: false, expired: false, role: "" };
             try {
-                const { data: prof, error } = await client
+                let res = await client
                     .from("user_profiles")
-                    .select("role, active")
+                    .select("role, active, invite_expires_at, invite_accepted_at")
                     .eq("id", user.id)
                     .maybeSingle();
-                if (!error && prof && prof.active === true) {
+                if (res.error && /invite_expires_at|invite_accepted_at|column/i.test(String(res.error.message || ""))) {
+                    res = await client
+                        .from("user_profiles")
+                        .select("role, active")
+                        .eq("id", user.id)
+                        .maybeSingle();
+                }
+                const prof = res.data;
+                if (!res.error && prof && prof.active === true) {
+                    if (!prof.invite_accepted_at && prof.invite_expires_at && Date.now() >= new Date(prof.invite_expires_at).getTime()) {
+                        return { authorized: false, expired: true, role: "" };
+                    }
                     const r = String(prof.role || "").toLowerCase().trim();
                     const allowed = ["admin", "super_admin", "second_admin", "content_admin", "viewer", "staff", "editorial", "sales_rep"].includes(r);
-                    return { authorized: allowed, role: r };
+                    if (allowed) {
+                        try {
+                            const acc = await client.rpc("wg_accept_staff_invite");
+                            if (acc && acc.data && acc.data.expired) {
+                                return { authorized: false, expired: true, role: "" };
+                            }
+                        } catch (_) {}
+                    }
+                    return { authorized: allowed, expired: false, role: r };
                 }
             } catch (_) {}
-            return { authorized: false, role: "" };
+            return { authorized: false, expired: false, role: "" };
         }
 
         async function checkExistingAuth() {
@@ -318,6 +337,11 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const { data } = await client.auth.getSession();
             if (data && data.session && data.session.user) {
                 const st = await getStaffAuthStatus(client, data.session.user);
+                if (st.expired) {
+                    await client.auth.signOut();
+                    showAlert("Your staff invitation expired after 14 days. Please ask a Super Admin to resend your invite.", "warning");
+                    return;
+                }
                 if (st.authorized) {
                     window.location.href = getSafeRedirectTarget();
                 }
@@ -331,6 +355,11 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             client.auth.onAuthStateChange(async (event, session) => {
                 if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && session.user) {
                     const st = await getStaffAuthStatus(client, session.user);
+                    if (st.expired) {
+                        await client.auth.signOut();
+                        showAlert("Your staff invitation expired after 14 days. Please ask a Super Admin to resend your invite.", "warning");
+                        return;
+                    }
                     if (st.authorized) {
                         window.location.href = getSafeRedirectTarget();
                     }
@@ -395,7 +424,9 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const st = await getStaffAuthStatus(client, data.user);
             if (!st.authorized) {
                 await client.auth.signOut();
-                showAlert("Access Denied: /staff/login.html is restricted to authorized Welcome East Gwillimbury staff.", "warning");
+                showAlert(st.expired
+                    ? "Your staff invitation expired after 14 days. Please ask a Super Admin to resend your invite."
+                    : "Access Denied: /staff/login.html is restricted to authorized Welcome East Gwillimbury staff.", "warning");
                 btn.disabled = false;
                 btn.textContent = "Sign In as Super Admin →";
                 return;

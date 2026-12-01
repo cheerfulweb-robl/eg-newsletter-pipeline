@@ -1,16 +1,22 @@
 // admin-press-release: AI Press Release Writer for /staff/pressroom.html
 //
 // An admin provides Business NAP (Name, Address, Phone, Website), optional source URL,
-// and brief notes. This function calls Claude (using the existing ANTHROPIC_API_KEY secret)
+// and brief notes. This function calls Google Gemini (using the GEMINI_API_KEY secret)
 // and returns a structured, AP-style press release draft ready for review and publishing.
 //
 // Deploy: npx supabase functions deploy admin-press-release --project-ref cyxomkhydsmttefanalx
 
-import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.8.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
-const MODEL = "claude-opus-5-5";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+function resolveGeminiModel(...envKeys: string[]): string {
+  for (const k of envKeys) {
+    const v = (Deno.env.get(k) || "").trim();
+    if (v && /^gemini-/i.test(v)) return v;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
+const MODEL = resolveGeminiModel("GEMINI_MODEL", "PRESS_RELEASE_MODEL");
 const FETCH_TIMEOUT_MS = 12_000;
 const MAX_PAGE_BYTES = 1_000_000;
 const MAX_PAGE_CHARS = 24_000;
@@ -188,8 +194,8 @@ Deno.serve(async (req: Request) => {
   const isAdmin = await callerIsAdmin(req);
   if (!isAdmin) return json({ error: "Admin authentication required." }, 403, req);
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) return json({ error: "The AI key is not set up yet (ANTHROPIC_API_KEY secret in Supabase)." }, 500, req);
+  const apiKey = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "").trim();
+  if (!apiKey) return json({ error: "The AI key is not set up yet (GEMINI_API_KEY secret in Supabase)." }, 500, req);
 
   let body: Record<string, unknown> = {};
   try {
@@ -230,22 +236,40 @@ Deno.serve(async (req: Request) => {
   ].filter(Boolean).join("\n");
 
   try {
-    const client = new Anthropic({ apiKey });
-    const msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      messages: [{ role: "user", content: prompt }],
-      output_config: {
-        format: zodOutputFormat(PressReleaseDraft, "press_release_draft"),
-      },
-    });
-    const text = msg.content.find((b) => b.type === "text")?.text || "{}";
-    const draft = JSON.parse(text);
+    const { $schema: _ignoredSchema, ...jsonSchema } = z.toJSONSchema(PressReleaseDraft) as Record<string, unknown>;
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: jsonSchema,
+            maxOutputTokens: 2500,
+            temperature: 0.3,
+          },
+        }),
+      }
+    );
+    if (!resp.ok) {
+      if (resp.status === 429) return json({ error: "The AI service is busy. Wait a minute and try again." }, 429, req);
+      if (resp.status === 401 || resp.status === 403) return json({ error: "The AI key was rejected. Check the GEMINI_API_KEY secret." }, 500, req);
+      return json({ error: `AI service error (${resp.status}). Try again.` }, 502, req);
+    }
+    const data = await resp.json();
+    const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
+    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim() || "{}";
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const rawDraft = JSON.parse(jsonMatch ? jsonMatch[0] : text);
+    const parsed = PressReleaseDraft.safeParse(rawDraft);
+    const draft = parsed.success ? parsed.data : rawDraft;
     return json({ draft }, 200, req);
   } catch (e: unknown) {
-    if (e instanceof Anthropic.RateLimitError) return json({ error: "The AI service is busy. Wait a minute and try again." }, 429, req);
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: "The AI key was rejected. Check the ANTHROPIC_API_KEY secret." }, 500, req);
-    if (e instanceof Anthropic.APIError) return json({ error: `AI service error (${e.status ?? "network"}). Try again.` }, 502, req);
     console.error("admin-press-release error:", e);
     return json({ error: "Failed to draft press release." }, 500, req);
   }

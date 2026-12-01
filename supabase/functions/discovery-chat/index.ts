@@ -40,7 +40,14 @@ const STOP_WORDS = new Set([
   "provide", "provides", "have", "has", "there", "that", "they", "them", "from", "into",
 ]);
 
-const AI_MODEL = Deno.env.get("ASK_WG_MODEL") || "claude-haiku-4-5-20251001";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+const AI_MODEL = (() => {
+  for (const k of ["GEMINI_MODEL", "ASK_WG_MODEL"]) {
+    const v = (Deno.env.get(k) || "").trim();
+    if (v && /^gemini-/i.test(v)) return v;
+  }
+  return DEFAULT_GEMINI_MODEL;
+})();
 const AI_TIMEOUT_MS = 10_000;
 const DAILY_AI_CAP = Number(Deno.env.get("ASK_WG_DAILY_AI_CAP") || 400);
 const HOURLY_IP_CAP = Number(Deno.env.get("ASK_WG_HOURLY_IP_CAP") || 40);
@@ -442,7 +449,7 @@ async function generateGroundedAiAnswer(
   results: any[],
   usedOutOfAreaFallback: boolean,
 ): Promise<{ text: string; usedAi: boolean; estCost: number }> {
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  const apiKey = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "").trim();
   if (!apiKey) return { text: "", usedAi: false, estCost: 0 };
 
   const systemPrompt = [
@@ -467,43 +474,52 @@ async function generateGroundedAiAnswer(
     url: r.site_url,
   }));
 
-  const messages = [
+  const contents = [
     ...history.slice(-4).map((h) => ({
-      role: h.role === "assistant" ? "assistant" : "user",
-      content: String(h.content || "").slice(0, 300),
+      role: h.role === "assistant" ? "model" : "user",
+      parts: [{ text: String(h.content || "").slice(0, 300) }],
     })),
     {
       role: "user",
-      content: `User question: ${message}\nIntent: ${intent}\nOut-of-area fallback used: ${usedOutOfAreaFallback}\n<verified_records>\n${JSON.stringify(safeRecords)}\n</verified_records>`,
+      parts: [
+        {
+          text: `User question: ${message}\nIntent: ${intent}\nOut-of-area fallback used: ${usedOutOfAreaFallback}\n<verified_records>\n${JSON.stringify(safeRecords)}\n</verified_records>`,
+        },
+      ],
     },
   ];
 
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
-    const resp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: AI_MODEL,
-        max_tokens: 320,
-        system: systemPrompt,
-        messages,
-      }),
-    });
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent`,
+      {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: {
+          "x-goog-api-key": apiKey,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            maxOutputTokens: 400,
+            temperature: 0.2,
+          },
+        }),
+      }
+    );
     clearTimeout(timer);
     if (!resp.ok) return { text: "", usedAi: false, estCost: 0 };
     const data = await resp.json();
-    const text = String(data?.content?.[0]?.text || "").trim();
+    const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
+    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
     if (!text) return { text: "", usedAi: false, estCost: 0 };
-    const inTok = Number(data?.usage?.input_tokens || 0);
-    const outTok = Number(data?.usage?.output_tokens || 0);
-    const estCost = Number(((inTok * 0.8 + outTok * 4.0) / 1_000_000).toFixed(5));
+    const inTok = Number(data?.usageMetadata?.promptTokenCount || 0);
+    const outTok = Number(data?.usageMetadata?.candidatesTokenCount || 0);
+    const estCost = Number(((inTok * 0.75 + outTok * 3.75) / 1_000_000).toFixed(5));
     return { text, usedAi: true, estCost };
   } catch {
     return { text: "", usedAi: false, estCost: 0 };

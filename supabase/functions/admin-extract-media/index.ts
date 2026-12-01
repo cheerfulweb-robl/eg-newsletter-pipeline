@@ -1,10 +1,17 @@
-// admin-extract-media: Admin-gated OCR & AI extraction for menu photos, flyers, and PDFs.
+// admin-extract-media: Admin-gated OCR & AI extraction for menu photos, flyers, and PDFs (Google Gemini).
 // Only runs when an authenticated admin explicitly clicks "Read with AI" after previewing.
-// Deploy: npx supabase functions deploy admin-extract-media --project-ref <REF>
+// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional, defaults to gemini-3.8-flash)
+// Deploy: npx supabase functions deploy admin-extract-media --project-ref cyxomkhydsmttefanalx
 
-import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
-
-const MODEL = Deno.env.get("MEDIA_EXTRACT_MODEL") || "claude-sonnet-4-5-20250929";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+function resolveGeminiModel(...envKeys: string[]): string {
+  for (const k of envKeys) {
+    const v = (Deno.env.get(k) || "").trim();
+    if (v && /^gemini-/i.test(v)) return v;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
+const MODEL = resolveGeminiModel("GEMINI_MODEL", "MEDIA_EXTRACT_MODEL");
 
 const ALLOWED_ORIGINS = new Set([
   "https://welcomeeg.ca",
@@ -96,8 +103,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Admin authentication required." }, 403, req);
   }
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY") || "";
-  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY not configured." }, 500, req);
+  const apiKey = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "").trim();
+  if (!apiKey) return json({ error: "GEMINI_API_KEY not configured in Supabase Edge Function secrets." }, 500, req);
 
   let body: Record<string, unknown> = {};
   try {
@@ -175,30 +182,56 @@ Return ONLY valid JSON:
 }`;
   }
 
-  const contentBlock: any = isPdf
-    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: base64Data } }
-    : { type: "image", source: { type: "base64", media_type: mimeType, data: base64Data } };
-
-  const client = new Anthropic({ apiKey });
-  let msg: any;
+  let data: any;
   try {
-    msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 8192,
-      messages: [{ role: "user", content: [contentBlock, { type: "text", text: instruction }] }],
-    });
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { inline_data: { mime_type: mimeType, data: base64Data } },
+                { text: instruction },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: 8192,
+            temperature: 0.1,
+          },
+        }),
+      }
+    );
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      if (resp.status === 429) return json({ error: "The Gemini AI service is busy. Wait a minute and try again." }, 429, req);
+      if (resp.status === 401 || resp.status === 403) return json({ error: "The Gemini API key was rejected. Check GEMINI_API_KEY in Supabase secrets." }, 500, req);
+      return json({ error: `AI service error: ${resp.status} ${errBody.slice(0, 400)}` }, 502, req);
+    }
+    data = await resp.json();
   } catch (err: any) {
     return json({ error: `AI service error: ${err?.message || String(err)}` }, 502, req);
   }
 
-  const text = msg.content.filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
+  const candidate = data?.candidates?.[0];
+  const finishReason = candidate?.finishReason || "unknown";
+  const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+  const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
   const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) return json({ error: "Could not parse structured output from AI." }, 500, req);
+  if (!jsonMatch) return json({ error: `Could not parse structured output from AI (finishReason=${finishReason}).` }, 500, req);
 
   try {
     const parsed = JSON.parse(jsonMatch[0]);
-    return json({ ok: true, target_kind: targetKind, extracted: parsed }, 200, req);
+    return json({ ok: true, target_kind: targetKind, model: MODEL, extracted: parsed }, 200, req);
   } catch {
-    return json({ error: `AI returned incomplete/malformed JSON (stop_reason=${msg.stop_reason || "unknown"}).` }, 500, req);
+    return json({ error: `AI returned incomplete/malformed JSON (finishReason=${finishReason}).` }, 500, req);
   }
 });

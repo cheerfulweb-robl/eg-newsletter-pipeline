@@ -74,7 +74,10 @@ def heuristic_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
 
 
 def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
-    anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    gemini_key = (os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")).strip()
+    gemini_model = os.environ.get("GEMINI_MODEL", "").strip()
+    if not gemini_model or not gemini_model.lower().startswith("gemini-"):
+        gemini_model = "gemini-3.8-flash"
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     prompt = (
         "Classify this local business website text for a community directory.\n"
@@ -88,23 +91,26 @@ def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
         "Rules: Only include events with explicit upcoming dates. Only include sales for retail/service merchandise or store promotions — NEVER put food, menu, drink, or ice cream specials under sales (put those under special_offer_text with is_dining=true)."
     )
     try:
-        if anthropic_key:
+        if gemini_key:
             r = requests.post(
-                "https://api.anthropic.com/v1/messages",
+                f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent",
                 timeout=25,
                 headers={
-                    "x-api-key": anthropic_key,
-                    "anthropic-version": "2023-06-01",
+                    "x-goog-api-key": gemini_key,
                     "content-type": "application/json",
                 },
                 json={
-                    "model": "claude-3-5-haiku-latest",
-                    "max_tokens": 500,
-                    "messages": [{"role": "user", "content": prompt}],
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {
+                        "responseMimeType": "application/json",
+                        "maxOutputTokens": 600,
+                        "temperature": 0.1,
+                    },
                 },
             )
             r.raise_for_status()
-            raw = r.json()["content"][0]["text"]
+            parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            raw = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
             m = re.search(r"\{.*\}", raw, re.S)
             if m:
                 return json.loads(m.group(0))

@@ -1,21 +1,28 @@
 // admin-extract-listing: staff "Import from URL" (website/staff/admin-approvals.html).
 //
 // An admin pastes a web page address. This function fetches the page, sends its text and
-// structured data to Claude, and returns the event / sale / dining listings it finds as
+// structured data to Google Gemini, and returns the event / sale / dining listings it finds as
 // draft fields. Nothing is written to the database here: the admin reviews and edits the
 // draft in the browser and saves it with their own session (RLS: admins may insert approved).
 //
 // Secrets (Supabase Dashboard -> Edge Functions -> Secrets):
-//   ANTHROPIC_API_KEY   required, from console.anthropic.com
+//   GEMINI_API_KEY   required, from aistudio.google.com
+//   GEMINI_MODEL     optional, defaults to gemini-3.8-flash
 //   SUPABASE_URL / SUPABASE_ANON_KEY are provided by Supabase automatically.
 //
 // Deploy:  npx supabase functions deploy admin-extract-listing --project-ref cyxomkhydsmttefanalx
 
-import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.8.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
-const MODEL = "claude-opus-5-5";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+function resolveGeminiModel(...envKeys: string[]): string {
+  for (const k of envKeys) {
+    const v = (Deno.env.get(k) || "").trim();
+    if (v && /^gemini-/i.test(v)) return v;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
+const MODEL = resolveGeminiModel("GEMINI_MODEL", "LISTING_EXTRACT_MODEL");
 const MAX_PAGE_BYTES = 2_000_000;
 const MAX_TEXT_CHARS = 60_000;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -445,8 +452,8 @@ Deno.serve(async (req) => {
   const hint = ["event", "sale", "dining", "news", "business"].includes(String(body.hint)) ? String(body.hint) : "";
   if (!rawUrl) return json({ error: "Enter the web page address to import." }, 400);
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) return json({ error: "The AI key is not set up yet (ANTHROPIC_API_KEY secret in Supabase)." }, 500);
+  const apiKey = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "").trim();
+  if (!apiKey) return json({ error: "The AI key is not set up yet (GEMINI_API_KEY secret in Supabase)." }, 500, req);
 
   let page: { finalUrl: string; html: string };
   try {
@@ -472,21 +479,48 @@ Deno.serve(async (req) => {
     `Page text${d.truncated ? ` (first ${MAX_TEXT_CHARS} characters of a longer page)` : ""}:\n<page_text>\n${String(d.text).replace(/<\/?page_text>/gi, ' ')}\n</page_text>`,
   ].filter(Boolean).join("\n\n");
 
-  const client = new Anthropic({ apiKey });
   try {
     const schema = mode === "business" ? BusinessExtraction : Extraction;
     const sysPrompt = mode === "business" ? businessSystemPrompt(torontoToday()) : systemPrompt(torontoToday());
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      output_config: { effort: "medium", format: zodOutputFormat(schema) },
-      system: sysPrompt,
-      messages: [{ role: "user", content: userContent }],
-    });
-    if (response.stop_reason === "refusal") return json({ error: "The AI declined to read this page." }, 422);
-    if (response.stop_reason === "max_tokens") return json({ error: "The page had too many items to read at once. Try a more specific page." }, 422);
-    const out = response.parsed_output as any;
-    if (!out) return json({ error: "The AI reply could not be read. Try again." }, 502);
+    const { $schema: _ignoredSchema, ...jsonSchema } = z.toJSONSchema(schema) as Record<string, unknown>;
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userContent }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: jsonSchema,
+            maxOutputTokens: 16000,
+            temperature: 0.1,
+          },
+        }),
+      }
+    );
+    if (!resp.ok) {
+      if (resp.status === 429) return json({ error: "The AI service is busy. Wait a minute and try again." }, 429, req);
+      if (resp.status === 401 || resp.status === 403) return json({ error: "The AI key was rejected. Check the GEMINI_API_KEY secret." }, 500, req);
+      return json({ error: `AI service error (${resp.status}). Try again.` }, 502, req);
+    }
+    const data = await resp.json();
+    const candidate = data?.candidates?.[0];
+    const finishReason = String(candidate?.finishReason || "");
+    if (finishReason === "SAFETY" || finishReason === "RECITATION") return json({ error: "The AI declined to read this page." }, 422, req);
+    if (finishReason === "MAX_TOKENS") return json({ error: "The page had too many items to read at once. Try a more specific page." }, 422, req);
+    const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return json({ error: "The AI reply could not be read. Try again." }, 502, req);
+    const rawOut = JSON.parse(jsonMatch[0]);
+    const validated = schema.safeParse(rawOut);
+    const out = (validated.success ? validated.data : rawOut) as any;
+    if (!out) return json({ error: "The AI reply could not be read. Try again." }, 502, req);
     const allowedImages = new Set(d.images);
     for (const l of (out.listings || [])) {
       // Never pass along an image address the page did not contain
@@ -497,12 +531,9 @@ Deno.serve(async (req) => {
       if (b.image_url && !allowedImages.has(b.image_url) && !d.jsonLd.includes(b.image_url) && !Object.values(d.meta).includes(b.image_url)) b.image_url = null;
       if (!/^https?:\/\//i.test(b.link)) b.link = page.finalUrl;
     }
-    return json({ source_url: page.finalUrl, truncated: d.truncated, mode, ...out });
+    return json({ source_url: page.finalUrl, truncated: d.truncated, mode, ...out }, 200, req);
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return json({ error: "The AI service is busy. Wait a minute and try again." }, 429);
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: "The AI key was rejected. Check the ANTHROPIC_API_KEY secret." }, 500);
-    if (e instanceof Anthropic.APIError) return json({ error: `AI service error (${e.status ?? "network"}). Try again.` }, 502);
     console.error("admin-extract-listing:", e);
-    return json({ error: "Something went wrong reading that page." }, 500);
+    return json({ error: "Something went wrong reading that page." }, 500, req);
   }
 });

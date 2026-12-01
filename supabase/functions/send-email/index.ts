@@ -713,17 +713,41 @@ serve(async (req) => {
       if (!userId) userId = String(gen?.user?.id || gen?.id || '');
       if (!userId) return json({ error: 'Could not resolve user ID for that email.' }, 500);
 
-      await adminRest('/rest/v1/user_profiles?on_conflict=id', {
-        method: 'POST',
-        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({
-          id: userId,
-          email,
-          role: staffRole,
-          active: true,
-          ...(fullName ? { full_name: fullName } : {}),
-        }),
-      });
+      const nowIso = new Date().toISOString();
+      const expiresIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      const profilePayload: Record<string, unknown> = {
+        id: userId,
+        email,
+        role: staffRole,
+        active: true,
+        invite_sent_at: nowIso,
+        invite_expires_at: expiresIso,
+        invite_accepted_at: null,
+        ...(fullName ? { full_name: fullName } : {}),
+      };
+      try {
+        await adminRest('/rest/v1/user_profiles?on_conflict=id', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify(profilePayload),
+        });
+      } catch (e) {
+        if (/invite_sent_at|invite_expires_at|invite_accepted_at|column/i.test(String(e))) {
+          await adminRest('/rest/v1/user_profiles?on_conflict=id', {
+            method: 'POST',
+            headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({
+              id: userId,
+              email,
+              role: staffRole,
+              active: true,
+              ...(fullName ? { full_name: fullName } : {}),
+            }),
+          });
+        } else {
+          throw e;
+        }
+      }
 
       const setLink = gen && typeof gen.action_link === 'string' && gen.action_link.startsWith('https://') ? gen.action_link : '';
       if (!setLink) return json({ error: 'Account saved, but the sign-in link could not be generated.' }, 500);
@@ -740,15 +764,72 @@ serve(async (req) => {
         <p style="text-align: center; margin: 0 0 12px 0;">You have been granted <strong>${escapeHtml(roleLabel)}</strong> access on Welcome East Gwillimbury.</p>
         <p style="text-align: center; margin: 0 0 12px 0;">Choose your password using the button below, then sign in at <a href="${SITE_ORIGIN}/staff/login.html">${SITE_ORIGIN}/staff/login.html</a>.</p>
         ${hamperButton(setLink, 'Set password & sign in')}
-        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need a new link.</p>`
+        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This invitation expires in 14 days and the link works once. Contact ${ADMIN_EMAIL} if you need a new link.</p>`
         : `
         <p style="text-align: center; margin: 0 0 12px 0;">You have been granted <strong>${escapeHtml(roleLabel)}</strong> access on Welcome East Gwillimbury.</p>
         <p style="text-align: center; margin: 0 0 12px 0;">Click below to sign in with your one-time Magic Link (no password required). For future sign-ins, use the <strong>Email Magic Link</strong> option at <a href="${SITE_ORIGIN}/staff/login.html">${SITE_ORIGIN}/staff/login.html</a>.</p>
         ${hamperButton(setLink, 'Sign in with Magic Link')}
-        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This link works once. Contact ${ADMIN_EMAIL} if you need help.</p>`;
+        <p style="text-align: center; margin: 0; font-size: 12px; color: #64748b;">This invitation expires in 14 days and the link works once. Contact ${ADMIN_EMAIL} if you need help.</p>`;
       await sendEmail(email, `Welcome East Gwillimbury: Your ${roleLabel} account is ready`,
         hamperEmail('Staff account', 'Your admin portal access is ready', body, email));
-      return json({ success: true, email, role: staffRole });
+      return json({ success: true, email, role: staffRole, user_id: userId, invite_sent_at: nowIso, invite_expires_at: expiresIso });
+    }
+
+    if (payload.formType === 'staff_account_delete' && payload.record) {
+      if (!caller.superAdmin) return json({ error: 'Only Super Admins can delete staff invites or accounts.' }, 403);
+      const userId = String(payload.record.user_id || '').trim();
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: 'Valid staff user ID is required.' }, 400);
+      if (userId === caller.userId) return json({ error: 'You cannot delete your own Super Admin account.' }, 400);
+
+      const protectedOwners = new Set([
+        'cheerfulweb@gmail.com',
+        'stillcheerful@gmail.com',
+        'admin@welcomegeorgina.ca',
+        'admin@welcomeeg.ca',
+        'contact@welcomeeg.ca',
+      ]);
+
+      let targetEmail = '';
+      let wasAccepted = false;
+      try {
+        const rows = await adminRest(`/rest/v1/user_profiles?select=id,email,role,invite_accepted_at&id=eq.${encodeURIComponent(userId)}&limit=1`);
+        const prof = Array.isArray(rows) && rows.length ? rows[0] : null;
+        if (!prof) return json({ error: 'Staff account or invite not found.' }, 404);
+        targetEmail = String(prof.email || '').trim().toLowerCase();
+        wasAccepted = Boolean(prof.invite_accepted_at);
+      } catch (e) {
+        if (/invite_accepted_at|column/i.test(String(e))) {
+          const rows = await adminRest(`/rest/v1/user_profiles?select=id,email,role&id=eq.${encodeURIComponent(userId)}&limit=1`);
+          const prof = Array.isArray(rows) && rows.length ? rows[0] : null;
+          if (!prof) return json({ error: 'Staff account or invite not found.' }, 404);
+          targetEmail = String(prof.email || '').trim().toLowerCase();
+        } else {
+          throw e;
+        }
+      }
+
+      if (targetEmail && protectedOwners.has(targetEmail)) {
+        return json({ error: 'Protected owner Super Admin accounts cannot be deleted.' }, 400);
+      }
+
+      await adminRest(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { 'Prefer': 'return=minimal' },
+      });
+
+      // Remove unaccepted Auth user if not linked to a business account so the email stays clean
+      if (!wasAccepted) {
+        try {
+          const bizRows = await adminRest(`/rest/v1/business_accounts?select=id&user_id=eq.${encodeURIComponent(userId)}&limit=1`);
+          if (!Array.isArray(bizRows) || bizRows.length === 0) {
+            await adminRest(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+          }
+        } catch (authDelErr) {
+          console.warn('Auth user cleanup skipped after profile delete:', authDelErr);
+        }
+      }
+
+      return json({ success: true, deleted_user_id: userId, email: targetEmail });
     }
 
     if (payload.formType === 'business_account_invite' && payload.record) {
