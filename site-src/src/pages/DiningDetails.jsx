@@ -572,12 +572,12 @@ export default function DiningDetails() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 sm:p-8 border-b border-slate-100 items-start">
             <aside className="w-full min-w-0">
               <img
-                src={effectiveImage || '/placeholder-eg-500x500.png'}
+                src={effectiveImage || '/placeholder-500x500.jpg'}
                 alt={effectiveImage ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
                 className="block w-full aspect-square object-contain sm:object-cover rounded-2xl border border-slate-200 shadow-sm bg-slate-100"
                 loading="lazy"
                 onError={(e) => {
-                  if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
+                  if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
                 }}
               />
               {Array.isArray(restaurant.gallery_urls) && restaurant.gallery_urls.length > 0 && (

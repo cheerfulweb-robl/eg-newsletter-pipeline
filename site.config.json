@@ -51,7 +51,7 @@
   "brand": {
     "logoSvg": "/welcome-eg-logo.svg",
     "watermarkPng": "/watermark-500x500.png",
-    "placeholderPng": "/placeholder-eg-500x500.png",
+    "placeholderPng": "/placeholder-500x500.jpg",
     "ogImageJpg": "/default-welcome-eg-og.jpg"
   }
 }

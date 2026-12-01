@@ -1186,14 +1186,14 @@ export default function EventDetails() {
             return (
               <aside className="min-w-0">
                 <img
-                  src={realImage || '/placeholder-eg-500x500.png'}
+                  src={realImage || '/placeholder-500x500.jpg'}
                   alt={realImage ? (event.title || 'Listing image') : `${event.title || 'Listing'} (no photo provided)`}
                   onClick={realImage ? () => window.open(realImage, '_blank', 'noopener,noreferrer') : undefined}
                   title={realImage ? 'Click to view the image full screen in a new window' : undefined}
                   loading="lazy"
                   className={`block w-full aspect-square rounded-2xl border border-gray-200 shadow-sm bg-gray-100 ${realImage ? 'object-contain cursor-pointer hover:opacity-95' : 'object-cover'}`}
                   onError={(e) => {
-                    if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
+                    if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
                   }}
                 />
                 {Array.isArray(event.gallery_urls) && event.gallery_urls.length > 0 && (

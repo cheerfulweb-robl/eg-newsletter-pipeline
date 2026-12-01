@@ -317,7 +317,7 @@
                         <span id="edit-biz-image-badge" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569;">Default Photo</span>
                     </div>
                     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                        <img id="edit-biz-image-preview" src="/placeholder-eg-500x500.png" alt="Business Photo" style="width:76px;height:76px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src) window.open(this.src,'_blank','noopener')" title="Click to view full photo">
+                        <img id="edit-biz-image-preview" src="/placeholder-500x500.jpg" alt="Business Photo" style="width:76px;height:76px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src) window.open(this.src,'_blank','noopener')" title="Click to view full photo">
                         <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:8px;">
                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                 <input type="file" id="edit-biz-image-file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleBizPhotoUpload(event)">
@@ -1429,7 +1429,7 @@
                 badge.style.background = "#ecfdf5";
                 badge.style.color = "#047857";
             } else {
-                img.src = "/placeholder-eg-500x500.png";
+                img.src = "/placeholder-500x500.jpg";
                 badge.textContent = "Default Photo";
                 badge.style.background = "#f1f5f9";
                 badge.style.color = "#475569";
@@ -2372,7 +2372,7 @@
             const fileId = `${prefix}-${i}-photo_file`;
             const badgeId = `${prefix}-${i}-photo_badge`;
             const hasScraped = Boolean(rawImageUrl);
-            const previewSrc = hasScraped ? escapeHtml(rawImageUrl) : "/placeholder-eg-500x500.png";
+            const previewSrc = hasScraped ? escapeHtml(rawImageUrl) : "/placeholder-500x500.jpg";
             const badgeText = hasScraped ? "Scraped Photo (Approval Required)" : "Default Photo";
             const badgeStyle = hasScraped ? "background:#fef3c7;color:#92400e;" : "background:#f1f5f9;color:#475569;";
             return `<div style="grid-column:1 / -1;padding:10px 12px;border-radius:10px;background:#ffffff;border:1px solid #cbd5e1;">
@@ -2381,7 +2381,7 @@
                     <span id="${badgeId}" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;${badgeStyle}">${badgeText}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <img id="${prevId}" src="${previewSrc}" alt="Photo preview" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src)window.open(this.src,'_blank','noopener')" onerror="this.src='/placeholder-eg-500x500.png'">
+                    <img id="${prevId}" src="${previewSrc}" alt="Photo preview" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src)window.open(this.src,'_blank','noopener')" onerror="this.src='/placeholder-500x500.jpg'">
                     <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px;">
                         <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;">
                             <input type="checkbox" id="${chkId}" data-photo-approved="1" onchange="syncUrlDraftPhotoUi('${prefix}', ${i})">
@@ -2407,7 +2407,7 @@
             const val = inp.value.trim();
             if (!val) {
                 chk.checked = false;
-                prev.src = "/placeholder-eg-500x500.png";
+                prev.src = "/placeholder-500x500.jpg";
                 badge.textContent = "Default Photo";
                 badge.style.background = "#f1f5f9";
                 badge.style.color = "#475569";

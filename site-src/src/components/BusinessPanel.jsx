@@ -198,10 +198,10 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
 
   const featureImg = listing ? (
     <img
-      src={listing.image_url || '/placeholder-eg-500x500.png'}
+      src={listing.image_url || '/placeholder-500x500.jpg'}
       alt={listing.name || businessName}
       onError={(e) => {
-        if (!e.currentTarget.src.endsWith('/placeholder-eg-500x500.png')) e.currentTarget.src = '/placeholder-eg-500x500.png';
+        if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
       }}
       className={page === 'business'
         ? 'w-full aspect-square object-contain sm:object-cover rounded-2xl border border-gray-200 bg-gray-50'

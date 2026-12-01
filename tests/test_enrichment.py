@@ -108,7 +108,7 @@ class TestImageProcessor(unittest.TestCase):
             self.assertEqual(img.size[1], 675)
 
     def test_process_item_image_uploads_and_falls_back_to_placeholder(self):
-        cfg = {"brand": {"placeholderPng": "/placeholder-eg-500x500.png"}}
+        cfg = {"brand": {"placeholderPng": "/placeholder-500x500.jpg"}}
         good_png = _make_png_bytes(400, 300)
         uploaded = {}
 
@@ -129,7 +129,7 @@ class TestImageProcessor(unittest.TestCase):
         self.assertTrue(res["image_url"].startswith("https://cdn.example.ca/event-images/scraped/"))
 
         fallback = process_item_image({"title": "No Img", "image_url": ""}, site_config=cfg)
-        self.assertEqual(fallback["image_url"], "/placeholder-eg-500x500.png")
+        self.assertEqual(fallback["image_url"], "/placeholder-500x500.jpg")
 
 
 if __name__ == "__main__":
