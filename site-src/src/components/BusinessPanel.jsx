@@ -7,6 +7,7 @@ import { coreBusinessSearchTerm, businessesMatch, apostropheTolerantLike } from 
 import { resolveBusinessImage, getActiveSpecialNotice } from '../utils/listingImage';
 import { matchEventToCalendarDay, isListingExpired } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
+import MenuAccordion from './MenuAccordion';
 
 // "About the business" + "More from this business" on a listing's detail page (v59).
 // Shows the business's Businesses-directory entry and its other approved events,
@@ -99,11 +100,11 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         const dirId = listingProp?.id || event?.directory_listing_id || null;
         const resolveDir = async () => {
           if (listingProp) return { data: [listingProp] };
-          const dirFullCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url, default_image_url, image_expires_at, hours, special_notice, special_notice_expires_at';
+          const dirFullCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url, default_image_url, image_expires_at, hours, special_notice, special_notice_expires_at, menu_items, menu_updated_at';
           const dirBaseCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url';
           const safeDirQuery = async (build) => {
             let res = await build(dirFullCols);
-            if (res.error && /default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at/.test(res.error.message || '')) {
+            if (res.error && /default_image_url|image_expires_at|hours|special_notice|special_notice_expires_at|menu_items|menu_updated_at/.test(res.error.message || '')) {
               res = await build(dirBaseCols);
             }
             return res;
@@ -567,44 +568,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         </div>
       )}
 
-      {Array.isArray(listing?.menu_items?.sections) && listing.menu_items.sections.length > 0 && (
-        <div className="space-y-4 pt-4 border-t border-gray-100">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-black uppercase tracking-wider text-gray-900 flex items-center gap-2">
-              <Utensils className="w-4 h-4 text-[#00008b]" /> Menu &amp; Price List
-            </h3>
-            {listing.menu_updated_at && (
-              <span className="text-xs font-semibold text-gray-500">
-                Updated {new Date(listing.menu_updated_at).toLocaleDateString('en-CA')}
-              </span>
-            )}
-          </div>
-          <div className="space-y-4">
-            {listing.menu_items.sections.map((sec, sIdx) => (
-              <div key={sIdx} className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 space-y-2.5">
-                {sec.name && (
-                  <h4 className="text-sm font-black uppercase tracking-wider text-[#00008b]">{sec.name}</h4>
-                )}
-                <ul className="divide-y divide-gray-200/80">
-                  {(sec.items || []).map((item, iIdx) => (
-                    <li key={iIdx} className="py-2 first:pt-0 last:pb-0">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-bold text-gray-900 break-words">{item.name}</span>
-                        {item.price && (
-                          <span className="text-sm font-black text-emerald-800 shrink-0 whitespace-nowrap">{item.price}</span>
-                        )}
-                      </div>
-                      {item.description && (
-                        <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{item.description}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <MenuAccordion menuItems={listing?.menu_items} menuUpdatedAt={listing?.menu_updated_at} />
 
       {ownerPastListings.length > 0 && (() => {
         const totalArchivePages = Math.max(1, Math.ceil(ownerPastListings.length / ARCHIVE_PAGE_SIZE));

@@ -295,16 +295,16 @@ export default function Navbar() {
       {/* Simplified: Image Logo • Community Newsletter • Welcome Hamper • Events • Sales • Join */}
       {/* ========================================================================= */}
       <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between py-2.5 px-4 md:px-6 lg:px-6 xl:px-10 2xl:px-12 gap-2">
-        <div className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-6 min-w-0">
+        <div className="flex flex-1 min-[1025px]:flex-initial items-center gap-3 md:gap-4 lg:gap-4 xl:gap-6 min-w-0">
           {/* Brand Image Logo Only (+25% size on welcomeeg.ca) */}
           <Link 
             to="/" 
-            className="flex items-center min-w-0 shrink sm:shrink-0"
+            className="flex items-center min-w-0 max-w-full shrink min-[1025px]:shrink-0 overflow-hidden"
           >
             <img
               src="/welcomeeg.ca-TRANS350x70-1.svg"
               alt="Welcome East Gwillimbury"
-              className="h-auto max-h-[55px] sm:h-[60px] md:h-[70px] max-w-full w-auto object-contain"
+              className="h-auto max-h-[46px] sm:max-h-[55px] md:h-[70px] max-w-full w-auto object-contain"
               onError={(e) => {
                 e.target.style.display = 'none';
               }}
@@ -684,7 +684,7 @@ export default function Navbar() {
         )}
         </div>
 
-        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (+ LOGOUT FOR STAFF) */}
+        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (Staff Logout lives in Row 2 Admin Bar) */}
         <div className="flex min-[1025px]:hidden items-center justify-end gap-2 shrink-0">
           <Link
             to="/subscribe"
@@ -701,15 +701,6 @@ export default function Navbar() {
           >
             <Menu className="w-[26px] h-[26px]" strokeWidth={2.4} />
           </button>
-          {!isLoggedOut && isStaff && (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="min-h-[44px] px-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0"
-            >
-              Logout
-            </button>
-          )}
         </div>
       </div>
 
@@ -990,7 +981,40 @@ export default function Navbar() {
           {expandedAdminGroup && (
             <div className="fixed inset-0 z-30" onClick={() => setExpandedAdminGroup(null)} />
           )}
-          <div className="max-w-[1440px] w-full mx-auto px-3 md:px-6 lg:px-6 xl:px-10 2xl:px-12 py-1.5 flex items-center min-[1025px]:justify-center gap-1.5 overflow-x-auto no-scrollbar min-h-[44px]">
+
+          {/* Mobile & Tablet (<= 1024px): Single clean non-overflowing row (Approvals | Admin Menu | Logout) */}
+          <div className="flex min-[1025px]:hidden items-center justify-between gap-1.5 w-full max-w-full px-3 py-1.5 min-h-[48px]">
+            <a
+              href="/staff/admin-approvals.html"
+              className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-amber-300 text-[#051b2e] font-black text-sm hover:bg-amber-200 transition-colors whitespace-nowrap"
+            >
+              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Approvals</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setExpandedAdminGroup(expandedAdminGroup === '__mobile_all__' ? null : '__mobile_all__')}
+              aria-expanded={expandedAdminGroup === '__mobile_all__'}
+              className={`relative z-40 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 rounded-full text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                expandedAdminGroup === '__mobile_all__'
+                  ? 'bg-white text-[#0b3b5c]'
+                  : 'bg-white/15 text-white hover:bg-white/25'
+              }`}
+            >
+              <span>Admin Menu</span>
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expandedAdminGroup === '__mobile_all__' ? 'rotate-180' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="shrink-0 inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
+
+          {/* Desktop (>= 1025px): Full horizontal admin group bar */}
+          <div className="hidden min-[1025px]:flex max-w-[1440px] w-full mx-auto px-3 md:px-6 lg:px-6 xl:px-10 2xl:px-12 py-1.5 items-center justify-center gap-1.5 min-h-[44px]">
             <a
               href="/staff/admin-approvals.html"
               className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-amber-300 text-[#051b2e] font-black text-base hover:bg-amber-200 transition-colors whitespace-nowrap"
@@ -1019,8 +1043,44 @@ export default function Navbar() {
               );
             })}
           </div>
-          {expandedAdminGroup && (
-            <div className="relative z-40 bg-white text-slate-900 border-t border-slate-200 shadow-xl">
+
+          {expandedAdminGroup === '__mobile_all__' && (
+            <div className="relative z-40 min-[1025px]:hidden bg-white text-slate-900 border-t border-slate-200 shadow-xl max-h-[70vh] overflow-y-auto">
+              <div className="w-full px-4 py-3 space-y-4">
+                {staffMenuFor(currentRole).map((group) => (
+                  <div key={group.title} className="space-y-1.5">
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-500 px-1">{group.title}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {(group.items || []).map((item) => (
+                        isStaticStaffHref(item.href) ? (
+                          <a
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setExpandedAdminGroup(null)}
+                            className="flex items-center min-h-[44px] px-3.5 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] border border-slate-100 transition-colors"
+                          >
+                            {item.label}
+                          </a>
+                        ) : (
+                          <Link
+                            key={item.href}
+                            to={item.href}
+                            onClick={() => setExpandedAdminGroup(null)}
+                            className="flex items-center min-h-[44px] px-3.5 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] border border-slate-100 transition-colors"
+                          >
+                            {item.label}
+                          </Link>
+                        )
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {expandedAdminGroup && expandedAdminGroup !== '__mobile_all__' && (
+            <div className="relative z-40 hidden min-[1025px]:block bg-white text-slate-900 border-t border-slate-200 shadow-xl">
               <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 xl:px-10 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {(staffMenuFor(currentRole).find((g) => g.title === expandedAdminGroup)?.items || []).map((item) => (
                   isStaticStaffHref(item.href) ? (

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { PUBLIC_LISTING_COLUMNS, notEndedFilter, detailPath } from '../utils/links';
 import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity, mapsQuery } from '../utils/communities';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
 
 
 
@@ -929,14 +930,9 @@ export default function WeekendPlanner() {
 
 
 
-          <h2 className="text-xl font-black text-gray-900 tracking-tight">
-
-
-
-            Weekend Happenings ({filteredEvents.length})
-
-
-
+          <h2 className="text-xl font-black text-gray-900 tracking-tight flex flex-wrap items-center gap-2">
+            <span>Weekend Happenings {loading ? '' : `(${filteredEvents.length})`}</span>
+            {loading && <ThinkingInline active className="text-sm text-[#00008b]" />}
           </h2>
 
 
@@ -961,7 +957,9 @@ export default function WeekendPlanner() {
 
 
 
-        {filteredEvents.length === 0 ? (
+        {loading ? (
+          <ThinkingCard active subtitle="Picking the best weekend happenings across the area..." />
+        ) : filteredEvents.length === 0 ? (
 
 
 

@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { matchesQuery } from '../utils/fuzzySearch.js';
+import { filterByQuery, extractMenuSearchText } from '../utils/fuzzySearch.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { trackedLink, businessPath, notEndedFilter, hasMerchantLink } from '../utils/links';
 import { GEORGINA_COMMUNITIES as TOWNS } from '../utils/communities';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
 import ClaimBusinessModal from '../components/ClaimBusinessModal';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
+import ZeroResultRescue from '../components/ZeroResultRescue';
 import { 
   Building2, 
   MapPin, 
@@ -98,9 +100,19 @@ export default function Directory() {
           Promise.all([
             supabase
               .from('directory_listings')
-              .select('id, name, category, community, location, link, phone, slug, status, notes')
+              .select('id, name, category, community, location, link, phone, slug, status, notes, menu_items')
               .eq('status', 'approved')
-              .order('name', { ascending: true }),
+              .order('name', { ascending: true })
+              .then(async (res) => {
+                if (res.error && /menu_items/i.test(res.error.message || '')) {
+                  return supabase
+                    .from('directory_listings')
+                    .select('id, name, category, community, location, link, phone, slug, status, notes')
+                    .eq('status', 'approved')
+                    .order('name', { ascending: true });
+                }
+                return res;
+              }),
             supabase
               .from('vendor_events')
               .select('id, slug, business_name, title, location, category, event_start_date, expires_after, event_date_label, date_type, recurrence_rule')
@@ -242,7 +254,7 @@ export default function Directory() {
 
   // Filter listings based on letter, search term, and community
   const filteredListings = useMemo(() => {
-    return allListings.filter(item => {
+    const base = allListings.filter(item => {
       // Letter filter (ignoring leading "The"). A typed search looks through every letter.
       if (currentLetter !== 'ALL' && !searchTerm.trim()) {
         const firstChar = getAlphabeticalFirstLetter(item.name);
@@ -256,12 +268,6 @@ export default function Directory() {
         if (!c1.includes(c2) && !(item.location || '').toLowerCase().includes(c2)) return false;
       }
 
-      // Search keyword filter (forgiving plurals + typos)
-      if (searchTerm.trim()) {
-        const haystack = `${item.name || ''} ${item.location || ''} ${item.category || ''} ${item.community || ''}`;
-        if (!matchesQuery(haystack, searchTerm)) return false;
-      }
-
       // Hidden Gems filter: businesses without a website or without active published events
       if (hiddenGemsOnly) {
         const hasExt = hasMerchantLink(item.link);
@@ -271,6 +277,14 @@ export default function Directory() {
 
       return true;
     });
+
+    if (!searchTerm.trim()) return base;
+
+    return filterByQuery(base, searchTerm, (item) => ({
+      primary: item.name || '',
+      secondary: `${item.category || ''} ${item.community || ''}`,
+      body: `${item.location || ''} ${item.notes || ''} ${extractMenuSearchText(item.menu_items)}`,
+    }));
   }, [allListings, currentLetter, selectedCommunity, searchTerm, hiddenGemsOnly, businessEventsMap]);
 
   // Pagination (50 items per page)
@@ -329,7 +343,7 @@ export default function Directory() {
           <>
             <span>/</span>
             <span className="text-lake-800 font-bold">
-              Letter {currentLetter} ({filteredListings.length} {filteredListings.length === 1 ? 'listing' : 'listings'})
+              Letter {currentLetter} {loading ? '' : `(${filteredListings.length} ${filteredListings.length === 1 ? 'listing' : 'listings'})`}
             </span>
           </>
         )}
@@ -361,7 +375,9 @@ export default function Directory() {
         <div className="relative z-10 max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lake-900/80 border border-lake-600/70 text-sun-200 text-xs sm:text-sm font-bold mb-4 shadow-sm backdrop-blur-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse" aria-hidden="true"></span>
-            <span>({allListings.length}+) Verified Businesses &bull; East Gwillimbury Location Registry</span>
+            {loading
+              ? <ThinkingInline active />
+              : <span>({allListings.length}+) Verified Businesses &bull; East Gwillimbury Location Registry</span>}
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight font-display text-white leading-[1.1] mb-4">
@@ -375,7 +391,7 @@ export default function Directory() {
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-8 text-xs font-bold text-blue-200">
             <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-xs font-bold text-blue-100">
               <Store className="w-4 h-4 text-sun-300" />
-              <span>{allListings.length}+ Verified Establishments</span>
+              {loading ? <ThinkingInline active /> : <span>{allListings.length}+ Verified Establishments</span>}
             </span>
             <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-xs font-bold text-blue-100">
               <Compass className="w-4 h-4 text-emerald-300" />
@@ -529,11 +545,17 @@ export default function Directory() {
       {/* 5. Directory Stats Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 px-1 text-xs text-gray-600 font-semibold">
         <div>
-          Showing <strong className="text-gray-900">{filteredListings.length === 0 ? 0 : (validPage - 1) * PAGE_SIZE + 1}</strong> – <strong className="text-gray-900">{Math.min(validPage * PAGE_SIZE, filteredListings.length)}</strong> of <strong className="text-gray-900">{filteredListings.length}</strong> establishments
-          {currentLetter !== 'ALL' && <span> under letter <strong className="text-lake-800 font-bold">"{currentLetter}"</strong></span>}
+          {loading ? (
+            <ThinkingInline active className="text-sm text-[#00008b]" />
+          ) : (
+            <>
+              Showing <strong className="text-gray-900">{filteredListings.length === 0 ? 0 : (validPage - 1) * PAGE_SIZE + 1}</strong> – <strong className="text-gray-900">{Math.min(validPage * PAGE_SIZE, filteredListings.length)}</strong> of <strong className="text-gray-900">{filteredListings.length}</strong> establishments
+              {currentLetter !== 'ALL' && <span> under letter <strong className="text-lake-800 font-bold">"{currentLetter}"</strong></span>}
+            </>
+          )}
         </div>
 
-        {totalPages > 1 && (
+        {!loading && totalPages > 1 && (
           <div className="flex items-center gap-1 font-bold text-gray-700">
             <span>Page {validPage} of {totalPages}</span>
           </div>
@@ -541,7 +563,11 @@ export default function Directory() {
       </div>
 
       {/* 6. Directory Cards Grid (50 per page) */}
-      {paginatedListings.length > 0 ? (
+      {loading ? (
+        <div className="mb-10">
+          <ThinkingCard active subtitle="Pulling up verified local businesses, services, and community venues..." />
+        </div>
+      ) : paginatedListings.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
           {paginatedListings.map((item, idx) => {
             const hasExternal = hasMerchantLink(item.link);
@@ -666,6 +692,14 @@ export default function Directory() {
           <p className="text-xs text-gray-500 max-w-md mx-auto mb-4">
             No businesses or venues match your active filters. Try resetting the alphabet filter or searching for another term.
           </p>
+          <ZeroResultRescue
+            query={searchTerm}
+            page="directory"
+            candidates={allListings.flatMap((i) => [i.name, i.category]).filter(Boolean)}
+            onSelectSuggestion={(s) => setSearchTerm(s)}
+            hasActiveFilters={selectedCommunity !== 'All' || hiddenGemsOnly}
+            className="mb-5"
+          />
           <button
             type="button"
             onClick={() => {

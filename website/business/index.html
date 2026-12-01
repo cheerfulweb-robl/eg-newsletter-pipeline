@@ -182,6 +182,19 @@
                 </div>
             </div>
 
+            <!-- Quick Actions Bar: Faster to update than your own website -->
+            <div class="no-print" style="margin-bottom: 14px; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <strong style="font-size: 13px; color: #1e3a8a;">&#9889; Quick Update Your Free Page (Snap a Photo or Paste Text)</strong>
+                    <span class="muted" style="font-size: 12px; display: block;">Post a flyer, menu photo, holiday hours, or deal in seconds — Snap &amp; Read auto-fills the details for you.</span>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="/submission?tab=event" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#128248; Post Event</a>
+                    <a href="/submission?tab=dining" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#127869;&#65039; Post Dining Special</a>
+                    <a href="/submission?tab=sale" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#127991;&#65039; Post Sale / Deal</a>
+                </div>
+            </div>
+
             <!-- Weekly (Tue-Mon) & Monthly Email Report Subscription Toggles -->
             <div id="email-pref-bar" class="no-print" style="margin-bottom: 14px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                 <div>
@@ -1244,14 +1257,18 @@
         const wrap = document.getElementById("upd-menu-sections");
         if (!wrap) return;
         if (!updMenuSections.length) {
-            wrap.innerHTML = `<div class="muted" style="font-size:12px;">No menu sections yet. Click "+ Add Menu Section" to add dishes, services, or prices.</div>`;
+            wrap.innerHTML = `<div class="muted" style="font-size:12px;">No menu sections yet. Click "+ Add Menu Section" to copy/paste a menu section (e.g. Breakfast, Dinner, Services) or add individual items.</div>`;
             return;
         }
         wrap.innerHTML = updMenuSections.map((sec, sIdx) => `
             <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
                 <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-                    <input type="text" class="form-control" data-sec-name="${sIdx}" value="${escapeHtml(sec.name || "")}" placeholder="Section Name (e.g. Appetizers, Mains)">
+                    <input type="text" class="form-control" data-sec-name="${sIdx}" value="${escapeHtml(sec.name || sec.title || "")}" placeholder="Section Title (e.g. Breakfast, Appetizers, Mains)">
                     <button type="button" class="btn btn-danger btn-sm" data-rm-sec="${sIdx}">Remove</button>
+                </div>
+                <div style="margin-bottom:8px;">
+                    <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">Quick Copy / Paste Menu Section (collapsed accordion on your public page)</label>
+                    <textarea class="form-control" rows="4" data-sec-raw="${sIdx}" placeholder="Paste items and prices straight from your menu (one per line)...">${escapeHtml(sec.raw_text || "")}</textarea>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     ${(sec.items || []).map((it, iIdx) => `
@@ -1263,11 +1280,14 @@
                         </div>
                     `).join("")}
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" data-add-it="${sIdx}">+ Add Item</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" data-add-it="${sIdx}">+ Add Individual Item Row</button>
             </div>
         `).join("");
         wrap.querySelectorAll("[data-sec-name]").forEach(el => {
             el.oninput = () => { updMenuSections[Number(el.dataset.secName)].name = el.value; };
+        });
+        wrap.querySelectorAll("[data-sec-raw]").forEach(el => {
+            el.oninput = () => { updMenuSections[Number(el.dataset.secRaw)].raw_text = el.value; };
         });
         wrap.querySelectorAll("[data-rm-sec]").forEach(el => {
             el.onclick = () => { updMenuSections.splice(Number(el.dataset.rmSec), 1); renderUpdMenuSections(); };
@@ -1335,7 +1355,7 @@
         e.target.value = "";
     };
     document.getElementById("btn-add-menu-section").onclick = () => {
-        updMenuSections.push({ name: "", items: [{ name: "", price: "", description: "" }] });
+        updMenuSections.push({ name: "", raw_text: "", items: [] });
         renderUpdMenuSections();
     };
 
@@ -1378,13 +1398,18 @@
         try {
             const svcs = Array.from(document.querySelectorAll(".upd-svc-opt:checked")).map(cb => cb.value);
             const cleanSections = updMenuSections
-                .map(s => ({
-                    name: String(s.name || "").trim(),
-                    items: (s.items || [])
-                        .map(it => ({ name: String(it.name || "").trim(), price: String(it.price || "").trim(), description: String(it.description || "").trim() }))
-                        .filter(it => it.name)
-                }))
-                .filter(s => s.name || s.items.length > 0);
+                .map(s => {
+                    const out = {
+                        name: String(s.name || s.title || "").trim(),
+                        items: (s.items || [])
+                            .map(it => ({ name: String(it.name || "").trim(), price: String(it.price || "").trim(), description: String(it.description || "").trim() }))
+                            .filter(it => it.name)
+                    };
+                    const raw = String(s.raw_text || "").trim();
+                    if (raw) out.raw_text = raw;
+                    return out;
+                })
+                .filter(s => s.name || s.raw_text || s.items.length > 0);
             const menuObj = {};
             if (svcs.length) menuObj.service_options = svcs;
             if (cleanSections.length) menuObj.sections = cleanSections;

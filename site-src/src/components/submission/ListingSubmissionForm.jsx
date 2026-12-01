@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -15,11 +15,14 @@ import {
   User,
   Phone,
   ShieldCheck,
-  Camera
+  Camera,
+  Sparkles,
+  RefreshCw
 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { hasMerchantLink } from '../../utils/links';
 import { businessesMatch, normalizeBusinessMatchKey } from '../../utils/businessMatch';
+import { compressImageToWebP } from '../../utils/imageCompress';
 import ImageUpload from '../ImageUpload';
 import AgreementCheckboxes from '../AgreementCheckboxes';
 import SchedulePicker from './SchedulePicker';
@@ -223,6 +226,111 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
 
   const [directoryBusinesses, setDirectoryBusinesses] = useState([]);
   const [matchedDirectoryBiz, setMatchedDirectoryBiz] = useState(null);
+  const snapFileRef = useRef(null);
+  const [snapReading, setSnapReading] = useState(false);
+  const [snapFeedback, setSnapFeedback] = useState(null); // { ok: boolean, text: string }
+
+  const runPublicSnapRead = async (dataUrl) => {
+    const raw = String(dataUrl || '').trim();
+    if (!raw) return;
+    setSnapReading(true);
+    setSnapFeedback({ ok: true, text: 'Reading your photo with AI — auto-filling details...' });
+    try {
+      const mimeMatch = raw.match(/^data:([^;]+);base64,/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'image/webp';
+      const base64 = raw.replace(/^data:[^;]+;base64,/, '');
+      const { data, error: fnErr } = await supabase.functions.invoke('public-extract-media', {
+        body: {
+          target_kind: kind,
+          image_base64: base64,
+          mime_type: mimeType,
+        },
+      });
+      if (fnErr || !data?.ok || !data?.extracted) {
+        let msg = data?.error || fnErr?.message || 'Could not read that photo automatically. You can still fill in the form below.';
+        try {
+          const j = await fnErr?.context?.json?.();
+          if (j?.error) msg = j.error;
+        } catch (_) {}
+        setSnapFeedback({ ok: false, text: msg });
+        return;
+      }
+      const ex = data.extracted;
+      const exBizName = String(ex.business_name || '').trim();
+      const matchedBiz = exBizName
+        ? directoryBusinesses.find((b) => businessesMatch(exBizName, b.name))
+        : null;
+      const exComm = String(ex.community || '').trim();
+      const matchedComm = exComm
+        ? COMMUNITY_OPTIONS.find((c) => c.toLowerCase() === exComm.toLowerCase() || exComm.toLowerCase().includes(c.toLowerCase()))
+        : null;
+
+      setF((prev) => {
+        const nextSummaryParts = [String(ex.summary || '').trim()];
+        if (kind !== 'sale' && ex.price_text && !String(ex.summary || '').includes(String(ex.price_text))) {
+          nextSummaryParts.push(`Price / Offer: ${String(ex.price_text).trim()}`);
+        }
+        const builtSummary = nextSummaryParts.filter(Boolean).join('\n');
+        return {
+          ...prev,
+          title: ex.title ? cleanTitle(ex.title) : prev.title,
+          businessName: matchedBiz ? matchedBiz.name : (exBizName || prev.businessName),
+          location: String(ex.location || '').trim() || matchedBiz?.location || prev.location,
+          community: matchedComm || matchedBiz?.community || prev.community,
+          priceText: kind === 'sale' ? (String(ex.price_text || '').trim() || prev.priceText) : prev.priceText,
+          summary: builtSummary || prev.summary,
+          link: String(ex.website || '').trim() || prev.link,
+          imageUrl: raw || prev.imageUrl,
+        };
+      });
+      if (matchedBiz) setMatchedDirectoryBiz(matchedBiz);
+
+      const startYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.start_date || '').trim()) ? String(ex.start_date).trim() : '';
+      const endYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.end_date || '').trim()) ? String(ex.end_date).trim() : '';
+      if (startYmd) {
+        if (endYmd && endYmd !== startYmd) {
+          setSchedule((prev) => ({ ...prev, dateType: 'date_range', rangeStartDate: startYmd, rangeEndDate: endYmd }));
+        } else {
+          setSchedule((prev) => ({ ...prev, dateType: 'one_time', singleDate: startYmd }));
+        }
+      }
+
+      setSnapFeedback({
+        ok: true,
+        text: matchedBiz
+          ? `Auto-filled from your photo and matched existing business "${matchedBiz.name}". Please review all fields below before submitting.`
+          : 'Auto-filled from your photo! Please review all fields below (especially dates, location, and contact email) before submitting.',
+      });
+    } catch (err) {
+      setSnapFeedback({ ok: false, text: err?.message || 'Could not read that photo right now. You can still fill in the form manually.' });
+    } finally {
+      setSnapReading(false);
+    }
+  };
+
+  const handleSnapFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!file.type.startsWith('image/')) {
+      setSnapFeedback({ ok: false, text: 'Please pick a JPG, PNG, or WebP photo of your flyer, poster, or menu.' });
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setSnapFeedback({ ok: false, text: 'Photo must be 15 MB or smaller.' });
+      return;
+    }
+    setSnapReading(true);
+    setSnapFeedback({ ok: true, text: 'Compressing photo...' });
+    try {
+      const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 1000 });
+      setF((prev) => ({ ...prev, imageUrl: dataUrl }));
+      await runPublicSnapRead(dataUrl);
+    } catch (err) {
+      setSnapReading(false);
+      setSnapFeedback({ ok: false, text: err?.message || 'Could not process photo.' });
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -632,6 +740,53 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-8 shadow-sm space-y-6 text-left min-w-0">
+            {/* Optional Snap & Read Flyer / Poster Auto-Fill */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/80 border-2 border-blue-200 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-black uppercase tracking-wider text-[#00008b] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Snap &amp; Read Auto-Fill (Optional)</span>
+                  </p>
+                  <p className="text-sm text-slate-700 font-medium mt-0.5 leading-snug">
+                    Take a photo or upload your {kind === 'dining' ? 'specials board or menu flyer' : kind === 'sale' ? 'sale flyer or store poster' : 'event poster or flyer'} and we&apos;ll pre-fill the form for you in seconds.
+                  </p>
+                </div>
+                <div className="shrink-0">
+                  <input
+                    ref={snapFileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/*"
+                    onChange={handleSnapFileSelect}
+                    disabled={submitting || snapReading}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => snapFileRef.current?.click()}
+                    disabled={submitting || snapReading}
+                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-60 text-white text-sm font-black inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+                  >
+                    {snapReading ? <RefreshCw className="w-4 h-4 animate-spin shrink-0" /> : <Camera className="w-4 h-4 shrink-0" />}
+                    <span>{snapReading ? 'Reading Photo...' : 'Snap / Upload to Auto-Fill'}</span>
+                  </button>
+                </div>
+              </div>
+              {snapFeedback && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`p-3 rounded-xl text-sm font-bold border ${
+                    snapFeedback.ok
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-amber-50 border-amber-300 text-amber-950'
+                  }`}
+                >
+                  {snapFeedback.text}
+                </div>
+              )}
+            </div>
+
             {/* 1. Title */}
             <div>
               <label htmlFor={`${kind}-title`} className={LABEL}>{k.titleLabel} {REQ}</label>
@@ -834,10 +989,12 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
             <ImageUpload
               value={f.imageUrl}
               onChange={set('imageUrl')}
-              label={k.photoLabel}
+              label={`Photos — ${k.photoLabel}`}
               galleryValue={f.galleryUrls || []}
               onGalleryChange={set('galleryUrls')}
               maxGallery={5}
+              onSnapRead={runPublicSnapRead}
+              snapReading={snapReading}
             />
 
             {/* 9 + 10. Newsletters and Welcome Hamper */}

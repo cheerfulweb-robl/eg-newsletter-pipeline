@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
 
 export default function Pressroom() {
   const [articles, setArticles] = useState([]);
@@ -81,15 +82,13 @@ export default function Pressroom() {
           />
         </div>
         <div className="text-xs font-bold text-gray-500 self-end sm:self-center">
-          Showing {filteredArticles.length} Published Citation Releases
+          {loading ? <ThinkingInline active className="text-[#00008b]" /> : `Showing ${filteredArticles.length} Published Citation Releases`}
         </div>
       </div>
 
       {/* Press Releases Grid */}
       {loading ? (
-        <div className="py-20 text-center font-bold text-gray-500">
-          Loading press articles...
-        </div>
+        <ThinkingCard active subtitle="Gathering published local press releases and citations..." />
       ) : filteredArticles.length === 0 ? (
         <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center text-gray-600 flex flex-col items-center">
           <h2 className="text-lg font-bold mb-2">No Press Releases Found</h2>

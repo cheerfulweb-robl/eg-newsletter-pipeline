@@ -3,6 +3,7 @@ import { matchesQuery } from '../utils/fuzzySearch.js';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { getAlphabeticalSortName } from '../services/discoveryService';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
 import {
   Search,
   Sparkles,
@@ -271,7 +272,9 @@ export default function AllOffers() {
       {/* Directory Count and Header */}
       <div className="flex items-center justify-between px-2">
         <p className="text-sm font-bold text-gray-500">
-          Showing <span className="font-black text-gray-900">{sortedDeals.length}</span> welcome offers &amp; partner merchants
+          {loading
+            ? <ThinkingInline active className="text-[#00008b]" />
+            : <>Showing <span className="font-black text-gray-900">{sortedDeals.length}</span> welcome offers &amp; partner merchants</>}
         </p>
         {(searchTerm || selectedCategory !== 'All' || audienceFilter !== 'all') && (
           <button
@@ -290,10 +293,7 @@ export default function AllOffers() {
 
       {/* Offers Grid */}
       {loading ? (
-        <div className="py-24 text-center">
-          <div className="w-12 h-12 border-4 border-blue-200 border-t-[#00008b] rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm font-bold text-gray-500">Loading business directory...</p>
-        </div>
+        <ThinkingCard active subtitle="Pulling active Welcome Hamper perks and local partner offers..." />
       ) : sortedDeals.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {sortedDeals.map((deal) => (

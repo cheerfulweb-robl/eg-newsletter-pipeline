@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { matchesQuery } from '../utils/fuzzySearch.js';
+import { filterByQuery, extractMenuSearchText } from '../utils/fuzzySearch.js';
 import { PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
 import { resolveBusinessImage, resolveListingImage } from '../utils/listingImage';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
+import ZeroResultRescue from '../components/ZeroResultRescue';
 
 
 
@@ -516,6 +518,7 @@ export default function Dining() {
             expires_after: null,
             event_date_label: '',
             summary: d.notes || '',
+            menu_items: d.menu_items || null,
             image_url: resolveBusinessImage(d, null),
             contact_name: '',
             link: d.link || '',
@@ -592,6 +595,7 @@ export default function Dining() {
         if (!existing.image_url && r.image_url) existing.image_url = r.image_url;
         if (!existing.link && r.link) existing.link = r.link;
         if (!existing.summary && r.summary) existing.summary = r.summary;
+        if (!existing.menu_items && r.menu_items) existing.menu_items = r.menu_items;
         if (!existing.directory_slug && r.directory_slug) existing.directory_slug = r.directory_slug;
 
         // If existing primary row was a generic "Regular Menu" placeholder and this row is a real Special Offer, promote the real Special Offer to primary
@@ -607,6 +611,7 @@ export default function Dining() {
             image_url: r.image_url || existing.image_url,
             link: r.link || existing.link,
             summary: r.summary || existing.summary,
+            menu_items: r.menu_items || existing.menu_items || null,
             offers: mergedOffers.length ? mergedOffers : existing.offers,
           });
         } else if (existing.offers.some((o) => o.isSpecial)) {
@@ -638,87 +643,35 @@ export default function Dining() {
 
 
   const filteredRestaurants = useMemo(() => {
-
-
-
-    return allRestaurants.filter(r => {
-
-
-
+    const base = allRestaurants.filter(r => {
       // Expiration check: if stop date has passed, hide
-
-
-
       if (r.expires_after && isExpired(r.expires_after)) return false;
 
-
-
-
-
-
-
       // Service filter: Eat In, Take Out, Delivery
-
-
-
       if (selectedService !== 'All' && !r.service_types.includes(selectedService)) {
-
-
-
         return false;
-
-
-
       }
-
-
-
-
-
-
 
       // Community filter
-
-
-
       if (selectedCommunity !== 'All East Gwillimbury' && r.community !== selectedCommunity) {
-
-
-
         return false;
-
-
-
       }
-
-
-
-
-
-
-
-      // Search term (forgiving plurals + typos + compound spacing)
-      if (searchTerm.trim()) {
-        const offersText = (r.offers || []).map((o) => `${o.title} ${o.summary} ${o.event_date_label}`).join(' ');
-        const aliasesText = (r.search_aliases || []).join(' ');
-        const text = `${r.business_name} ${aliasesText} ${r.title} ${r.summary} ${r.location} ${r.service_types.join(' ')} ${offersText}`;
-        if (!matchesQuery(text, searchTerm)) return false;
-      }
-
-
-
-
-
-
 
       return true;
-
-
-
     });
 
+    if (!searchTerm.trim()) return base;
 
-
+    return filterByQuery(base, searchTerm, (r) => {
+      const offersText = (r.offers || []).map((o) => `${o.title} ${o.summary} ${o.event_date_label}`).join(' ');
+      const aliasesText = (r.search_aliases || []).join(' ');
+      const menuText = extractMenuSearchText(r.menu_items);
+      return {
+        primary: `${r.business_name || ''} ${aliasesText} ${r.title || ''}`,
+        secondary: `${r.community || ''} ${(r.service_types || []).join(' ')} ${r.category || ''}`,
+        body: `${r.summary || ''} ${r.location || ''} ${menuText} ${offersText}`,
+      };
+    });
   }, [allRestaurants, selectedService, selectedCommunity, searchTerm]);
 
 
@@ -899,7 +852,9 @@ export default function Dining() {
         <div className="relative z-10 max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lake-900/80 border border-lake-600/70 text-sun-200 text-xs sm:text-sm font-bold mb-4 shadow-sm backdrop-blur-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse" aria-hidden="true"></span>
-            <span>({allRestaurants.length}) Verified Dining Spots &bull; Eat In &bull; Take Out &bull; Delivery</span>
+            {loading
+              ? <ThinkingInline active />
+              : <span>({allRestaurants.length}) Verified Dining Spots &bull; Eat In &bull; Take Out &bull; Delivery</span>}
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight font-display text-white leading-[1.1] mb-4">
@@ -1008,14 +963,9 @@ export default function Dining() {
 
 
 
-          <h2 className="text-xl font-black text-gray-900 tracking-tight">
-
-
-
-            Verified Restaurants &amp; Dining ({filteredRestaurants.length})
-
-
-
+          <h2 className="text-xl font-black text-gray-900 tracking-tight flex flex-wrap items-center gap-2">
+            <span>Verified Restaurants &amp; Dining {loading ? '' : `(${filteredRestaurants.length})`}</span>
+            {loading && <ThinkingInline active className="text-sm text-[#00008b]" />}
           </h2>
 
 
@@ -1040,7 +990,9 @@ export default function Dining() {
 
 
 
-        {filteredRestaurants.length === 0 ? (
+        {loading ? (
+          <ThinkingCard active subtitle="Gathering verified local restaurants, menus, and daily specials..." />
+        ) : filteredRestaurants.length === 0 ? (
 
 
 
@@ -1098,7 +1050,13 @@ export default function Dining() {
 
             </div>
 
-
+            <ZeroResultRescue
+              query={searchTerm}
+              page="dining"
+              candidates={allRestaurants.flatMap((r) => [r.business_name, ...(r.search_aliases || [])]).filter(Boolean)}
+              onSelectSuggestion={(s) => setSearchTerm(s)}
+              hasActiveFilters={selectedService !== 'All' || selectedCommunity !== 'All East Gwillimbury'}
+            />
 
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
 

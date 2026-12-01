@@ -199,6 +199,41 @@
                     </div>
                 </div>
 
+                <!-- 2b. Top Unmatched Searches (Zero-Result Queries) -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                        <div>
+                            <h3 style="margin: 0;">&#9888;&#65039; Top Unmatched Searches (Zero-Result Queries)</h3>
+                            <p style="margin: 2px 0 0 0; font-size: 13px; color: var(--muted);">What residents searched for that returned 0 matches — use this list to spot missing businesses, menu items, or new synonyms to add.</p>
+                        </div>
+                        <div class="no-print" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <select id="unmatched-days" class="btn btn-secondary btn-sm" style="min-height: 36px; padding: 4px 10px; cursor: pointer;" aria-label="Unmatched search time window">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                            </select>
+                            <button type="button" id="btn-refresh-unmatched" class="btn btn-secondary btn-sm">&#8635; Refresh</button>
+                            <button type="button" id="btn-csv-unmatched" class="btn btn-secondary btn-sm">&#11015; CSV</button>
+                        </div>
+                    </div>
+                    <div id="unmatched-status" style="display:none; margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px;"></div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Search Term</th>
+                                    <th>Times Searched</th>
+                                    <th>Pages</th>
+                                    <th>Last Seen</th>
+                                </tr>
+                            </thead>
+                            <tbody id="unmatched-tbody">
+                                <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Loading unmatched searches…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- 3. By Listing (Events, Dining, Sales, Directory, Newsletter) -->
                 <div class="card" style="margin-bottom: 20px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
@@ -671,6 +706,64 @@
                 filteredItems().map(i => [i.title, i.business, SOURCE_NAMES[i.kind] || i.kind, i.clicks, i.unique_visitors, fmtWhen(i.last_click), i.target_url]));
         });
 
+        let unmatchedRows = [];
+        async function loadUnmatchedSearches() {
+            const tbody = document.getElementById("unmatched-tbody");
+            const statusEl = document.getElementById("unmatched-status");
+            const daysEl = document.getElementById("unmatched-days");
+            if (!tbody || !client) return;
+            const days = Number(daysEl ? daysEl.value : 30) || 30;
+            if (statusEl) { statusEl.style.display = "none"; statusEl.textContent = ""; }
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Loading unmatched searches…</td></tr>`;
+            try {
+                const { data, error } = await client.rpc("wg_top_unmatched_searches", { p_days: days, p_limit: 40 });
+                if (error) {
+                    const msg = String(error.message || "");
+                    if (/wg_top_unmatched_searches|does not exist|schema cache|42883/i.test(msg)) {
+                        if (statusEl) {
+                            statusEl.textContent = "Unmatched search tracking is ready in the app — run SQL migration 20270129_unmatched_search_log.sql in Supabase SQL Editor to activate this report.";
+                            statusEl.style.display = "block";
+                        }
+                        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Awaiting SQL migration 20270129_unmatched_search_log.sql</td></tr>`;
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#b91c1c; padding:18px;">Could not load unmatched searches: ${escapeHtml(msg)}</td></tr>`;
+                    }
+                    unmatchedRows = [];
+                    return;
+                }
+                unmatchedRows = Array.isArray(data) ? data : [];
+                if (!unmatchedRows.length) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">No zero-result searches recorded in the last ${days} days.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = unmatchedRows.map(r => {
+                    const pages = Array.isArray(r.pages) ? r.pages.join(", ") : "";
+                    return `<tr>
+                        <td><strong>${escapeHtml(r.sample_query || r.normalized_query || "")}</strong></td>
+                        <td><strong>${Number(r.search_count || 0).toLocaleString("en-CA")}</strong></td>
+                        <td>${escapeHtml(pages || "search")}</td>
+                        <td style="white-space:nowrap;">${escapeHtml(fmtWhen(r.last_seen_at))}</td>
+                    </tr>`;
+                }).join("");
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Unable to load unmatched searches right now.</td></tr>`;
+            }
+        }
+        const unmatchedDaysEl = document.getElementById("unmatched-days");
+        if (unmatchedDaysEl) unmatchedDaysEl.addEventListener("change", loadUnmatchedSearches);
+        const btnRefreshUnmatched = document.getElementById("btn-refresh-unmatched");
+        if (btnRefreshUnmatched) btnRefreshUnmatched.addEventListener("click", loadUnmatchedSearches);
+        const btnCsvUnmatched = document.getElementById("btn-csv-unmatched");
+        if (btnCsvUnmatched) {
+            btnCsvUnmatched.addEventListener("click", () => {
+                if (!unmatchedRows.length) return;
+                const days = Number(unmatchedDaysEl ? unmatchedDaysEl.value : 30) || 30;
+                downloadCsv(`welcome-eg-unmatched-searches_${days}d.csv`,
+                    ["Search Term", "Normalized Query", "Times Searched", "Pages", "Last Seen"],
+                    unmatchedRows.map(r => [r.sample_query || r.normalized_query, r.normalized_query, r.search_count, Array.isArray(r.pages) ? r.pages.join(", ") : "", fmtWhen(r.last_seen_at)]));
+            });
+        }
+
         document.querySelectorAll("table[data-table] th.sort-th").forEach(th => {
             th.addEventListener("click", () => {
                 const name = th.closest("table").dataset.table;
@@ -725,6 +818,7 @@
             setRange("30");
             await loadArchivesList();
             await loadLive();
+            await loadUnmatchedSearches();
         }
         window.addEventListener("DOMContentLoaded", initPage);
     </script>

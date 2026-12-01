@@ -1,15 +1,17 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink } from 'lucide-react';
+import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink, Sparkles } from 'lucide-react';
 import { compressImageToWebP } from '../utils/imageCompress';
 
 export default function ImageUpload({
   value,
   onChange,
-  label = "Listing Image (Optional)",
+  label = "Photos (Optional)",
   disabled = false,
   galleryValue = [],
   onGalleryChange = null,
   maxGallery = 5,
+  onSnapRead = null,
+  snapReading = false,
 }) {
   const fileInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -141,21 +143,32 @@ export default function ImageUpload({
             <p className="text-xs text-gray-600 leading-snug">
               This image will be displayed on the full event/sale page and details modal using this exact 400px wide × 100% height presentation.
             </p>
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {onSnapRead && (
+                <button
+                  type="button"
+                  onClick={() => onSnapRead(value)}
+                  disabled={disabled || loading || snapReading}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-60 text-white text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  {snapReading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{snapReading ? 'Reading Photo...' : 'Snap & Read to Auto-Fill Form'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={disabled || loading}
-                className="px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs font-bold hover:bg-gray-100 transition-colors flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs font-bold hover:bg-gray-100 transition-colors flex items-center gap-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Replace Image</span>
+                <span>Replace Photo</span>
               </button>
               <button
                 type="button"
                 onClick={handleRemove}
                 disabled={disabled || loading}
-                className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors flex items-center gap-1"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors flex items-center gap-1"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Remove</span>
@@ -190,7 +203,7 @@ export default function ImageUpload({
           <div className="flex-1 text-center sm:text-left">
             <p className="text-sm font-black text-gray-900 flex items-center justify-center sm:justify-start gap-1.5">
               {loading ? <RefreshCw className="w-4 h-4 animate-spin text-[#00008b]" /> : <Camera className="w-4 h-4 text-[#00008b]" />}
-              <span>{loading ? 'Processing image...' : 'Upload Custom Photo (Optional)'}</span>
+              <span>{loading ? 'Processing photo...' : 'Upload Custom Photo(s) (Optional)'}</span>
             </p>
             <p className="text-xs font-bold text-[#00008b] mt-1">
               Default image is shown if none uploaded. Custom uploads resize to 400px wide (preserving ratio).

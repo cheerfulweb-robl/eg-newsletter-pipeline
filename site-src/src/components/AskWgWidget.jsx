@@ -291,7 +291,15 @@ export default function AskWgWidget() {
   }, [open]);
 
   useEffect(() => {
-    const onOpenAsk = () => setOpen((prev) => !prev);
+    const onOpenAsk = (ev) => {
+      const prefill = ev?.detail?.query;
+      if (typeof prefill === 'string' && prefill.trim()) {
+        setInput(prefill.trim());
+        setOpen(true);
+      } else {
+        setOpen((prev) => !prev);
+      }
+    };
     window.addEventListener('wg:open-ask-assistant', onOpenAsk);
     return () => window.removeEventListener('wg:open-ask-assistant', onOpenAsk);
   }, []);

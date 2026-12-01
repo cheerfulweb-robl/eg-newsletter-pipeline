@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { matchesQuery } from '../utils/fuzzySearch.js';
+import { filterByQuery } from '../utils/fuzzySearch.js';
 
 
 
@@ -9,6 +9,8 @@ import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity } from '../utils/co
 import { SALE_CATEGORIES } from '../utils/saleCategories';
 import { safeHref } from '../utils/links';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
+import ZeroResultRescue from '../components/ZeroResultRescue';
 
 
 
@@ -664,75 +666,29 @@ export default function Sales() {
 
 
   const filteredAndSortedSales = useMemo(() => {
-
-
-
     let result = salesList.filter(sale => {
-
-
-
       // Exclude expired
-
-
-
       if (sale.expires_after && isExpired(sale.expires_after)) return false;
       if (sale.start_date && !sale.expires_after && isExpired(sale.start_date)) return false;
 
-
-
-
-
-
-
       // Category filter
-
-
-
       if (selectedCategory !== 'All' && sale.category !== selectedCategory) {
-
-
-
         return false;
-
-
-
       }
-
-
-
-
-
-
 
       // Community filter
-
-
-
       if (selectedCommunity !== 'All East Gwillimbury' && resolveCommunity(sale.community, sale.location) !== selectedCommunity) return false;
 
-
-
-
-
-
-
-      // Keyword search (forgiving plurals + typos)
-      if (searchTerm.trim()) {
-        const haystack = `${sale.business_name} ${sale.title} ${sale.description} ${sale.location} ${sale.category}`;
-        if (!matchesQuery(haystack, searchTerm)) return false;
-      }
-
-
-
-
-
-
-
       return true;
-
-
-
     });
+
+    if (searchTerm.trim()) {
+      return filterByQuery(result, searchTerm, (sale) => ({
+        primary: `${sale.title || ''} ${sale.business_name || ''}`,
+        secondary: `${sale.category || ''} ${sale.community || ''} ${sale.discount || ''}`,
+        body: `${sale.description || ''} ${sale.location || ''}`,
+      }));
+    }
 
 
 
@@ -1195,7 +1151,9 @@ export default function Sales() {
         <div className="relative z-10 max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lake-900/80 border border-lake-600/70 text-sun-200 text-xs sm:text-sm font-bold mb-4 shadow-sm backdrop-blur-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse" aria-hidden="true"></span>
-            <span>({salesList.length || '30+'}) Verified Local Merchant Deals &bull; East Gwillimbury Savings Hub</span>
+            {loading
+              ? <ThinkingInline active />
+              : <span>({salesList.length}) Verified Local Merchant Deals &bull; East Gwillimbury Savings Hub</span>}
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight font-display text-white leading-[1.1] mb-4">
@@ -1623,14 +1581,9 @@ export default function Sales() {
 
 
 
-            <h2 className="text-xl font-black text-gray-900 tracking-tight">
-
-
-
-              Active Deals &amp; Store Promotions ({filteredAndSortedSales.length})
-
-
-
+            <h2 className="text-xl font-black text-gray-900 tracking-tight flex flex-wrap items-center gap-2">
+              <span>Active Deals &amp; Store Promotions {loading ? '' : `(${filteredAndSortedSales.length})`}</span>
+              {loading && <ThinkingInline active className="text-sm text-[#00008b]" />}
             </h2>
 
 
@@ -1663,7 +1616,9 @@ export default function Sales() {
 
 
 
-          {filteredAndSortedSales.length === 0 ? (
+          {loading ? (
+            <ThinkingCard active subtitle="Rounding up active local store sales and merchant promotions..." />
+          ) : filteredAndSortedSales.length === 0 ? (
 
 
 
@@ -1684,12 +1639,16 @@ export default function Sales() {
 
 
                 No promotions currently match your selected filters. Try broadening your category or location filters.
-
-
-
               </p>
 
-
+              <ZeroResultRescue
+                query={searchTerm}
+                page="sales"
+                candidates={salesList.flatMap((s) => [s.business_name, s.category, s.title]).filter(Boolean)}
+                onSelectSuggestion={(s) => setSearchTerm(s)}
+                hasActiveFilters={selectedCategory !== 'All' || selectedCommunity !== 'All East Gwillimbury'}
+                className="mt-4"
+              />
 
               <button
 

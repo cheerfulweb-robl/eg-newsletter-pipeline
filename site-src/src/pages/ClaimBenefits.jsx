@@ -16,6 +16,7 @@ import {
   ExternalLink,
   ArrowDown,
   Camera,
+  Search,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { BUSINESS_CATEGORIES } from '../utils/businessCategories';
@@ -73,7 +74,7 @@ export default function ClaimBenefits() {
   const possibleMatches = useMemo(() => {
     const q = form.name.trim();
     const phoneDigits = form.phone.replace(/\D+/g, '').replace(/^1(?=\d{10}$)/, '');
-    if (q.length < 3 && phoneDigits.length < 10) return [];
+    if (q.length < 2 && phoneDigits.length < 10) return [];
     const qKey = normalizeBusinessMatchKey(q);
     const qLow = q.toLowerCase();
     return directoryBusinesses
@@ -83,7 +84,7 @@ export default function ClaimBenefits() {
           const bk = normalizeBusinessMatchKey(b.name);
           if (bk && (bk.includes(qKey) || qKey.includes(bk))) return true;
         }
-        if (qLow.length >= 4 && String(b.name || '').toLowerCase().includes(qLow)) return true;
+        if (qLow.length >= 2 && String(b.name || '').toLowerCase().includes(qLow)) return true;
         if (phoneDigits.length === 10) {
           const bp = String(b.phone || '').replace(/\D+/g, '').replace(/^1(?=\d{10}$)/, '');
           if (bp === phoneDigits) return true;
@@ -294,17 +295,23 @@ export default function ClaimBenefits() {
           <form onSubmit={handleBusinessSubmit} noValidate className="space-y-5">
             <div>
               <label htmlFor="biz-signup-name" className={LABEL_CLASS}>
-                Business / Organization Name <span className="text-rose-600">*</span>
+                Business / Organization Name / Search <span className="text-rose-600">*</span>
               </label>
-              <input
-                id="biz-signup-name"
-                type="text"
-                required
-                value={form.name}
-                onChange={updateField('name')}
-                placeholder="e.g. Lakeside Bistro & Grill"
-                className={INPUT_CLASS}
-              />
+              <div className="relative">
+                <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input
+                  id="biz-signup-name"
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={updateField('name')}
+                  placeholder="Search existing listings first, or enter a new business name..."
+                  className={`${INPUT_CLASS} pl-11`}
+                />
+              </div>
+              <p className="text-xs text-slate-500 font-medium mt-1">
+                Start typing to check if your business is already listed before creating a new page.
+              </p>
             </div>
 
             {/* Live Duplicate Warning Box */}

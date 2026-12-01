@@ -373,6 +373,17 @@
                         <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0;"><input type="checkbox" class="edit-biz-svc-opt" value="Delivery"> Delivery</label>
                     </div>
                 </div>
+                <div class="form-group" style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                        <label style="margin:0;font-weight:800;font-size:13px;color:#0f172a;">&#127869; Menu &amp; Price List Sections (Copy / Paste Builder)</label>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span id="edit-biz-menu-count" style="font-size:12px;font-weight:700;color:#475569;">0 sections</span>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addBizMenuSection('', '', true)">+ Add Menu Section</button>
+                        </div>
+                    </div>
+                    <small style="display:block;margin-bottom:8px;color:#475569;font-size:12px;">Add a titled section (e.g. Breakfast, Appetizers, Mains) and paste the menu directly from any website or PDF. All sections appear collapsed like an accordion on the public page.</small>
+                    <div id="edit-biz-menu-sections" style="display:grid;gap:8px;"></div>
+                </div>
                 <div class="form-group">
                     <label for="edit-biz-hours">Regular Hours (optional)</label>
                     <input type="text" id="edit-biz-hours" class="form-control" placeholder="e.g. Mon–Sun 8 AM – 9 PM">
@@ -1669,6 +1680,135 @@
             e.target.value = "";
         };
 
+        function serializeMenuSectionText(sec) {
+            if (!sec) return "";
+            if (typeof sec.raw_text === "string" && sec.raw_text.trim()) return sec.raw_text.trim();
+            const items = Array.isArray(sec.items) ? sec.items : [];
+            return items.map((it) => {
+                const head = [String(it?.name || "").trim(), String(it?.price || "").trim()].filter(Boolean).join(" — ");
+                const desc = String(it?.description || "").trim();
+                return desc ? `${head}\n${desc}` : head;
+            }).filter(Boolean).join("\n");
+        }
+
+        function parseMenuSectionText(title, rawText) {
+            const cleanTitle = String(title || "").trim() || "Menu";
+            const raw = String(rawText || "").replace(/\r\n/g, "\n").trim();
+            if (!raw) return null;
+            const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+            const inlinePriceRe = /^(.+?)\s*(?:[-–—|•·]+|\.{2,}|\t|\s{2,}|\s)\s*(\$\s*\d+(?:\.\d{2})?(?:\s*[-/]\s*\$?\d+(?:\.\d{2})?)?)\s*$/;
+            const standalonePriceRe = /^\$\s*\d+(?:\.\d{2})?(?:\s*[-/]\s*\$?\d+(?:\.\d{2})?)?$/;
+            const items = [];
+            let priceHits = 0;
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const m = line.match(inlinePriceRe);
+                if (m) {
+                    priceHits++;
+                    items.push({ name: m[1].trim(), price: m[2].replace(/\s+/g, ""), description: "" });
+                } else if (standalonePriceRe.test(line) && items.length > 0 && !items[items.length - 1].price) {
+                    priceHits++;
+                    items[items.length - 1].price = line.replace(/\s+/g, "");
+                } else if (items.length > 0 && items[items.length - 1].price && !inlinePriceRe.test(line)) {
+                    const prev = items[items.length - 1];
+                    prev.description = prev.description ? `${prev.description} ${line}` : line;
+                } else {
+                    items.push({ name: line, price: null, description: "" });
+                }
+            }
+            if (priceHits > 0) {
+                return {
+                    name: cleanTitle,
+                    items: items.map((it) => ({
+                        name: it.name,
+                        price: it.price || null,
+                        description: it.description || null,
+                    })),
+                };
+            }
+            return { name: cleanTitle, raw_text: raw };
+        }
+
+        function syncBizMenuCount() {
+            const wrap = document.getElementById("edit-biz-menu-sections");
+            const cnt = document.getElementById("edit-biz-menu-count");
+            if (!wrap || !cnt) return;
+            const n = wrap.querySelectorAll(".biz-menu-sec-card").length;
+            cnt.textContent = `${n} section${n === 1 ? "" : "s"}`;
+        }
+
+        window.addBizMenuSection = function (title = "", bodyText = "", openByDefault = false) {
+            const wrap = document.getElementById("edit-biz-menu-sections");
+            if (!wrap) return;
+            const det = document.createElement("details");
+            det.className = "biz-menu-sec-card";
+            det.open = Boolean(openByDefault);
+            det.style.cssText = "border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:8px 10px;";
+            det.innerHTML = `
+                <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:#00008b;list-style:none;">
+                    <span class="biz-menu-sec-summary">&#9656; ${escapeHtml(title || "Untitled Menu Section")}</span>
+                    <span style="display:inline-flex;gap:4px;">
+                        <button type="button" class="btn btn-secondary btn-sm biz-menu-move-up" style="padding:2px 7px;font-size:11px;" title="Move Up">&uarr;</button>
+                        <button type="button" class="btn btn-secondary btn-sm biz-menu-move-dn" style="padding:2px 7px;font-size:11px;" title="Move Down">&darr;</button>
+                        <button type="button" class="btn btn-danger btn-sm biz-menu-del" style="padding:2px 7px;font-size:11px;" title="Remove Section">&times;</button>
+                    </span>
+                </summary>
+                <div style="margin-top:10px;display:grid;gap:8px;">
+                    <input type="text" class="form-control biz-menu-sec-title" placeholder="Section Title (e.g. Breakfast, Appetizers, Mains)" value="${escapeHtml(title || "")}">
+                    <textarea class="form-control biz-menu-sec-body" rows="5" placeholder="Paste menu items here (e.g. Fish &amp; Chips — $18.99&#10;Served with coleslaw and tartar sauce)...">${escapeHtml(bodyText || "")}</textarea>
+                </div>
+            `;
+            const titleInput = det.querySelector(".biz-menu-sec-title");
+            const summaryLabel = det.querySelector(".biz-menu-sec-summary");
+            const syncSummary = () => {
+                const t = titleInput.value.trim() || "Untitled Menu Section";
+                summaryLabel.innerHTML = `${det.open ? "&#9662;" : "&#9656;"} ${escapeHtml(t)}`;
+            };
+            det.addEventListener("toggle", syncSummary);
+            titleInput.addEventListener("input", syncSummary);
+            det.querySelector(".biz-menu-move-up").onclick = (ev) => {
+                ev.preventDefault(); ev.stopPropagation();
+                if (det.previousElementSibling) wrap.insertBefore(det, det.previousElementSibling);
+            };
+            det.querySelector(".biz-menu-move-dn").onclick = (ev) => {
+                ev.preventDefault(); ev.stopPropagation();
+                if (det.nextElementSibling) wrap.insertBefore(det.nextElementSibling, det);
+            };
+            det.querySelector(".biz-menu-del").onclick = (ev) => {
+                ev.preventDefault(); ev.stopPropagation();
+                det.remove();
+                syncBizMenuCount();
+            };
+            syncSummary();
+            wrap.appendChild(det);
+            syncBizMenuCount();
+        };
+
+        window.loadBizMenuSections = function (sections) {
+            const wrap = document.getElementById("edit-biz-menu-sections");
+            if (!wrap) return;
+            wrap.innerHTML = "";
+            if (Array.isArray(sections) && sections.length) {
+                sections.forEach((sec) => {
+                    window.addBizMenuSection(sec?.name || "", serializeMenuSectionText(sec), false);
+                });
+            }
+            syncBizMenuCount();
+        };
+
+        function collectBizMenuSections() {
+            const wrap = document.getElementById("edit-biz-menu-sections");
+            if (!wrap) return [];
+            const out = [];
+            wrap.querySelectorAll(".biz-menu-sec-card").forEach((card) => {
+                const title = (card.querySelector(".biz-menu-sec-title")?.value || "").trim();
+                const body = (card.querySelector(".biz-menu-sec-body")?.value || "").trim();
+                const parsed = parseMenuSectionText(title, body);
+                if (parsed) out.push(parsed);
+            });
+            return out;
+        }
+
         window.openBusinessModal = function (id) {
             const b = id ? allBusinesses.find(x => x.id === id) : null;
             document.getElementById("modal-biz-title").textContent = b ? `Edit: ${b.name}` : "Add New Business";
@@ -1729,6 +1869,7 @@
             renderBizGallery();
             const svcOpts = Array.isArray(b?.menu_items?.service_options) ? b.menu_items.service_options : [];
             document.querySelectorAll(".edit-biz-svc-opt").forEach((el) => { el.checked = svcOpts.includes(el.value); });
+            loadBizMenuSections(Array.isArray(b?.menu_items?.sections) ? b.menu_items.sections : []);
             const bizHoursEl = document.getElementById("edit-biz-hours");
             if (bizHoursEl) bizHoursEl.value = b ? (b.hours || "") : "";
             const bizNoticeEl = document.getElementById("edit-biz-special-notice");
@@ -2045,6 +2186,9 @@
             const mergedMenu = { ...(existingBiz?.menu_items && typeof existingBiz.menu_items === "object" ? existingBiz.menu_items : {}) };
             if (selectedSvc.length) mergedMenu.service_options = selectedSvc;
             else delete mergedMenu.service_options;
+            const editedMenuSections = collectBizMenuSections();
+            if (editedMenuSections.length) mergedMenu.sections = editedMenuSections;
+            else delete mergedMenu.sections;
 
             const payload = {
                 name,
@@ -2066,7 +2210,8 @@
                 special_notice: special_notice || null,
                 special_notice_expires_at: special_notice_expires_at || null,
                 notes: notes || null,
-                menu_items: Object.keys(mergedMenu).length ? mergedMenu : null
+                menu_items: Object.keys(mergedMenu).length ? mergedMenu : null,
+                ...(editedMenuSections.length ? { menu_updated_at: new Date().toISOString() } : {})
             };
             if (!id) payload.slug = slug;
 
@@ -2080,7 +2225,7 @@
                     ? await sbClient.from("directory_listings").update(p).eq("id", id)
                     : await sbClient.from("directory_listings").insert([p]).select("id").single();
                 let res = await saveRow(writePayload);
-                for (const col of ["secondary_categories", "contact_email", "gallery_urls", "default_image_url", "image_expires_at", "hours", "special_notice", "special_notice_expires_at"]) {
+                for (const col of ["secondary_categories", "contact_email", "gallery_urls", "default_image_url", "image_expires_at", "hours", "special_notice", "special_notice_expires_at", "menu_updated_at"]) {
                     if (res.error && (res.error.message || "").includes(col)) {
                         delete writePayload[col];
                         res = await saveRow(writePayload);

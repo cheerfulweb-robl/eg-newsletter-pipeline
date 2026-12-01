@@ -8,9 +8,11 @@ import {
 
   Link, useSearchParams } from 'react-router-dom';
 import { detailPath, PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
-import { matchesQuery } from '../utils/fuzzySearch.js';
+import { filterByQuery } from '../utils/fuzzySearch.js';
 import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity, mapsQuery } from '../utils/communities';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
+import ZeroResultRescue from '../components/ZeroResultRescue';
 
 const isNewsItem = (item) => {
   const cat = String(item?.category || '').toLowerCase();
@@ -266,6 +268,7 @@ export default function EventsCalendar() {
 
 
   const [liveEvents, setLiveEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
 
 
@@ -433,20 +436,11 @@ export default function EventsCalendar() {
 
 
       } catch (err) {
-
-
-
         console.warn('Events fetch notice:', err);
-
-
-
+      } finally {
+        setLoading(false);
       }
-
-
-
     }
-
-
 
     fetchLiveEvents();
 
@@ -460,31 +454,19 @@ export default function EventsCalendar() {
 
 
 
-  const matchesEventSearch = (item, q) => {
-    if (!q || !q.trim()) return true;
-    const haystack = [
-      item.title,
-      item.business_name,
-      item.organizer,
-      item.location,
-      item.area,
-      item.community,
-      item.category,
-      item.badge,
-      item.description,
-      item.summary,
-      item.event_date_label,
-    ].filter(Boolean).join(' ');
-    return matchesQuery(haystack, q);
-  };
+  const eventSearchFields = (item) => ({
+    primary: `${item.title || ''} ${item.business_name || ''} ${item.organizer || ''}`,
+    secondary: `${item.category || ''} ${item.community || ''} ${item.area || ''} ${item.badge || ''}`,
+    body: `${item.location || ''} ${item.description || ''} ${item.summary || ''} ${item.event_date_label || ''}`,
+  });
 
   const filteredLiveEvents = useMemo(
-    () => (searchTerm.trim() ? liveEvents.filter((it) => matchesEventSearch(it, searchTerm)) : liveEvents),
+    () => (searchTerm.trim() ? filterByQuery(liveEvents, searchTerm, eventSearchFields) : liveEvents),
     [liveEvents, searchTerm]
   );
 
   const filteredRawDbEvents = useMemo(
-    () => (searchTerm.trim() ? rawDbEvents.filter((it) => matchesEventSearch(it, searchTerm)) : rawDbEvents),
+    () => (searchTerm.trim() ? filterByQuery(rawDbEvents, searchTerm, eventSearchFields) : rawDbEvents),
     [rawDbEvents, searchTerm]
   );
 
@@ -550,7 +532,7 @@ export default function EventsCalendar() {
     };
 
     const seenMap = new Map();
-    const filteredCalendarItems = searchTerm.trim() ? CALENDAR_ITEMS.filter((it) => matchesEventSearch(it, searchTerm)) : CALENDAR_ITEMS;
+    const filteredCalendarItems = searchTerm.trim() ? filterByQuery(CALENDAR_ITEMS, searchTerm, eventSearchFields) : CALENDAR_ITEMS;
     for (const item of [...filteredLiveEvents, ...filteredCalendarItems]) {
       const cleanTitle = cleanEventTitleKey(item.title);
       const dateKey = item.event_start_date || (item.startOffset !== null ? `offset_${item.startOffset}` : (item.event_date_label || 'undated'));
@@ -899,7 +881,7 @@ export default function EventsCalendar() {
   const todayEventsList = useMemo(() => {
     const todayMid = getTorontoTodayMidnight();
     const todayYMD = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
-    const filteredCal = searchTerm.trim() ? CALENDAR_ITEMS.filter((it) => matchesEventSearch(it, searchTerm)) : CALENDAR_ITEMS;
+    const filteredCal = searchTerm.trim() ? filterByQuery(CALENDAR_ITEMS, searchTerm, eventSearchFields) : CALENDAR_ITEMS;
     const all = [...filteredLiveEvents, ...filteredCal].filter(item => !isListingExpired(item));
     const seen = new Set();
     const matches = [];
@@ -1240,7 +1222,7 @@ export default function EventsCalendar() {
             }`}
           >
             <Clock className={`w-4 h-4 shrink-0 ${viewMode === 'today' ? 'text-sun-300' : 'text-lake-600'}`} />
-            <span>Today ({todayEventsList.length})</span>
+            <span>Today{loading ? '' : ` (${todayEventsList.length})`}</span>
           </button>
 
           <button
@@ -1315,7 +1297,9 @@ export default function EventsCalendar() {
           </div>
           {searchTerm.trim() && (
             <div className="shrink-0 flex items-center justify-between sm:justify-end gap-2 text-sm font-bold text-lake-900 bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl whitespace-nowrap">
-              <span>{filteredLiveEvents.length} {filteredLiveEvents.length === 1 ? 'matching event' : 'matching events'}</span>
+              {loading
+                ? <ThinkingInline active />
+                : <span>{filteredLiveEvents.length} {filteredLiveEvents.length === 1 ? 'matching event' : 'matching events'}</span>}
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
@@ -1326,6 +1310,15 @@ export default function EventsCalendar() {
             </div>
           )}
         </div>
+        {!loading && searchTerm.trim() && filteredLiveEvents.length === 0 && (
+          <ZeroResultRescue
+            query={searchTerm}
+            page="events"
+            candidates={liveEvents.flatMap((e) => [e.title, e.business_name, e.category]).filter(Boolean)}
+            onSelectSuggestion={(s) => setSearchTerm(s)}
+            className="mt-4 pt-4"
+          />
+        )}
       </div>
 
 
@@ -1352,10 +1345,13 @@ export default function EventsCalendar() {
               </p>
             </div>
             <span className="text-xs font-bold text-lake-800 bg-blue-50 px-3.5 py-1.5 rounded-xl border border-blue-200">
-              {todayEventsList.length} {todayEventsList.length === 1 ? 'Event Today' : 'Events Today'}
+              {loading ? <ThinkingInline active /> : `${todayEventsList.length} ${todayEventsList.length === 1 ? 'Event Today' : 'Events Today'}`}
             </span>
           </div>
 
+          {loading ? (
+            <ThinkingCard active subtitle="Checking every corner of town for today's verified events..." />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {todayEventsList.map((item, idx) => (
               <div
@@ -1414,6 +1410,7 @@ export default function EventsCalendar() {
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 

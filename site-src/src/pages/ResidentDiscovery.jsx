@@ -2,9 +2,11 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { safeHref, PUBLIC_LISTING_COLUMNS, detailPath, businessPath, notEndedFilter, recordSearchClick } from '../utils/links';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
+import { ThinkingInline, ThinkingCard } from '../components/ThinkingStatus';
+import ZeroResultRescue from '../components/ZeroResultRescue';
 
 import { Link, useSearchParams } from 'react-router-dom';
-import { matchesQuery, filterByQuery } from '../utils/fuzzySearch.js';
+import { matchesQuery, filterByQuery, extractMenuSearchText } from '../utils/fuzzySearch.js';
 
 import { MapContainer, TileLayer, Circle, Marker, Popup } from 'react-leaflet';
 
@@ -912,7 +914,9 @@ export default function ResidentDiscovery() {
 
             link: b.link || b.website || '',
 
-            description: b.description || b.summary || ''
+            description: b.description || b.summary || b.notes || '',
+
+            menu_items: b.menu_items || null
 
           }));
 
@@ -2208,7 +2212,11 @@ export default function ResidentDiscovery() {
       return true;
     });
     if (!debouncedSearch.trim()) return base;
-    return filterByQuery(base, debouncedSearch, (it) => `${it.title} ${it.business_name} ${it.organizer} ${it.summary} ${it.location} ${it.category}`);
+    return filterByQuery(base, debouncedSearch, (it) => ({
+      primary: `${it.title || ''} ${it.business_name || ''} ${it.organizer || ''}`,
+      secondary: `${it.category || ''} ${it.community || ''}`,
+      body: `${it.summary || ''} ${it.location || ''}`,
+    }));
   };
 
 
@@ -2338,7 +2346,11 @@ export default function ResidentDiscovery() {
     const byLoc = selectedLocation === 'All East Gwillimbury'
       ? businessesList
       : businessesList.filter(b => `${b.location} ${b.community}`.toLowerCase().includes(selectedLocation.toLowerCase()));
-    return filterByQuery(byLoc, debouncedSearch, b => `${b.name} ${b.category} ${b.community} ${b.location} ${b.description}`);
+    return filterByQuery(byLoc, debouncedSearch, (b) => ({
+      primary: b.name || '',
+      secondary: `${b.category || ''} ${b.community || ''}`,
+      body: `${b.location || ''} ${b.description || ''} ${extractMenuSearchText(b.menu_items)}`,
+    }));
   }, [businessesList, debouncedSearch, selectedLocation]);
 
 
@@ -2353,7 +2365,11 @@ export default function ResidentDiscovery() {
       if (d && d.getTime() < cutoff.getTime()) return false;
       return true;
     });
-    return filterByQuery(freshNews, debouncedSearch, n => `${n.title} ${n.business_name} ${n.summary} ${n.category}`);
+    return filterByQuery(freshNews, debouncedSearch, (n) => ({
+      primary: `${n.title || ''} ${n.business_name || ''}`,
+      secondary: n.category || '',
+      body: n.summary || '',
+    }));
   }, [newsList, debouncedSearch]);
 
 
@@ -2721,7 +2737,7 @@ export default function ResidentDiscovery() {
 
 
 
-          <span>Events ({filteredEvents.length})</span>
+          <span>Events{loading ? '' : ` (${filteredEvents.length})`}</span>
 
 
 
@@ -2825,7 +2841,7 @@ export default function ResidentDiscovery() {
 
 
 
-          <span>Local Sales ({filteredSales.length})</span>
+          <span>Local Sales{loading ? '' : ` (${filteredSales.length})`}</span>
 
 
 
@@ -2992,7 +3008,9 @@ export default function ResidentDiscovery() {
               </h2>
 
               <p className="text-base text-gray-500 font-bold mt-1">
-                Found {totalMatches} matching result{totalMatches === 1 ? '' : 's'} across businesses, events, dining, sales, and community news
+                {loading || searchTerm.trim() !== debouncedSearch.trim()
+                  ? <ThinkingInline active className="text-[#00008b]" />
+                  : `Found ${totalMatches} matching result${totalMatches === 1 ? '' : 's'} across businesses, events, dining, sales, and community news`}
               </p>
 
             </div>
@@ -3178,7 +3196,7 @@ export default function ResidentDiscovery() {
 
                   <CalendarIcon className="w-5 h-5 text-blue-700" />
 
-                  <span>Events ({filteredEvents.length})</span>
+                  <span>Events{loading ? '' : ` (${filteredEvents.length})`}</span>
 
                 </h3>
 
@@ -3700,7 +3718,9 @@ export default function ResidentDiscovery() {
 
           {/* UNIFIED NO RESULTS WHEN totalMatches === 0 */}
 
-          {totalMatches === 0 && (
+          {(loading || searchTerm.trim() !== debouncedSearch.trim()) && totalMatches === 0 ? (
+            <ThinkingCard active subtitle="Searching local businesses, events, dining specials, sales, and community news..." />
+          ) : totalMatches === 0 && (
 
             <div className="bg-white rounded-3xl p-12 text-center border border-gray-200">
 
@@ -3711,8 +3731,20 @@ export default function ResidentDiscovery() {
               <p className="text-xs text-gray-600 mt-1 max-w-md mx-auto">
 
                 No businesses, events, dining specials, sales, or news articles currently match your search. Try different keywords or clear your search to browse all categories.
-
               </p>
+
+              <ZeroResultRescue
+                query={debouncedSearch}
+                page="discovery"
+                candidates={[
+                  ...businessesList.flatMap((b) => [b.name, b.category]),
+                  ...eventsList.flatMap((e) => [e.business_name, e.title]),
+                  ...diningList.map((d) => d.business_name),
+                  ...salesList.map((s) => s.business_name),
+                ].filter(Boolean)}
+                onSelectSuggestion={(s) => { setSearchTerm(s); setDebouncedSearch(s); }}
+                className="mt-4"
+              />
 
               <button
 
@@ -3792,7 +3824,7 @@ export default function ResidentDiscovery() {
 
               {loading && filteredEvents.length === 0 ? (
 
-                <div role="status" className="bg-white rounded-3xl p-12 text-center border border-gray-200 text-sm font-bold text-gray-600">Loading listings...</div>
+                <ThinkingCard active subtitle="Pulling fresh verified local listings for you..." />
 
               ) : filteredEvents.length === 0 ? (
 
@@ -5267,7 +5299,7 @@ export default function ResidentDiscovery() {
 
           {loading && filteredSales.length === 0 ? (
 
-                <div role="status" className="bg-white rounded-3xl p-12 text-center border border-gray-200 text-sm font-bold text-gray-600">Loading listings...</div>
+                <ThinkingCard active subtitle="Pulling fresh verified local listings for you..." />
 
               ) : filteredSales.length === 0 ? (
 
