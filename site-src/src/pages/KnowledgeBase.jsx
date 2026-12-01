@@ -28,8 +28,8 @@ const SITE_OFFERINGS = [
   },
   {
     icon: Utensils,
-    title: 'Local Dining & Retail Sales',
-    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, and current local store sales and deals.',
+    title: 'Local Dining, Searchable Menus & Retail Sales',
+    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, collapsible menu accordions indexed by forgiving search (including dishes, typos, and everyday words like "food" or "brekkie"), and current local store sales and deals.',
     links: [
       { label: 'Local Dining', to: '/dining' },
       { label: 'Sales & Deals', to: '/sales' },
@@ -38,8 +38,8 @@ const SITE_OFFERINGS = [
   },
   {
     icon: Store,
-    title: 'Business Directory, Menus & Owner Portal',
-    desc: 'Search local East Gwillimbury businesses by community or category (or tap the Local Business pill on the home page), view current dining specials, sales, and events right at the top of each business profile, browse published menus & price lists, or claim your listing to view your 10-per-page Past Events & Specials Archive, update your details, photos, gallery & menu (moderated), and receive free weekly & monthly view & click reports (subject to account verification).',
+    title: 'Business Directory, Menus & Free Owner Portal',
+    desc: 'Search local East Gwillimbury businesses by community, category, notes, or menu items (or tap the Local Business pill on the home page), view current dining specials, holiday hours notices, sales, and events right at the top of each business profile, or claim your free listing to copy/paste menu sections, upload a Custom Default Image, snap flyers to post specials in seconds, view your 10-per-page Past Archive, and receive free weekly & monthly view & click reports (subject to account verification).',
     links: [
       { label: 'Business Directory', to: '/directory' },
       { label: 'Submit Listing', to: '/submission' },
@@ -89,7 +89,7 @@ const ASK_WG_FEATURES = [
   },
   {
     title: 'Smart Local Date & Community Filters',
-    desc: 'Understands Eastern Time dates (today, tomorrow, this weekend, next weekend), East Gwillimbury communities (Holland Landing, Mount Albert, Jackson\'s Point, Queensville, Brown Hill, etc.), and free/low-cost requests.',
+    desc: 'Understands Eastern Time dates (today, tomorrow, this weekend, next weekend), East Gwillimbury communities (Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, etc.), and free/low-cost requests.',
   },
   {
     title: 'East Gwillimbury-First Results',
@@ -211,7 +211,7 @@ export default function KnowledgeBase() {
                   Ask WEG — Local Discovery Chatbot
                 </h2>
                 <p className="text-sm text-gray-600 mt-1 max-w-3xl leading-relaxed">
-                  Click the <strong>Ask WEG</strong> button fixed at the bottom-right corner of any page (80px above the bottom nav bar on mobile) to search current events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally. Search automatically filters out past events and stale news older than 30 days, and all site text is locked at a 16px minimum for readability.
+                  Click the <strong>Ask WEG</strong> button fixed at the bottom-right corner of any page (80px above the bottom nav bar on mobile) to search current events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally. Site search forgives typos, phonetic spellings, filler words, and everyday synonyms—and if a search ever finds 0 matches, clickable <strong>&ldquo;Did you mean&hellip;?&rdquo;</strong> suggestions and a 1-tap pre-filled <strong>Ask WEG</strong> button help you find what you need right away. All site text is locked at a 16px minimum for readability.
                 </p>
               </div>
             </div>
@@ -333,11 +333,15 @@ export default function KnowledgeBase() {
                 <ul className="space-y-2 text-xs text-gray-700 font-semibold">
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
+                    <span><strong>Snap &amp; Read Photo Auto-Fill:</strong> On the public Events, Dining, and Sales submission forms, snap or upload a flyer, specials board, or poster and let Snap &amp; Read fill in the title, dates, address, prices, and summary automatically before you submit.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-emerald-600 font-black">&#10003;</span>
                     <span><strong>One-Time Email Verification:</strong> New submissions confirm via a one-time email link before entering the editorial review queue.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
-                    <span><strong>Claim Your Business:</strong> Owners can claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile and view live click analytics in the Business Portal (<code>/business/index.html</code>).</span>
+                    <span><strong>Claim &amp; Update Your Free Business Page:</strong> Owners can search and claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile, copy/paste entire menu sections into collapsed accordions, post specials in seconds, and view live click analytics in the Business Portal (<code>/business/index.html</code>).</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>

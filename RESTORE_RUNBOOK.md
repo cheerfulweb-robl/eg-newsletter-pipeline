@@ -96,11 +96,18 @@ This guide explains how your cloud backups work and gives step-by-step recovery 
 2. **If moving to a brand-new Supabase project as well:**
    - Run all SQL files in `supabase/migrations/` in chronological filename order in the new project's SQL Editor.
    - Restore data using `supabase_pg_dump.sql.gz` or `scripts/restore_from_backup.py --apply`, and re-upload `supabase_storage_backup.tar.gz`.
-   - Set Edge Function secrets (`ANTHROPIC_API_KEY`, `BREVO_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) and deploy all 4 functions:
+   - Set Edge Function secrets (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `BREVO_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, `CM_HASH_SALT`, `ADMIN_ALERT_EMAIL`) and deploy all Edge Functions:
      ```bash
      npx supabase functions deploy admin-extract-listing --project-ref <PROJECT_REF>
      npx supabase functions deploy admin-press-release --project-ref <PROJECT_REF>
-     npx supabase functions deploy send-email --project-ref <PROJECT_REF>
-     npx supabase functions deploy stripe-webhook --project-ref <PROJECT_REF>
+     npx supabase functions deploy discovery-reply --project-ref <PROJECT_REF>
+     npx supabase functions deploy admin-extract-media --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy public-extract-media --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy send-email --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy stripe-webhook --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy discovery-chat --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy discovery-lead --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy maps-submit --no-verify-jwt --project-ref <PROJECT_REF>
+     npx supabase functions deploy maps-admin --no-verify-jwt --project-ref <PROJECT_REF>
      ```
    - Update Supabase **Authentication → URL Configuration** (`Site URL` + `https://<domain>/business/` redirect URL), update `site-src/.env`, `website/shared/config.js`, `website/api/page_meta.php`, `website/api/lead_hunter.php`, `website/api/regenerate_sitemap.php`, `website/api/gallery_upload.php`, rebuild, and upload.

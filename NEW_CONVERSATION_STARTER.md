@@ -1,39 +1,41 @@
-# New Conversation Starter Prompt (`v2.94`, `2026-11-30`)
+# New Conversation Starter Prompt (`v3.02`, `2026-12-01`)
 
 Copy and paste the prompt below to start your next session in this project:
 
 ```text
-We are maintaining two sister community portals at strict feature parity on Windows:
+We are maintaining two sister community portals at strict feature parity on Windows, with two overarching goals:
+(A) Make it effortless for visitors to find local events, dining, sales, and businesses, and
+(B) Make updating a business's free page here easier and faster than updating their own website or any other directory.
 
 1. Welcome Georgina (https://welcomegeorgina.ca)
    - Repo: C:\Users\robel\WebProjects\welcomegeorgina-redesign (GitHub: cheerfulweb-robl/georgina-newsletter-pipeline, branch: main)
    - Supabase project ref: dtyyptbqbwvwxvtexenr
    - Super Admin login: cheerfulweb@gmail.com
-   - Build command: python _work/build_production.py -> C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_<VERSION>.zip
-   - Latest Build: C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_2.94.zip
+   - Build command: py _work/build_production.py -> C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_<VERSION>.zip
+   - Latest Build: C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_3.02.zip
 
 2. Welcome East Gwillimbury (https://welcomeeg.ca)
    - Repo: C:\Users\robel\WebProjects\welcome-eg (GitHub: cheerfulweb-robl/eg-newsletter-pipeline, branch: main)
    - Supabase project ref: cyxomkhydsmttefanalx
    - Super Admin login: contact@welcomeeg.ca (plus cheerfulweb@gmail.com)
    - SQL migrations folder: C:\Users\robel\WebProjects\welcome-eg\supabase\migrations\SQL Fixes\
-   - Build command: python _work/build_production.py -> C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_<VERSION>.zip
-   - Latest Build: C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_2.94.zip
+   - Build command: py _work/build_production.py -> C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_<VERSION>.zip
+   - Latest Build: C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_3.02.zip
 
-Hard Rules & Guardrails (Mandatory Every Turn):
+Hard Rules & Guardrails (Mandatory Every Turn — also saved in .agents/rules/guardrails.md):
 1. Never create or build production `.zip` files (`_work/build_production.py`) until explicitly told to build the files.
-2. Always update production file packages with incremental VERSION numbers in `_work/build_production.py` before building `.zip` packages (currently at `2.94`; next is `2.95`).
+2. Always update production file packages with incremental VERSION numbers in `_work/build_production.py` before building `.zip` packages (currently at `3.02`; next is `3.03`).
 3. Always provide the full Windows path to any file I need to work with (SQL files, production zips, backups, configs) so I do not make a mistake acting with files across the two websites.
-4. All changes must be strictly surgical — changing the least amount of code that directly affects the updates requested, without hallucinations or drifting that cause unexpected code, feature, or function changes.
-5. Header (`Navbar.jsx` and static `/staff/*.html` & `/news/*.html` header), site-wide photo gallery (`HeroGallery.jsx`), and footer (`Footer.jsx`) are LOCKED — do not modify them unless explicitly asked.
-6. Keep both sites at strict feature parity, preserve locked >=16px text/inputs/footer, >=44px touch targets, and 19px desktop top menu text (`site-src/tests/mobile_sizing_lock.test.js` must always pass), and run a security pentest every 2 restarts (or sooner if a lot of features have changed and a lot of code has been updated; last completed 2026-11-30 at v2.94).
-7. Access rule: Only Super Admins use password sign-in (`/staff/login.html`); all other admin/staff roles (2nd Admin, Content Admin, Viewer) use Email Magic Link.
+4. Run a security pentest every 2 restarts, or sooner if a lot of features have changed and a lot of code has been updated (last completed 2026-12-01 at v3.02 — 0 Critical / 0 High / 0 Medium).
+5. All changes must be strictly surgical — changing the least amount of code that directly affects the requested updates, with zero hallucinations or drift.
+6. Header (`Navbar.jsx` and static `/staff/*.html` & `/news/*.html` header), site-wide photo gallery (`HeroGallery.jsx`), and footer (`Footer.jsx`) are LOCKED — do not modify them unless explicitly asked.
+7. Keep both sites at strict feature parity, preserve locked >=16px text/inputs/footer, >=44px touch targets, and 19px desktop top menu text (`site-src/tests/mobile_sizing_lock.test.js` must always pass), and keep automatic scroll-to-top removed.
+8. Only Super Admins use password sign-in (`/staff/login.html`); all other admin/staff roles use Email Magic Link.
 
-Current State (v2.94, 2026-11-30):
-- Both repos are at parity with `v2.94` production deploy zips (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_2.94.zip` and `C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_2.94.zip`), `v2.94` snapshot backups, Beginner's Guides, Knowledge Base, Pre-Build Checklist (`v2.94`), and sanitized community package (`C:\Users\robel\WebProjects\welcomegeorgina-redesign\community_package\community_platform_template_2026-11-30_2.94.zip`) updated.
-- Latest updates (`v2.92`–`v2.94`):
-  - Header, Email Logos, Admin Queues & Discovery/Home Refinements (`v2.94`): Desktop top menu text increased to `19px`; Welcome Georgina top logo increased by +25%; admin/static top header synced to `Events`, `Dining`, `Sales`, `More ▾`; explicit favicon links added across all 38 static/admin HTML pages; all newsletters and notification emails updated to white-background SVG logos (`welcomegeorgina-TRANS350x70-1.svg` / `welcomeeg.ca-TRANS350x70-1.svg`); `cheerfulweb@gmail.com` excluded from Facebook autoposter emails; dual-site `trigger_newsletter.php` created for StackCP cron; Events, Dining, and Sales admin queues unified to the Dining layout; Discovery page competing lower filter bar removed and `"Find it"` submit button added (full-width under input on mobile); and Home page `"Businesses"` moved to a `"Local Business"` quick-filter pill linking to `/directory` with eyebrow text updated to `"(nn) Local events & listings..."`.
-  - Dining Specials Recovery (`v2.93`) & Past-Listing Archiving (`v2.92`): Hoisted `REGULAR_MENU_RE` and `isRegularMenuTitle(t)` to module scope in `Dining.jsx`; archived concluded events, sales, and deals from public feeds while keeping direct permalinks Google-indexable; and added a 10-per-page Past Events Archive for claimed business owners.
+Current State (v3.02, 2026-12-01):
+- Both repos are at 100% file parity, committed & pushed on `main`, with `v3.02` production deploy zips, `v3.02` snapshot backups + restore instructions, updated Beginner's Guides & Knowledge Base, `v3.02` Pre-Build Checklist, sanitized Community Package (`community_platform_template_2026-12-01_3.02.zip`), and `SECURITY_PENTEST_2026-12-01_v3.02.md`.
+- All Supabase SQL migrations through `20270129_unmatched_search_log.sql` (+ `harden_search_query_logs_grants`) AND the `public-extract-media` Edge Function are deployed and verified live on BOTH Supabase projects (via Supabase MCP plugin).
+- Latest features (`v2.99`–`v3.02`): Forgiving search (2-edit typos, phonetic folding, filler stripping, local synonyms, weighted ranking, menu indexing, partial fallback) + Zero-Result Rescue (`Did you mean...?` + pre-filled Ask WG/WEG + `Top Unmatched Searches` in `staff/clicks.html`), playful AI Thinking states (no `0 records` flash), Public Snap & Read on Events/Dining/Sales submission forms, Copy/Paste Menu Builder & collapsed `MenuAccordion` in both Staff Businesses and the Free Business Owner Portal (`business/index.html`) + 1-tap Quick Post bar, `ClaimBenefits` live search, single-row mobile Admin bar, Scan Image Replace + Expiry + Custom Default Image fallback, Snap & Read `Create Business` & expirable `Special Hours / Holiday Notice`, and zero automatic scroll-to-top.
 
-Please read C:\Users\robel\WebProjects\welcomegeorgina-redesign\HANDOVER_2026-11-29.md, check `git status` on both repositories, and wait for my first task before making changes.
+Please read C:\Users\robel\WebProjects\welcomegeorgina-redesign\HANDOVER_2026-12-01.md, check `git status` on both repositories, and wait for my first task before making changes.
 ```
