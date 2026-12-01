@@ -505,8 +505,9 @@ async function generateGroundedAiAnswer(
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
           generationConfig: {
-            maxOutputTokens: 400,
+            maxOutputTokens: 2048,
             temperature: 0.2,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
       }
@@ -515,10 +516,10 @@ async function generateGroundedAiAnswer(
     if (!resp.ok) return { text: "", usedAi: false, estCost: 0 };
     const data = await resp.json();
     const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
-    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
+    const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
     if (!text) return { text: "", usedAi: false, estCost: 0 };
     const inTok = Number(data?.usageMetadata?.promptTokenCount || 0);
-    const outTok = Number(data?.usageMetadata?.candidatesTokenCount || 0);
+    const outTok = Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0);
     const estCost = Number(((inTok * 0.75 + outTok * 3.75) / 1_000_000).toFixed(5));
     return { text, usedAi: true, estCost };
   } catch {

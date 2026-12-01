@@ -103,14 +103,15 @@ def ai_classify(biz: dict[str, Any], page_text: str) -> dict[str, Any]:
                     "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                     "generationConfig": {
                         "responseMimeType": "application/json",
-                        "maxOutputTokens": 600,
+                        "maxOutputTokens": 2048,
                         "temperature": 0.1,
+                        "thinkingConfig": {"thinkingLevel": "LOW"},
                     },
                 },
             )
             r.raise_for_status()
             parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            raw = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+            raw = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought"))
             m = re.search(r"\{.*\}", raw, re.S)
             if m:
                 return json.loads(m.group(0))

@@ -497,8 +497,9 @@ Deno.serve(async (req) => {
           generationConfig: {
             responseMimeType: "application/json",
             responseJsonSchema: jsonSchema,
-            maxOutputTokens: 16000,
+            maxOutputTokens: 24576,
             temperature: 0.1,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
       }
@@ -514,7 +515,7 @@ Deno.serve(async (req) => {
     if (finishReason === "SAFETY" || finishReason === "RECITATION") return json({ error: "The AI declined to read this page." }, 422, req);
     if (finishReason === "MAX_TOKENS") return json({ error: "The page had too many items to read at once. Try a more specific page." }, 422, req);
     const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
+    const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return json({ error: "The AI reply could not be read. Try again." }, 502, req);
     const rawOut = JSON.parse(jsonMatch[0]);

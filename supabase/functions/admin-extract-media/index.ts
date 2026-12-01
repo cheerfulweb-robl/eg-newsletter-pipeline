@@ -204,8 +204,9 @@ Return ONLY valid JSON:
           ],
           generationConfig: {
             responseMimeType: "application/json",
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
             temperature: 0.1,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
       }
@@ -224,7 +225,7 @@ Return ONLY valid JSON:
   const candidate = data?.candidates?.[0];
   const finishReason = candidate?.finishReason || "unknown";
   const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-  const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
+  const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim();
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) return json({ error: `Could not parse structured output from AI (finishReason=${finishReason}).` }, 500, req);
 

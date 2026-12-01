@@ -250,8 +250,9 @@ Deno.serve(async (req: Request) => {
           generationConfig: {
             responseMimeType: "application/json",
             responseJsonSchema: jsonSchema,
-            maxOutputTokens: 2500,
+            maxOutputTokens: 8192,
             temperature: 0.3,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
       }
@@ -263,7 +264,7 @@ Deno.serve(async (req: Request) => {
     }
     const data = await resp.json();
     const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
-    const text = parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim() || "{}";
+    const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("\n").trim() || "{}";
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     const rawDraft = JSON.parse(jsonMatch ? jsonMatch[0] : text);
     const parsed = PressReleaseDraft.safeParse(rawDraft);
