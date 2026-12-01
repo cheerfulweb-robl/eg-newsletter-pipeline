@@ -193,7 +193,7 @@ export function parseToMidnight(dateInput) {
 
     }
 
-    const ddMonthMatch = dateInput.match(/(\d{1,2})-(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)-(\d{4})/i);
+    const ddMonthMatch = dateInput.match(/(\d{1,2})-(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)-(\d{4})/i);
 
     if (ddMonthMatch) {
 
@@ -202,6 +202,30 @@ export function parseToMidnight(dateInput) {
       const mIdx = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 }[mStr] ?? 0;
 
       return new Date(Number(ddMonthMatch[3]), mIdx, Number(ddMonthMatch[1]), 0, 0, 0, 0);
+
+    }
+
+    const monthDayYearMatch = dateInput.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i);
+
+    if (monthDayYearMatch) {
+
+      const mStr = monthDayYearMatch[1].slice(0, 3).toLowerCase();
+
+      const mIdx = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 }[mStr] ?? 0;
+
+      return new Date(Number(monthDayYearMatch[3]), mIdx, Number(monthDayYearMatch[2]), 0, 0, 0, 0);
+
+    }
+
+    const dayMonthYearMatch = dateInput.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s+(\d{4})\b/i);
+
+    if (dayMonthYearMatch) {
+
+      const mStr = dayMonthYearMatch[2].slice(0, 3).toLowerCase();
+
+      const mIdx = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 }[mStr] ?? 0;
+
+      return new Date(Number(dayMonthYearMatch[3]), mIdx, Number(dayMonthYearMatch[1]), 0, 0, 0, 0);
 
     }
 
@@ -832,6 +856,70 @@ export function isExpired(expiryDateInput, refToday = null) {
 
 }
 
+const LABEL_MONTH_MAP = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+};
+
+function stripTimeRangesFromLabel(label) {
+  return String(label || '').replace(
+    /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*(?:to|through|thru|until|[–—-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm))?\b/gi,
+    ' '
+  );
+}
+
+/** Extract all explicit calendar dates from a human-readable date label, returning midnight Date objects. */
+function extractDatesFromLabel(label, refToday = null) {
+  const s = stripTimeRangesFromLabel(label);
+  if (!s.trim()) return [];
+  const today = refToday instanceof Date ? refToday : getTorontoTodayMidnight();
+  const fallbackYear = today.getFullYear();
+  const found = [];
+
+  for (const m of s.matchAll(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*(?:to|through|thru|[–—-])\s*(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/gi)) {
+    const mIdx = LABEL_MONTH_MAP[m[1].slice(0, 3).toLowerCase()];
+    const y = m[4] ? Number(m[4]) : fallbackYear;
+    if (mIdx !== undefined) {
+      found.push(new Date(y, mIdx, Number(m[2]), 0, 0, 0, 0));
+      found.push(new Date(y, mIdx, Number(m[3]), 0, 0, 0, 0));
+    }
+  }
+  for (const m of s.matchAll(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/g)) {
+    found.push(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0));
+  }
+  for (const m of s.matchAll(/\b(\d{1,2})-(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)-(\d{4})\b/gi)) {
+    const mIdx = LABEL_MONTH_MAP[m[2].slice(0, 3).toLowerCase()];
+    if (mIdx !== undefined) found.push(new Date(Number(m[3]), mIdx, Number(m[1]), 0, 0, 0, 0));
+  }
+  for (const m of s.matchAll(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi)) {
+    const mIdx = LABEL_MONTH_MAP[m[1].slice(0, 3).toLowerCase()];
+    if (mIdx !== undefined) found.push(new Date(Number(m[3]), mIdx, Number(m[2]), 0, 0, 0, 0));
+  }
+  for (const m of s.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s+(\d{4})\b/gi)) {
+    const mIdx = LABEL_MONTH_MAP[m[2].slice(0, 3).toLowerCase()];
+    if (mIdx !== undefined) found.push(new Date(Number(m[3]), mIdx, Number(m[1]), 0, 0, 0, 0));
+  }
+  return found.filter((d) => !isNaN(d.getTime()));
+}
+
+function extractLatestDateFromLabel(label, refToday = null) {
+  const dates = extractDatesFromLabel(label, refToday);
+  if (dates.length > 0) {
+    return dates.reduce((max, d) => (d.getTime() > max.getTime() ? d : max), dates[0]);
+  }
+  return parseToMidnight(label);
+}
+
+function hasDateRangeInLabel(label, refToday = null) {
+  const s = stripTimeRangesFromLabel(label);
+  if (!s.trim()) return false;
+  if (extractDatesFromLabel(s, refToday).length >= 2) return true;
+  if (/\b(?:until|through|thru)\s+(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}[-/\s](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|\d{4}-\d{2}-\d{2})/i.test(s)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Determine whether a listing/event has concluded.
  * Checks expires_after, event_end_date, multiple-date JSON rules, or non-recurring event_start_date.
@@ -840,6 +928,7 @@ export function isExpired(expiryDateInput, refToday = null) {
 export function isListingExpired(item, refToday = null) {
   if (!item) return false;
   const cat = String(item.category || '').toLowerCase().trim();
+  if (cat === 'past_events') return true;
   if (cat === 'local_news' || cat === 'municipal_news' || cat === 'news' || cat === 'press_release' || cat === 'press') {
     return false;
   }
@@ -858,11 +947,12 @@ export function isListingExpired(item, refToday = null) {
     } catch { /* fall through */ }
   }
 
-  const lbl = String(item.event_date_label || '').trim();
+  const labelStr = String(item.event_date_label || '').trim();
   const isRecurring =
     item.date_type === 'recurring' ||
-    Boolean(rawRule && !rawRule.startsWith('[')) ||
-    /\b(every|weekly|daily|monthly|ongoing|recurring|year-round|year round)\b/i.test(lbl);
+    Boolean(rawRule && rawRule !== '[]' && rawRule !== '{}') ||
+    /\b(every|weekly|daily|monthly|ongoing|recurring|year-round|year round)\b/i.test(labelStr) ||
+    Boolean(parseMonthlyNthRule(labelStr));
 
   if (isRecurring) {
     return false;
@@ -870,29 +960,48 @@ export function isListingExpired(item, refToday = null) {
 
   const isDiningOrSale = [
     'dining', 'restaurant', 'food_and_drink', 'dining_deals',
-    'sale', 'sales', 'local_sales', 'special_sale', 'retail_sale', 'sales_deal', 'partner_deals'
+    'sale', 'sales', 'local_sales', 'special_sale', 'sales_deal', 'retail_sale', 'partner_deals'
   ].includes(cat) || String(item.title || '').trim().startsWith('[Sale]');
 
-  const isExplicitDateRange =
-    item.date_type === 'date_range' ||
-    item.date_type === 'ongoing' ||
-    item.is_multi_day === true ||
-    /\b(to|through|thru|until)\b|\s[–—-]\s/i.test(lbl);
+  const isStructuredRange = item.date_type === 'date_range' || item.date_type === 'ongoing' || item.is_multi_day === true;
+  const isLabelRange = !isStructuredRange && hasDateRangeInLabel(labelStr, refToday);
 
-  // Dining specials, sales, and explicit multi-day date ranges stay active through expires_after / event_end_date
-  if ((isDiningOrSale || isExplicitDateRange) && (item.expires_after || item.event_end_date)) {
+  if (isLabelRange) {
+    const latestFromLabel = extractLatestDateFromLabel(labelStr, refToday);
+    if (latestFromLabel && isExpired(latestFromLabel, refToday)) return true;
+  }
+
+  if (item.expires_after || item.event_end_date) {
+    if (isStructuredRange || isLabelRange) {
+      return false;
+    }
+    if (isDiningOrSale) {
+      if (item.date_type === 'one_time' && item.event_start_date && isExpired(item.event_start_date, refToday)) {
+        const sMid = parseToMidnight(item.event_start_date);
+        const eMid = parseToMidnight(item.expires_after || item.event_end_date);
+        if (sMid && eMid && Math.round((eMid.getTime() - sMid.getTime()) / 86400000) >= 40) {
+          return true;
+        }
+      }
+      return false;
+    }
+    // Single-day / one-time event (or legacy crawler item with a 45-day synthetic expires_after):
+    if (item.event_start_date) {
+      return isExpired(item.event_start_date, refToday);
+    }
+    if (labelStr) {
+      const latest = extractLatestDateFromLabel(labelStr, refToday);
+      if (latest) return isExpired(latest, refToday);
+    }
     return false;
   }
 
-  // Single-day / one-time events (even if stamped with a legacy 45-day synthetic expires_after):
-  // once event_start_date has passed, the event has concluded.
   if (item.event_start_date) {
     return isExpired(item.event_start_date, refToday);
   }
-
-  if (lbl && !/\b(every|weekly|daily|monthly|ongoing|recurring)\b/i.test(lbl)) {
-    const parsed = parseToMidnight(lbl);
-    if (parsed) return isExpired(parsed, refToday);
+  if (labelStr) {
+    const latest = extractLatestDateFromLabel(labelStr, refToday);
+    if (latest) return isExpired(latest, refToday);
   }
   return false;
 }

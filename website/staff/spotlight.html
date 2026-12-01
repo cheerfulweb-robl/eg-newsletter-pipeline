@@ -436,11 +436,79 @@
             return `/${listingKindPath(l)}/${encodeURIComponent(l.slug || l.id)}`;
         }
 
+        function torontoTodayYmd() {
+            const p = torontoParts(Date.now());
+            return `${p.year}-${p.month}-${p.day}`;
+        }
+
+        function parseLabelLatestYmd(label) {
+            const noTimes = String(label || "").replace(
+                /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*(?:to|through|thru|until|[–—-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm))?\b/gi,
+                " "
+            );
+            const months = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+            const found = [];
+            for (const m of noTimes.matchAll(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/g)) {
+                found.push(`${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`);
+            }
+            for (const m of noTimes.matchAll(/\b(\d{1,2})-(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)-(\d{4})\b/gi)) {
+                const mm = months[m[2].slice(0, 3).toLowerCase()];
+                if (mm) found.push(`${m[3]}-${mm}-${String(m[1]).padStart(2, "0")}`);
+            }
+            for (const m of noTimes.matchAll(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi)) {
+                const mm = months[m[1].slice(0, 3).toLowerCase()];
+                if (mm) found.push(`${m[3]}-${mm}-${String(m[2]).padStart(2, "0")}`);
+            }
+            for (const m of noTimes.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s+(\d{4})\b/gi)) {
+                const mm = months[m[2].slice(0, 3).toLowerCase()];
+                if (mm) found.push(`${m[3]}-${mm}-${String(m[1]).padStart(2, "0")}`);
+            }
+            if (!found.length) return "";
+            return found.sort()[found.length - 1];
+        }
+
         function isCurrentListing(l) {
-            const d = new Date();
-            const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            const last = String(l.expires_after || l.event_start_date || "").slice(0, 10);
-            return !last || last >= today;
+            if (!l) return false;
+            if (l._isDirectoryBusiness) return true;
+            const cat = String(l.category || "").toLowerCase().trim();
+            if (cat === "past_events") return false;
+            const today = torontoTodayYmd();
+
+            const exp = String(l.expires_after || "").slice(0, 10);
+            if (exp && /^\d{4}-\d{2}-\d{2}$/.test(exp) && exp < today) return false;
+
+            const rawRule = String(l.recurrence_rule || "").trim();
+            if (l.date_type === "multiple" || rawRule.startsWith("[")) {
+                try {
+                    const arr = JSON.parse(rawRule);
+                    if (Array.isArray(arr) && arr.length > 0) {
+                        const dates = arr.map(e => String(typeof e === "string" ? e : (e && e.date) || "").slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+                        if (dates.length > 0) return dates.some(d => d >= today);
+                    }
+                } catch (_) {}
+            }
+
+            const lbl = String(l.event_date_label || "").trim();
+            const isRecurring =
+                l.date_type === "recurring" ||
+                Boolean(rawRule && rawRule !== "[]" && rawRule !== "{}") ||
+                /\b(every|weekly|daily|monthly|ongoing|recurring|year-round|year round)\b/i.test(lbl) ||
+                /\b(1st|2nd|3rd|4th|first|second|third|fourth|last)\s+(sun|mon|tue|wed|thu|fri|sat)/i.test(lbl);
+            if (isRecurring) return true;
+
+            const k = kindOf(l);
+            const isStructuredRange = l.date_type === "date_range" || l.date_type === "ongoing";
+            if (exp && (k === "dining" || k === "sales" || isStructuredRange)) return true;
+
+            const start = String(l.event_start_date || "").slice(0, 10);
+            if (start && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+                return start >= today;
+            }
+            const labelLatest = parseLabelLatestYmd(lbl);
+            if (labelLatest) {
+                return labelLatest >= today;
+            }
+            return true;
         }
 
         function getActiveSpecialsForListing(l) {
@@ -712,7 +780,7 @@
             clearAlert();
             const [sched, lst, dirRes, partRes, live] = await Promise.all([
                 client.from("spotlight_schedule").select("*").order("starts_at", { ascending: false }),
-                client.from("vendor_events").select("id, title, business_name, category, event_start_date, event_date_label, location, slug, expires_after, summary, price_text, link").eq("status", "approved").order("created_at", { ascending: false }),
+                client.from("vendor_events").select("id, title, business_name, category, date_type, recurrence_rule, event_start_date, event_date_label, location, slug, expires_after, summary, price_text, link").eq("status", "approved").order("created_at", { ascending: false }),
                 client.from("directory_listings").select("id, slug, name, category, community, location, phone, link, notes, image_url").eq("status", "approved").order("name", { ascending: true }).limit(1000),
                 client.from("partners").select("id, business_name, offer_details, category, location").eq("status", "Approved"),
                 client.rpc("wg_active_spotlight")

@@ -59,7 +59,7 @@ export default function BusinessPage() {
         }
         const { data: veRow } = await supabase
           .from('vendor_events')
-          .select('slug, category, title, event_start_date, event_end_date, expires_after, event_date_label, date_type, recurrence_rule')
+          .select('slug, category, title, event_start_date, expires_after, event_date_label, date_type, recurrence_rule')
           .eq('status', 'approved')
           .or(slugOrAliasFilter(slug))
           .limit(1)

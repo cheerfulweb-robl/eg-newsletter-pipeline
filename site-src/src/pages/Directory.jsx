@@ -103,7 +103,7 @@ export default function Directory() {
               .order('name', { ascending: true }),
             supabase
               .from('vendor_events')
-              .select('id, slug, business_name, title, location, category, event_start_date, event_end_date, expires_after, event_date_label, date_type, recurrence_rule')
+              .select('id, slug, business_name, title, location, category, event_start_date, expires_after, event_date_label, date_type, recurrence_rule')
               .eq('status', 'approved').or(notEndedFilter()),
             Promise.resolve(supabase.rpc('wg_claimed_business_ids')).catch(() => ({ data: [] })),
           ]),

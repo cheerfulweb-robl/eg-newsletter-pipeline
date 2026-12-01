@@ -264,9 +264,45 @@ function scoreRecord(r: any, filters: ReturnType<typeof detectIntentAndFilters>,
   return score;
 }
 
+function isExpiredDiscoveryRecord(r: any, todayIso: string): boolean {
+  if (!r) return false;
+  const cat = String(r.category || "").toLowerCase().trim();
+  if (cat === "past_events") return true;
+  if (r.record_type === "business" || r.record_type === "hamper" || r.record_type === "news" || r.record_type === "press") {
+    return false;
+  }
+  const exp = r.expires_after ? String(r.expires_after).slice(0, 10) : "";
+  if (exp && /^\d{4}-\d{2}-\d{2}$/.test(exp) && exp < todayIso) return true;
+  const rawRule = String(r.recurrence_rule || "").trim();
+  if (rawRule.startsWith("[")) {
+    try {
+      const arr = JSON.parse(rawRule);
+      if (Array.isArray(arr) && arr.length > 0) {
+        const dates = arr.map((e: any) => String(typeof e === "string" ? e : e?.date || "").slice(0, 10)).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+        if (dates.length > 0) return dates.every((d: string) => d < todayIso);
+      }
+    } catch { /* fall through */ }
+  }
+  const lbl = String(r.date_label || "").trim();
+  const isRecurring =
+    Boolean(rawRule && rawRule !== "[]" && rawRule !== "{}") ||
+    /\b(every|weekly|daily|monthly|ongoing|recurring|year-round|year round)\b/i.test(lbl) ||
+    /\b(1st|2nd|3rd|4th|first|second|third|fourth|last)\s+(sun|mon|tue|wed|thu|fri|sat)/i.test(lbl);
+  if (isRecurring) return false;
+
+  const isDiningOrOffer = r.record_type === "dining" || r.record_type === "offer";
+  const noTimes = lbl.replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)(?:\s*(?:to|through|thru|until|[–—-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm))?\b/gi, " ");
+  const hasDateRange = /\b(?:until|through|thru)\b/i.test(noTimes) || (noTimes.match(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}/gi) || []).length >= 2;
+  if (exp && (isDiningOrOffer || hasDateRange)) return false;
+
+  const start = r.starts_at ? String(r.starts_at).slice(0, 10) : "";
+  if (start && /^\d{4}-\d{2}-\d{2}$/.test(start) && start < todayIso) return true;
+  return false;
+}
+
 async function fetchCandidates(filters: ReturnType<typeof detectIntentAndFilters>, includeOutOfArea = false) {
   const params = new URLSearchParams({
-    select: "record_id,record_type,title,business_name,summary,location,community,is_out_of_area,category,is_free,price_label,starts_at,expires_after,date_label,site_url,source_url,verified_at",
+    select: "record_id,record_type,title,business_name,summary,location,community,is_out_of_area,category,is_free,price_label,starts_at,expires_after,date_label,recurrence_rule,site_url,source_url,verified_at",
     limit: "1000",
     order: "starts_at.asc.nullslast,verified_at.desc",
   });
@@ -305,8 +341,10 @@ async function fetchCandidates(filters: ReturnType<typeof detectIntentAndFilters
     }
   }
 
+  const todayIso = addDaysIso(torontoToday(), 0);
   const { startIso, endIso } = filters.dateWindow;
   const dateFiltered = rows.filter((r) => {
+    if (isExpiredDiscoveryRecord(r, todayIso)) return false;
     if (!startIso && !endIso) return true;
     if (r.record_type === "business" || r.record_type === "hamper" || r.record_type === "news" || r.record_type === "press") {
       return r.record_type !== "news";

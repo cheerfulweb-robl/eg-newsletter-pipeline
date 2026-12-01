@@ -850,7 +850,11 @@ export default function ResidentDiscovery() {
 
           .select(PUBLIC_LISTING_COLUMNS)
 
-          .eq('status', 'approved');
+          .eq('status', 'approved')
+
+          .or(`${notEndedFilter()},category.in.(local_news,municipal_news,news,press_release)`)
+
+          .limit(2000);
 
 
 

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
+import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
 import { matchEventToCalendarDay, isListingExpired } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
 
@@ -82,21 +83,40 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
     (async () => {
       try {
         const pattern = businessName.replace(/[\\%_]/g, '\\$&');
-        const shortBase = businessName.replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
-        const fuzzyBase = (shortBase.length >= 4 ? shortBase : businessName).replace(/[\\%_]/g, '\\$&');
+        const coreBase = coreBusinessSearchTerm(businessName) || businessName;
+        const fuzzyBase = coreBase.replace(/[\\%_]/g, '\\$&');
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
-        const dirId = listingProp?.id || null;
-        const [dir, more, partnerRes] = await Promise.all([
-          listingProp ? Promise.resolve({ data: [listingProp] }) : supabase.from('directory_listings')
+        const dirId = listingProp?.id || event?.directory_listing_id || null;
+        const resolveDir = async () => {
+          if (listingProp) return { data: [listingProp] };
+          if (event?.directory_listing_id) {
+            const byId = await supabase.from('directory_listings')
+              .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
+              .eq('status', 'approved').eq('id', event.directory_listing_id).limit(1);
+            if (byId.data && byId.data.length) return byId;
+          }
+          const exact = await supabase.from('directory_listings')
             .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-            .eq('status', 'approved').ilike('name', pattern).limit(1),
+            .eq('status', 'approved').ilike('name', pattern).limit(1);
+          if (exact.data && exact.data.length) return exact;
+          if (coreBase.length >= 4) {
+            const cands = await supabase.from('directory_listings')
+              .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
+              .eq('status', 'approved').ilike('name', `%${fuzzyBase}%`).limit(10);
+            const hit = (cands.data || []).find((r) => businessesMatch(businessName, r.name));
+            if (hit) return { data: [hit] };
+          }
+          return { data: [] };
+        };
+        const [dir, more, partnerRes] = await Promise.all([
+          resolveDir(),
           (() => {
             let q = supabase.from('vendor_events')
-              .select('id, slug, title, category, business_name, event_date_label, event_start_date, event_end_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
               .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
-              .limit(24);
+              .limit(36);
             if (dirId) {
               q = q.or(`directory_listing_id.eq.${dirId},business_name.ilike.%${fuzzyBase}%`);
             } else {
@@ -113,18 +133,36 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         ]);
         if (!alive) return;
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
+        const resolvedId = resolved?.id || dirId;
+        const matchRefName = resolved?.name || businessName;
         const rawEvRows = more.error
-          ? (await supabase.from('vendor_events').select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary').eq('status', 'approved').ilike('business_name', `%${fuzzyBase}%`).or(`expires_after.is.null,expires_after.gte.${today}`).limit(24)).data || []
+          ? (await (() => {
+              let fb = supabase.from('vendor_events')
+                .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+                .eq('status', 'approved')
+                .ilike('business_name', `%${fuzzyBase}%`)
+                .or(`expires_after.is.null,expires_after.gte.${today}`)
+                .order('event_start_date', { ascending: true, nullsFirst: false })
+                .limit(36);
+              if (excludeId) fb = fb.neq('id', excludeId);
+              return fb;
+            })()).data || []
           : (more.data || []);
-        const evRows = rawEvRows.filter((row) => !isListingExpired(row));
-        const partnerRows = (partnerRes?.data || []).map((p) => ({
-          id: `partner-${p.id}`,
-          slug: null,
-          title: p.offer_details || `${p.business_name} Special Offer`,
-          category: 'special_sale',
-          event_date_label: 'Ongoing Partner Offer',
-          price_text: p.offer_details || '',
-        }));
+        const evRows = rawEvRows.filter((row) => {
+          if (isListingExpired(row)) return false;
+          if (resolvedId && row.directory_listing_id && row.directory_listing_id === resolvedId) return true;
+          return businessesMatch(matchRefName, row.business_name) || businessesMatch(businessName, row.business_name);
+        });
+        const partnerRows = (partnerRes?.data || [])
+          .filter((p) => businessesMatch(matchRefName, p.business_name) || businessesMatch(businessName, p.business_name))
+          .map((p) => ({
+            id: `partner-${p.id}`,
+            slug: null,
+            title: p.offer_details || `${p.business_name} Special Offer`,
+            category: 'special_sale',
+            event_date_label: 'Ongoing Partner Offer',
+            price_text: p.offer_details || '',
+          }));
         setListing(resolved);
         setRelated([...evRows, ...partnerRows]);
         if (resolved?.id) {
@@ -150,15 +188,28 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                 } catch (_) {}
               }
               if (!alive || !canManage) return;
-              const { data: allBizRows } = await supabase
+              let archRes = await supabase
                 .from('vendor_events')
-                .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+                .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
                 .eq('status', 'approved')
                 .or(`directory_listing_id.eq.${resolved.id},business_name.ilike.%${fuzzyBase}%`)
                 .order('event_start_date', { ascending: false, nullsFirst: false })
                 .limit(200);
+              if (archRes.error) {
+                archRes = await supabase
+                  .from('vendor_events')
+                  .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
+                  .eq('status', 'approved')
+                  .ilike('business_name', `%${fuzzyBase}%`)
+                  .order('event_start_date', { ascending: false, nullsFirst: false })
+                  .limit(200);
+              }
+              const allBizRows = archRes.data;
               if (!alive || !Array.isArray(allBizRows)) return;
-              const pastOnly = allBizRows.filter((r) => isListingExpired(r));
+              const pastOnly = allBizRows.filter((r) =>
+                isListingExpired(r) &&
+                ((r.directory_listing_id && r.directory_listing_id === resolved.id) || businessesMatch(resolved.name, r.business_name))
+              );
               setOwnerPastListings(pastOnly);
             } catch (_) {}
           })();

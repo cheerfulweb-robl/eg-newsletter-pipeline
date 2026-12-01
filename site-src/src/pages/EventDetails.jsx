@@ -9,6 +9,7 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, listingKind, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
+import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 
@@ -163,11 +164,12 @@ export default function EventDetails() {
           const { data } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').ilike('name', pattern).limit(1);
           if (data && data[0]) row = data[0];
           if (!row) {
-            const stripped = bName.replace(/^the\s+/i, '').trim();
-            if (stripped.length >= 3) {
-              const sPat = stripped.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
-              if (fb && fb[0]) row = fb[0];
+            const coreBase = coreBusinessSearchTerm(bName);
+            if (coreBase.length >= 3) {
+              const sPat = coreBase.replace(/[\\%_]/g, '\\$&');
+              const { data: fb } = await supabase.from('directory_listings').select('slug, name').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10);
+              const hit = (fb || []).find((r) => businessesMatch(bName, r.name));
+              if (hit) row = hit;
             }
           }
         }

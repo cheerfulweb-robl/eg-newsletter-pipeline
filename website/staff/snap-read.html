@@ -412,6 +412,8 @@
                 ? target.url
                 : (target ? `/businesses/${encodeURIComponent(target.slug || target.id)}` : "");
             const targetLabel = (target && target.label) ? target.label : "Go to Business Page &rarr;";
+            const extraUrl = target && target.businessUrl ? target.businessUrl : "";
+            const extraLabel = (target && target.businessLabel) ? target.businessLabel : "View Business Page &rarr;";
             const wrap = document.createElement("div");
             wrap.id = "media-post-save-actions";
             wrap.style.cssText = "margin-top:12px;padding:14px;border:1px solid #86efac;background:#ecfdf5;border-radius:12px;display:grid;gap:10px;";
@@ -419,11 +421,68 @@
                 <strong style="color:#065f46;font-size:15px;">${escapeHtml(msg)}</strong>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     ${targetUrl ? `<a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height:44px;background:#0284c7;border-color:#0369a1;flex:1;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">${targetLabel}</a>` : ""}
+                    ${extraUrl ? `<a href="${extraUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height:44px;background:#047857;border-color:#065f46;flex:1;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">${extraLabel}</a>` : ""}
                     <button type="button" id="media-snap-another-btn" class="btn btn-secondary" style="min-height:44px;flex:1;">Snap Another / Refresh</button>
                 </div>
             `;
             box.appendChild(wrap);
             $("media-snap-another-btn").onclick = resetSnapPage;
+        }
+
+        function normalizeBizKey(name) {
+            let s = String(name || "").toLowerCase().trim();
+            s = s.replace(/^the\s+/, "");
+            s = s.replace(/\([^)]*\)/g, " ");
+            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house|pub|restaurant|grill|bistro|cafe|café|bakery|pizzeria|bar)\b/g, " ");
+            s = s.replace(/\s*(?:-\s*)?\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina|ontario|on)\s*$/g, " ");
+            return s.replace(/[^a-z0-9]+/g, "");
+        }
+
+        function coreBizSearchTerm(name) {
+            let s = String(name || "").trim();
+            s = s.replace(/\([^)]*\)/g, " ");
+            s = s.replace(/\s+-\s+.*$/, " ");
+            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house)\b/gi, " ");
+            s = s.replace(/\s+\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina)\s*$/gi, " ");
+            s = s.replace(/\s+/g, " ").trim();
+            return s.length >= 4 ? s : String(name || "").trim();
+        }
+
+        function findMatchingBusiness(rawName) {
+            const q = String(rawName || "").trim();
+            if (!q || !allBusinesses.length) return null;
+            const low = q.toLowerCase();
+            const exact = allBusinesses.find((b) => String(b.name || "").trim().toLowerCase() === low);
+            if (exact) return exact;
+            const qKey = normalizeBizKey(q);
+            if (qKey.length >= 4) {
+                const normMatches = allBusinesses.filter((b) => normalizeBizKey(b.name) === qKey);
+                if (normMatches.length === 1) return normMatches[0];
+                if (normMatches.length > 1) {
+                    const prefix = normMatches.find((b) => b.name.toLowerCase().startsWith(low) || low.startsWith(b.name.toLowerCase()));
+                    return prefix || normMatches[0];
+                }
+            }
+            return null;
+        }
+
+        async function resolveExistingBusiness(c, rawName) {
+            const q = String(rawName || "").trim();
+            if (!q) return null;
+            const local = findMatchingBusiness(q);
+            if (local) return local;
+            if (!c) return null;
+            const esc = (v) => v.replace(/[\\%_]/g, "\\$&");
+            const { data: exactRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").ilike("name", esc(q)).limit(1);
+            if (exactRows && exactRows[0]) return exactRows[0];
+            const core = coreBizSearchTerm(q);
+            if (core.length >= 4) {
+                const { data: candRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").ilike("name", `%${esc(core)}%`).limit(10);
+                const qKey = normalizeBizKey(q);
+                const hit = (candRows || []).find((b) => normalizeBizKey(b.name) === qKey);
+                if (hit) return hit;
+            }
+            return null;
         }
 
         const BIZ_CATEGORIES = [
@@ -481,6 +540,7 @@
                 btn.textContent = `Create New Business & ${saveLabel}`;
                 if (error) { setStatus("Create failed: " + error.message, false); return; }
                 if (!allBizNames.includes(created.name)) allBizNames.push(created.name);
+                if (!allBusinesses.some((b) => b.id === created.id)) allBusinesses.push({ id: created.id, name: created.name, slug: created.slug, location: payload.location, community: payload.community });
                 if ($("media-biz-name")) $("media-biz-name").value = created.name;
                 if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
                 wrap.remove();
@@ -525,8 +585,15 @@
                     try { parsed = JSON.parse($("media-menu-json").value); } catch (e) { setStatus("Invalid Menu JSON: " + e.message, false); return; }
                     const selectedOpts = Array.from(document.querySelectorAll(".media-svc-opt:checked")).map((el) => el.value);
                     const mode = document.querySelector('input[name="media-menu-mode"]:checked')?.value || "append";
-                    const { data: existingRows } = await c.from("directory_listings").select("id, name, slug, menu_items").ilike("name", targetBiz).limit(1);
-                    const existing = existingRows && existingRows[0];
+                    const matchedMenuBiz = await resolveExistingBusiness(c, targetBiz);
+                    let existing = null;
+                    if (matchedMenuBiz) {
+                        const { data: existingRows } = await c.from("directory_listings").select("id, name, slug, menu_items").eq("id", matchedMenuBiz.id).limit(1);
+                        existing = existingRows && existingRows[0];
+                    } else {
+                        const { data: existingRows } = await c.from("directory_listings").select("id, name, slug, menu_items").ilike("name", targetBiz).limit(1);
+                        existing = existingRows && existingRows[0];
+                    }
                     if (!existing) {
                         if (selectedOpts.length) parsed.service_options = selectedOpts;
                         else delete parsed.service_options;
@@ -566,7 +633,11 @@
                     if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
                     const upd = { notes: $("media-bi-desc").value.trim() || null };
                     if ($("media-bi-phone").value.trim()) upd.phone = $("media-bi-phone").value.trim();
-                    const { data: updated, error } = await c.from("directory_listings").update(upd).ilike("name", targetBiz).select("id, name, slug");
+                    const matchedBiBiz = await resolveExistingBusiness(c, targetBiz);
+                    const updQ = matchedBiBiz
+                        ? c.from("directory_listings").update(upd).eq("id", matchedBiBiz.id).select("id, name, slug")
+                        : c.from("directory_listings").update(upd).ilike("name", targetBiz).select("id, name, slug");
+                    const { data: updated, error } = await updQ;
                     if (error) { setStatus("Update failed: " + error.message, false); return; }
                     if (!updated || !updated.length) { renderNewBusinessPrompt(targetBiz, upd, "Save Info"); return; }
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
@@ -574,10 +645,17 @@
                 };
             } else {
                 const initDateType = ex.date_type || (ex.end_date && ex.end_date !== ex.start_date ? "date_range" : "one_time");
+                const initMatchedBiz = findMatchingBusiness(bizName) || findMatchingBusiness(ex.business_name);
+                const initBizDisplay = (initMatchedBiz && initMatchedBiz.name) || bizName || ex.business_name || "";
+                const initLocDisplay = ex.location || (initMatchedBiz && initMatchedBiz.location) || "";
                 box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
                     ${toggleImg}
                     <label style="font-size:16px;font-weight:800;">Title *<input id="media-ev-title" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.title || "")}"></label>
-                    <label style="font-size:16px;font-weight:800;">Business *<input id="media-ev-biz" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.business_name || bizName || "")}"></label>
+                    <div style="position:relative;">
+                        <label style="font-size:16px;font-weight:800;display:block;">Business *<input id="media-ev-biz" autocomplete="off" class="form-control" style="font-size:16px;" value="${escapeHtml(initBizDisplay)}"></label>
+                        <div id="media-ev-biz-dd" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:45;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #94a3b8;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.12);margin-top:4px;"></div>
+                        <div id="media-ev-biz-match" style="margin-top:5px;font-size:13px;font-weight:700;"></div>
+                    </div>
                     <label style="font-size:16px;font-weight:800;">Schedule Type
                         <select id="media-ev-date-type" class="form-control" style="font-size:16px;">
                             <option value="one_time"${initDateType === "one_time" ? " selected" : ""}>Single Date</option>
@@ -602,11 +680,59 @@
                     <div id="media-ev-recurrence-wrap" style="display:${initDateType === "recurring" ? "block" : "none"};">
                         <label style="font-size:16px;font-weight:800;">Recurrence Rule<input id="media-ev-recurrence" class="form-control" style="font-size:16px;" placeholder="e.g. Every Friday 5 PM - 8 PM" value="${escapeHtml(ex.recurrence_rule || ex.date_label || "")}"></label>
                     </div>
-                    <label style="font-size:16px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.location || "")}"></label>
+                    <label style="font-size:16px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(initLocDisplay)}"></label>
                     <label style="font-size:16px;font-weight:800;">Price / Deal<input id="media-ev-price" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.price_text || "")}"></label>
                     <label style="font-size:16px;font-weight:800;">Summary *<textarea id="media-ev-summary" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.summary || "")}</textarea></label>
                     <button type="button" id="media-save-ev-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:16px;">Publish Listing Now</button>
                 </div>`;
+                let selectedEvBiz = initMatchedBiz || null;
+                const evBizInp = $("media-ev-biz");
+                const evBizDd = $("media-ev-biz-dd");
+                const evBizMatchEl = $("media-ev-biz-match");
+                const syncEvBizStatus = () => {
+                    const val = evBizInp.value.trim();
+                    if (!selectedEvBiz || selectedEvBiz.name.toLowerCase() !== val.toLowerCase()) {
+                        selectedEvBiz = findMatchingBusiness(val);
+                    }
+                    if (selectedEvBiz) {
+                        evBizMatchEl.style.color = "#065f46";
+                        evBizMatchEl.textContent = `✓ Will attach to existing business: ${selectedEvBiz.name}`;
+                    } else {
+                        evBizMatchEl.style.color = "#b45309";
+                        evBizMatchEl.textContent = "⚠ Not matched to an existing business yet — pick from suggestions to link to its Business Page.";
+                    }
+                };
+                syncEvBizStatus();
+                const renderEvBizMatches = () => {
+                    const q = evBizInp.value.trim().toLowerCase();
+                    if (q.length < 2) { evBizDd.style.display = "none"; return; }
+                    const qKey = normalizeBizKey(q);
+                    const matches = allBusinesses.filter((b) => {
+                        const bn = String(b.name || "").toLowerCase();
+                        return bn.includes(q) || (qKey.length >= 4 && normalizeBizKey(b.name).includes(qKey));
+                    }).slice(0, 12);
+                    if (!matches.length) { evBizDd.style.display = "none"; return; }
+                    evBizDd.innerHTML = matches.map((b) => `<button type="button" data-ev-biz-id="${escapeHtml(b.id)}" style="display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid #e2e8f0;background:#fff;font-size:15px;font-weight:700;color:#0f172a;cursor:pointer;">${escapeHtml(b.name)}</button>`).join("");
+                    evBizDd.style.display = "block";
+                };
+                evBizInp.addEventListener("input", () => { syncEvBizStatus(); renderEvBizMatches(); });
+                evBizInp.addEventListener("focus", renderEvBizMatches);
+                evBizDd.addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-ev-biz-id]");
+                    if (!btn) return;
+                    const found = allBusinesses.find((b) => b.id === btn.dataset.evBizId);
+                    if (found) {
+                        selectedEvBiz = found;
+                        evBizInp.value = found.name;
+                        if ($("media-biz-name")) $("media-biz-name").value = found.name;
+                        if (!$("media-ev-loc").value.trim() && found.location) $("media-ev-loc").value = found.location;
+                        syncEvBizStatus();
+                    }
+                    evBizDd.style.display = "none";
+                });
+                document.addEventListener("click", (e) => {
+                    if (!evBizInp.contains(e.target) && !evBizDd.contains(e.target)) evBizDd.style.display = "none";
+                });
                 const dtSel = $("media-ev-date-type");
                 dtSel.onchange = () => {
                     $("media-ev-multi-wrap").style.display = dtSel.value === "multiple" ? "grid" : "none";
@@ -636,35 +762,50 @@
                     } else if (dateType === "recurring") {
                         recurrenceRule = $("media-ev-recurrence").value.trim() || $("media-ev-datelabel").value.trim() || null;
                     }
+                    const rawBizInput = evBizInp.value.trim();
+                    const matchedBiz = (selectedEvBiz && selectedEvBiz.name.toLowerCase() === rawBizInput.toLowerCase())
+                        ? selectedEvBiz
+                        : await resolveExistingBusiness(c, rawBizInput);
                     const rec = {
                         title: $("media-ev-title").value.trim(),
-                        business_name: $("media-ev-biz").value.trim(),
+                        business_name: matchedBiz ? matchedBiz.name : rawBizInput,
                         event_date_label: $("media-ev-datelabel").value.trim() || "Upcoming",
                         date_type: dateType,
                         event_start_date: startDate,
                         expires_after: endDate,
                         recurrence_rule: recurrenceRule,
-                        location: $("media-ev-loc").value.trim() || "East Gwillimbury, ON",
+                        location: $("media-ev-loc").value.trim() || (matchedBiz && matchedBiz.location) || "East Gwillimbury, ON",
                         price_text: $("media-ev-price").value.trim() || null,
                         summary: $("media-ev-summary").value.trim(),
                         category: ex.category || (kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : "community_events"),
                         submitter_email: adminEmail || "admin@welcomeeg.ca",
                         status: "approved",
                     };
-                    const { data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single();
+                    if (matchedBiz && matchedBiz.id) rec.directory_listing_id = matchedBiz.id;
+                    if (matchedBiz && matchedBiz.community) rec.community = matchedBiz.community;
+                    let { data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single();
+                    if (error && /directory_listing_id/.test(error.message || "")) {
+                        delete rec.directory_listing_id;
+                        ({ data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single());
+                    }
                     if (error) { setStatus("Publish failed: " + error.message, false); return; }
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
                     const evCat = (insertedEv?.category || rec.category || "").toLowerCase();
                     const evBase = evCat === "dining" ? "/dining" : evCat === "special_sale" ? "/sales" : "/events";
                     const evSlugOrId = insertedEv?.slug || insertedEv?.id || "";
                     const evUrl = evSlugOrId ? `${evBase}/${encodeURIComponent(evSlugOrId)}` : evBase;
-                    showPostSaveActions({ url: evUrl, label: "View Published Listing &rarr;" }, `Published "${rec.title}"!`);
+                    const bizUrl = matchedBiz ? `/businesses/${encodeURIComponent(matchedBiz.slug || matchedBiz.id)}` : "";
+                    showPostSaveActions(
+                        { url: evUrl, label: "View Published Listing &rarr;", businessUrl: bizUrl, businessLabel: "View Business Page &rarr;" },
+                        matchedBiz ? `Published "${rec.title}" and attached to ${matchedBiz.name}!` : `Published "${rec.title}"!`
+                    );
                 };
             }
             box.style.display = "block";
         }
 
         let allBizNames = [];
+        let allBusinesses = [];
         const inp = $("media-biz-name");
         const dd = $("media-biz-dropdown");
         if (inp && dd) {
@@ -723,8 +864,9 @@
                 return;
             }
             adminEmail = user.email || "";
-            const { data: biz } = await c.from("directory_listings").select("name").eq("status", "approved").order("name").limit(3000);
-            allBizNames = Array.isArray(biz) ? biz.map(b => b.name).filter(Boolean) : [];
+            const { data: biz } = await c.from("directory_listings").select("id, name, slug, location, community").eq("status", "approved").order("name").limit(3000);
+            allBusinesses = Array.isArray(biz) ? biz.filter(b => b && b.name) : [];
+            allBizNames = allBusinesses.map(b => b.name);
             window.wgLoadMediaInbox();
         }
         if (document.readyState === "loading") {

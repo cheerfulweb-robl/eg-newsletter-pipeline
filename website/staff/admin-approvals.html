@@ -8032,10 +8032,38 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         setStatus(`Updated ${targetBiz}!`, true);
                     };
                 } else {
+                    const normBizKey = (name) => {
+                        let s = String(name || "").toLowerCase().trim().replace(/^the\s+/, "").replace(/\([^)]*\)/g, " ");
+                        s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house|pub|restaurant|grill|bistro|cafe|café|bakery|pizzeria|bar)\b/g, " ");
+                        s = s.replace(/\s*(?:-\s*)?\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina|ontario|on)\s*$/g, " ");
+                        return s.replace(/[^a-z0-9]+/g, "");
+                    };
+                    const coreBizTerm = (name) => {
+                        let s = String(name || "").trim().replace(/\([^)]*\)/g, " ").replace(/\s+-\s+.*$/, " ");
+                        s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pancake\s*&\s*breakfast\s*house|pancake\s*house)\b/gi, " ");
+                        s = s.replace(/\s+\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jackson'?s point|pefferlaw|newmarket|georgina)\s*$/gi, " ");
+                        s = s.replace(/\s+/g, " ").trim();
+                        return s.length >= 4 ? s : String(name || "").trim();
+                    };
+                    const resolveExistingBiz = async (c, rawName) => {
+                        const q = String(rawName || "").trim();
+                        if (!q || !c) return null;
+                        const esc = (v) => v.replace(/[\\%_]/g, "\\$&");
+                        const { data: exact } = await c.from("directory_listings").select("id, name, slug, location, community").eq("status", "approved").ilike("name", esc(q)).limit(1);
+                        if (exact && exact[0]) return exact[0];
+                        const core = coreBizTerm(q);
+                        if (core.length >= 4) {
+                            const { data: cands } = await c.from("directory_listings").select("id, name, slug, location, community").eq("status", "approved").ilike("name", `%${esc(core)}%`).limit(10);
+                            const qKey = normBizKey(q);
+                            const hit = (cands || []).find((b) => normBizKey(b.name) === qKey);
+                            if (hit) return hit;
+                        }
+                        return null;
+                    };
                     box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
                         ${toggleImg}
                         <label style="font-size:13px;font-weight:800;">Title *<input id="media-ev-title" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.title || "")}"></label>
-                        <label style="font-size:13px;font-weight:800;">Business *<input id="media-ev-biz" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.business_name || bizName || "")}"></label>
+                        <label style="font-size:13px;font-weight:800;">Business *<input id="media-ev-biz" class="form-control" style="font-size:16px;" value="${escapeHtml(bizName || ex.business_name || "")}"></label>
                         <label style="font-size:13px;font-weight:800;">Date Line *<input id="media-ev-datelabel" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.date_label || "")}"></label>
                         <label style="font-size:13px;font-weight:800;">Start Date<input type="date" id="media-ev-start" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.start_date || "")}"></label>
                         <label style="font-size:13px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.location || "")}"></label>
@@ -8045,23 +8073,31 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </div>`;
                     $("media-save-ev-btn").onclick = async () => {
                         const c = window.GeorginaStore.getClient();
+                        const rawBiz = $("media-ev-biz").value.trim();
+                        const matchedBiz = await resolveExistingBiz(c, rawBiz);
                         const rec = {
                             title: $("media-ev-title").value.trim(),
-                            business_name: $("media-ev-biz").value.trim(),
+                            business_name: matchedBiz ? matchedBiz.name : rawBiz,
                             event_date_label: $("media-ev-datelabel").value.trim() || "Upcoming",
                             event_start_date: $("media-ev-start").value || null,
                             expires_after: ex.end_date || null,
-                            location: $("media-ev-loc").value.trim() || "East Gwillimbury, ON",
+                            location: $("media-ev-loc").value.trim() || (matchedBiz && matchedBiz.location) || "East Gwillimbury, ON",
                             price_text: $("media-ev-price").value.trim() || null,
                             summary: $("media-ev-summary").value.trim(),
                             category: ex.category || (kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : "community_events"),
                             submitter_email: window.__wgAdminEmail || "admin@welcomeeg.ca",
                             status: "approved",
                         };
-                        const { error } = await c.from("vendor_events").insert([rec]);
+                        if (matchedBiz && matchedBiz.id) rec.directory_listing_id = matchedBiz.id;
+                        if (matchedBiz && matchedBiz.community) rec.community = matchedBiz.community;
+                        let { error } = await c.from("vendor_events").insert([rec]);
+                        if (error && /directory_listing_id/.test(error.message || "")) {
+                            delete rec.directory_listing_id;
+                            ({ error } = await c.from("vendor_events").insert([rec]));
+                        }
                         if (error) { setStatus("Publish failed: " + error.message, false); return; }
                         if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
-                        setStatus(`Published "${rec.title}"!`, true);
+                        setStatus(matchedBiz ? `Published "${rec.title}" and attached to ${matchedBiz.name}!` : `Published "${rec.title}"!`, true);
                     };
                 }
                 box.style.display = "block";

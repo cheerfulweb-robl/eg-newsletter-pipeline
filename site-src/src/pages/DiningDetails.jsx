@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { formatPhoneNumber, formatDDMonthYYYY, isListingExpired } from '../services/discoveryService';
 import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
+import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
 
 const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
 
@@ -90,11 +91,12 @@ export default function DiningDetails() {
           const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', pattern).limit(1);
           if (data && data[0]) row = data[0];
           if (!row) {
-            const stripped = bName.replace(/^the\s+/i, '').trim();
-            if (stripped.length >= 3) {
-              const sPat = stripped.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(1);
-              if (fb && fb[0]) row = fb[0];
+            const coreBase = coreBusinessSearchTerm(bName);
+            if (coreBase.length >= 3) {
+              const sPat = coreBase.replace(/[\\%_]/g, '\\$&');
+              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10);
+              const hit = (fb || []).find((r) => businessesMatch(bName, r.name));
+              if (hit) row = hit;
             }
           }
         }
@@ -105,22 +107,27 @@ export default function DiningDetails() {
 
         // Load all other active dining specials for this restaurant so they display together at the top
         if (bName.length >= 3) {
-          const shortBase = bName.replace(/^the\s+/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+-\s+/)[0].trim();
-          const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, '\\$&');
+          const coreBase = coreBusinessSearchTerm(row?.name || bName);
+          const fuzzyBase = (coreBase.length >= 3 ? coreBase : bName).replace(/[\\%_]/g, '\\$&');
           const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
           let sq = supabase
             .from('vendor_events')
-            .select('id, slug, title, category, business_name, event_date_label, event_start_date, event_end_date, expires_after, date_type, recurrence_rule, price_text, summary')
+            .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
             .eq('status', 'approved')
             .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
             .or(`expires_after.is.null,expires_after.gte.${today}`)
             .ilike('business_name', `%${fuzzyBase}%`)
             .order('event_start_date', { ascending: true, nullsFirst: false })
-            .limit(12);
+            .limit(20);
           if (curId && !restaurant?._fromDirectoryOnly) sq = sq.neq('id', curId);
           const { data: spRows } = await sq;
           if (alive && Array.isArray(spRows)) {
-            setOtherSpecials(spRows.filter((s) => !isRegularMenuTitle(s.title) && !isListingExpired(s)));
+            const refName = row?.name || bName;
+            setOtherSpecials(spRows.filter((s) =>
+              !isRegularMenuTitle(s.title) &&
+              !isListingExpired(s) &&
+              (businessesMatch(refName, s.business_name) || businessesMatch(bName, s.business_name))
+            ));
           }
         }
       } catch (_) {}
@@ -193,16 +200,16 @@ export default function DiningDetails() {
             .limit(1)
             .maybeSingle();
           if (dirRow && isMounted) {
-            const bPat = String(dirRow.name || '').replace(/[\\%_]/g, '\\$&');
+            const corePat = coreBusinessSearchTerm(dirRow.name).replace(/[\\%_]/g, '\\$&');
             const { data: veRows } = await supabase
               .from('vendor_events')
-              .select('slug, title, category, event_start_date, event_end_date, expires_after, event_date_label, date_type, recurrence_rule')
+              .select('slug, title, business_name, category, event_start_date, expires_after, event_date_label, date_type, recurrence_rule')
               .eq('status', 'approved')
               .in('category', ['dining', 'restaurant', 'food_and_drink', 'dining_deals'])
-              .ilike('business_name', bPat)
-              .limit(10);
+              .ilike('business_name', `%${corePat}%`)
+              .limit(15);
             const veRow = Array.isArray(veRows)
-              ? veRows.find((r) => r.slug && !isRegularMenuTitle(r.title) && !isListingExpired(r))
+              ? veRows.find((r) => r.slug && !isRegularMenuTitle(r.title) && !isListingExpired(r) && businessesMatch(dirRow.name, r.business_name))
               : null;
             if (veRow?.slug && isMounted) {
               navigate(`/dining/${veRow.slug}`, { replace: true });
