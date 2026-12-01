@@ -4,6 +4,7 @@ import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag,
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
 import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
+import { resolveBusinessImage } from '../utils/listingImage';
 import { matchEventToCalendarDay, isListingExpired } from '../services/discoveryService';
 import ClaimBusinessModal from './ClaimBusinessModal';
 
@@ -98,20 +99,26 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         const dirId = listingProp?.id || event?.directory_listing_id || null;
         const resolveDir = async () => {
           if (listingProp) return { data: [listingProp] };
+          const dirFullCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url, default_image_url, image_expires_at';
+          const dirBaseCols = 'id, slug, name, category, community, location, phone, link, listing_type, notes, image_url';
+          const safeDirQuery = async (build) => {
+            let res = await build(dirFullCols);
+            if (res.error && /default_image_url|image_expires_at/.test(res.error.message || '')) {
+              res = await build(dirBaseCols);
+            }
+            return res;
+          };
           if (event?.directory_listing_id) {
-            const byId = await supabase.from('directory_listings')
-              .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-              .eq('status', 'approved').eq('id', event.directory_listing_id).limit(1);
+            const byId = await safeDirQuery((cols) => supabase.from('directory_listings')
+              .select(cols).eq('status', 'approved').eq('id', event.directory_listing_id).limit(1));
             if (byId.data && byId.data.length) return byId;
           }
-          const exact = await supabase.from('directory_listings')
-            .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-            .eq('status', 'approved').ilike('name', pattern).limit(1);
+          const exact = await safeDirQuery((cols) => supabase.from('directory_listings')
+            .select(cols).eq('status', 'approved').ilike('name', pattern).limit(1));
           if (exact.data && exact.data.length) return exact;
           if (coreBase.length >= 4) {
-            const cands = await supabase.from('directory_listings')
-              .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-              .eq('status', 'approved').or(`name.ilike.${spacedLike},name.ilike.${leadLike}`).limit(40);
+            const cands = await safeDirQuery((cols) => supabase.from('directory_listings')
+              .select(cols).eq('status', 'approved').or(`name.ilike.${spacedLike},name.ilike.${leadLike}`).limit(40));
             const hit = (cands.data || []).find((r) => businessesMatch(businessName, r.name));
             if (hit) return { data: [hit] };
           }
@@ -259,7 +266,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
 
   const featureImg = listing ? (
     <img
-      src={listing.image_url || '/placeholder-500x500.jpg'}
+      src={resolveBusinessImage(listing, '/placeholder-500x500.jpg')}
       alt={listing.name || businessName}
       onError={(e) => {
         if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';

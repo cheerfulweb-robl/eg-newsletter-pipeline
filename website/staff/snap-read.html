@@ -558,10 +558,73 @@
             };
         }
 
+        function canUseUploadedScanImage() {
+            return Boolean(currentMedia && currentMedia.previewUrl && currentMedia.mime !== "application/pdf");
+        }
+
+        async function getPermanentScanImageUrl() {
+            if (!canUseUploadedScanImage()) return null;
+            const raw = String(currentMedia.previewUrl || "").trim();
+            if (raw.startsWith("data:image/")) return raw;
+            try {
+                const img = $("media-preview-img");
+                if (img && img.complete && img.naturalWidth > 0) {
+                    const maxDim = 800;
+                    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                    let out = canvas.toDataURL("image/webp", 0.82);
+                    if (!out.startsWith("data:image/webp")) out = canvas.toDataURL("image/jpeg", 0.82);
+                    if (out.startsWith("data:image/")) return out;
+                }
+            } catch (_) {}
+            return raw || null;
+        }
+
+        async function applyBusinessScanImageUpdate(c, bizId, imgUrl, imgExpiresAt) {
+            if (!c || !bizId || !imgUrl) return false;
+            let cur = null;
+            let curRes = await c.from("directory_listings").select("id, image_url, default_image_url").eq("id", bizId).limit(1);
+            if (curRes.error && /default_image_url/.test(curRes.error.message || "")) {
+                curRes = await c.from("directory_listings").select("id, image_url").eq("id", bizId).limit(1);
+            }
+            cur = curRes.data && curRes.data[0];
+            const upd = {
+                image_url: imgUrl,
+                image_expires_at: imgExpiresAt || null,
+            };
+            // Preserve the business's existing photo as its Custom Default Image if not already saved
+            if (cur && !cur.default_image_url && cur.image_url && cur.image_url !== imgUrl) {
+                upd.default_image_url = cur.image_url;
+            }
+            let { error } = await c.from("directory_listings").update(upd).eq("id", bizId);
+            if (error && /image_expires_at|default_image_url/.test(error.message || "")) {
+                delete upd.image_expires_at;
+                delete upd.default_image_url;
+                ({ error } = await c.from("directory_listings").update(upd).eq("id", bizId));
+            }
+            return !error;
+        }
+
         function renderMediaResult(kind, bizName, ex) {
             const box = $("media-extract-result");
+            const hasScanPhoto = canUseUploadedScanImage();
             const toggleImg = currentMedia?.previewUrl
                 ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0369a1;">View Original Photo</summary><img src="${escapeHtml(currentMedia.previewUrl)}" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid #cbd5e1;"></details>`
+                : "";
+            const bizImageReplaceHtml = hasScanPhoto
+                ? `<div style="margin-top:10px;padding:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;display:grid;gap:8px;">
+                    <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:15px;font-weight:800;color:#1e3a8a;margin:0;">
+                        <input type="checkbox" id="media-biz-replace-img" style="width:20px;height:20px;margin-top:2px;shrink:0;">
+                        <span>Replace Business Page image with this uploaded scan image</span>
+                    </label>
+                    <label style="font-size:14px;font-weight:800;color:#1e3a8a;margin:0;">Image Expiry Date (optional)
+                        <input type="date" id="media-biz-img-exp" class="form-control" style="font-size:16px;margin-top:4px;">
+                    </label>
+                    <p style="margin:0;font-size:13px;color:#334155;line-height:1.4;">After the expiry date, this scan image stops showing and automatically reverts to the business&rsquo;s saved <strong>Custom Default Image</strong> (or the site default). Any existing business photo is preserved as its Custom Default Image.</p>
+                </div>`
                 : "";
             const warnings = Array.isArray(ex?.warnings) ? ex.warnings.filter(Boolean) : [];
             const warningsHtml = warnings.length
@@ -602,6 +665,7 @@
                             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="media-menu-mode" value="replace"> Replace entire menu</label>
                         </div>
                     </div>
+                    ${bizImageReplaceHtml}
                     <button type="button" id="media-save-menu-btn" class="btn btn-primary" style="min-height:44px;width:100%;margin-top:10px;background:#047857;border-color:#065f46;font-size:15px;">Save Menu to Business Page</button>
                 </div>`;
                 if ($("media-switch-dining-btn")) {
@@ -659,6 +723,11 @@
                     const upd = { menu_items: finalMenu, menu_updated_at: new Date().toISOString() };
                     const { data: updated, error } = await c.from("directory_listings").update(upd).eq("id", existing.id).select("id, name, slug");
                     if (error) { setStatus("Save failed: " + error.message, false); return; }
+                    if ($("media-biz-replace-img")?.checked) {
+                        const scanImg = await getPermanentScanImageUrl();
+                        const imgExp = $("media-biz-img-exp")?.value || null;
+                        if (scanImg) await applyBusinessScanImageUpdate(c, existing.id, scanImg, imgExp);
+                    }
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
                     const secCount = Array.isArray(finalMenu.sections) ? finalMenu.sections.length : 0;
                     showPostSaveActions(updated[0], `Saved menu to ${updated[0].name} (${secCount} section${secCount === 1 ? "" : "s"} total)!`);
@@ -666,8 +735,10 @@
             } else if (kind === "business_info") {
                 box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
                     ${toggleImg}
+                    ${warningsHtml}
                     <label style="font-size:13px;font-weight:800;">Public Description<textarea id="media-bi-desc" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.description || "")}</textarea></label>
                     <label style="font-size:13px;font-weight:800;">Phone<input id="media-bi-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.phone || "")}"></label>
+                    ${bizImageReplaceHtml}
                     <button type="button" id="media-save-bi-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Update Business Page</button>
                 </div>`;
                 $("media-save-bi-btn").onclick = async () => {
@@ -683,6 +754,11 @@
                     const { data: updated, error } = await updQ;
                     if (error) { setStatus("Update failed: " + error.message, false); return; }
                     if (!updated || !updated.length) { renderNewBusinessPrompt(targetBiz, upd, "Save Info"); return; }
+                    if ($("media-biz-replace-img")?.checked) {
+                        const scanImg = await getPermanentScanImageUrl();
+                        const imgExp = $("media-biz-img-exp")?.value || null;
+                        if (scanImg) await applyBusinessScanImageUpdate(c, updated[0].id, scanImg, imgExp);
+                    }
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
                     showPostSaveActions(updated[0], `Updated ${updated[0].name}!`);
                 };
@@ -727,6 +803,21 @@
                     <label style="font-size:16px;font-weight:800;">Location *<input id="media-ev-loc" class="form-control" style="font-size:16px;" value="${escapeHtml(initLocDisplay)}"></label>
                     <label style="font-size:16px;font-weight:800;">Price / Deal<input id="media-ev-price" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.price_text || "")}"></label>
                     <label style="font-size:16px;font-weight:800;">Summary *<textarea id="media-ev-summary" class="form-control" rows="3" style="font-size:16px;">${escapeHtml(ex.summary || "")}</textarea></label>
+                    ${hasScanPhoto ? `<div style="padding:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;display:grid;gap:8px;">
+                        <strong style="font-size:15px;color:#1e3a8a;">&#128248; Uploaded Scan Image &amp; Expiry</strong>
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:15px;font-weight:800;color:#0f172a;margin:0;">
+                            <input type="checkbox" id="media-ev-use-img" checked style="width:20px;height:20px;margin-top:2px;">
+                            <span>Replace default listing image with this uploaded scan image</span>
+                        </label>
+                        <label style="font-size:14px;font-weight:800;color:#1e3a8a;margin:0;">Image Expiry Date (optional)
+                            <input type="date" id="media-ev-img-exp" class="form-control" style="font-size:16px;margin-top:4px;" value="${escapeHtml(ex.end_date || ex.start_date || "")}">
+                        </label>
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:14px;font-weight:700;color:#1e3a8a;margin:0;">
+                            <input type="checkbox" id="media-ev-replace-biz-img" style="width:18px;height:18px;margin-top:2px;">
+                            <span>Also temporarily replace the Business Page image until expiry</span>
+                        </label>
+                        <p style="margin:0;font-size:13px;color:#334155;line-height:1.4;">After the expiry date, the uploaded scan image stops showing and automatically falls back to the business&rsquo;s saved <strong>Custom Default Image</strong> (or the site default image).</p>
+                    </div>` : ""}
                     <button type="button" id="media-save-ev-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:16px;">Publish Listing Now</button>
                 </div>`;
                 let selectedEvBiz = initMatchedBiz || null;
@@ -860,14 +951,25 @@
                         } catch (_) {}
                     }
                     bypassSnapDup = false;
+                    const useScanImg = Boolean($("media-ev-use-img")?.checked);
+                    const scanImgExp = $("media-ev-img-exp")?.value || null;
+                    const scanImgData = (useScanImg || $("media-ev-replace-biz-img")?.checked) ? await getPermanentScanImageUrl() : null;
+                    if (useScanImg && scanImgData) {
+                        rec.image_url = scanImgData;
+                        if (scanImgExp) rec.image_expires_at = scanImgExp;
+                    }
                     if (matchedBiz && matchedBiz.id) rec.directory_listing_id = matchedBiz.id;
                     if (matchedBiz && matchedBiz.community) rec.community = matchedBiz.community;
                     let { data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single();
-                    if (error && /directory_listing_id/.test(error.message || "")) {
-                        delete rec.directory_listing_id;
+                    if (error && /directory_listing_id|image_expires_at/.test(error.message || "")) {
+                        if (/directory_listing_id/.test(error.message || "")) delete rec.directory_listing_id;
+                        if (/image_expires_at/.test(error.message || "")) delete rec.image_expires_at;
                         ({ data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single());
                     }
                     if (error) { setStatus("Publish failed: " + error.message, false); return; }
+                    if ($("media-ev-replace-biz-img")?.checked && matchedBiz && matchedBiz.id && scanImgData) {
+                        await applyBusinessScanImageUpdate(c, matchedBiz.id, scanImgData, scanImgExp);
+                    }
                     if (currentMedia?.inboxId) await c.from("extraction_inbox").update({ status: "published" }).eq("id", currentMedia.inboxId);
                     const evCat = (insertedEv?.category || rec.category || "").toLowerCase();
                     const evBase = evCat === "dining" ? "/dining" : evCat === "special_sale" ? "/sales" : "/events";

@@ -326,6 +326,28 @@
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="clearBizPhoto()">Use Default</button>
                             </div>
                             <input type="text" id="edit-biz-image-url" class="form-control" style="font-size:12px;padding:6px 10px;" placeholder="https://... or upload a photo above (leave blank for default)" oninput="syncBizPhotoPreview()">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <label for="edit-biz-image-expires" style="margin:0;font-size:12px;font-weight:700;color:#475569;">Photo Expiry Date (optional):</label>
+                                <input type="date" id="edit-biz-image-expires" class="form-control" style="width:auto;min-width:160px;font-size:13px;padding:4px 8px;" onchange="syncBizPhotoPreview()">
+                                <span style="font-size:11px;color:#64748b;">Reverts to Custom Default Image after this date</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                            <label style="margin:0;font-weight:800;font-size:13px;color:#0f172a;">&#128444;&#65039; Custom Default Image (Saved Fallback)</label>
+                            <span id="edit-biz-default-image-badge" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569;">Site Default</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <img id="edit-biz-default-image-preview" src="/placeholder-500x500.jpg" alt="Custom Default Photo" style="width:64px;height:64px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;" onclick="if(this.src) window.open(this.src,'_blank','noopener')" title="Click to view custom default photo">
+                            <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px;">
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <input type="file" id="edit-biz-default-image-file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleBizDefaultPhotoUpload(event)">
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('edit-biz-default-image-file').click()">&#128228; Upload Custom Default</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="clearBizDefaultPhoto()">Use Site Default</button>
+                                </div>
+                                <input type="text" id="edit-biz-default-image-url" class="form-control" style="font-size:12px;padding:6px 10px;" placeholder="Saved business fallback photo (used when promo/scan photo expires)" oninput="syncBizDefaultPhotoPreview()">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1019,8 +1041,8 @@
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
-            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "gallery_urls", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
-            const optionalCols = ["contact_email", "gallery_urls", "weekly_report_enabled", "monthly_report_enabled"];
+            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "default_image_url", "image_expires_at", "gallery_urls", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
+            const optionalCols = ["contact_email", "default_image_url", "image_expires_at", "gallery_urls", "weekly_report_enabled", "monthly_report_enabled"];
             let data = null, error = null;
             for (let attempt = 0; attempt <= optionalCols.length; attempt++) {
                 ({ data, error } = await sbClient
@@ -1456,20 +1478,88 @@
 
         window.syncBizPhotoPreview = function () {
             const rawUrl = (document.getElementById("edit-biz-image-url").value || "").trim();
+            const expVal = (document.getElementById("edit-biz-image-expires")?.value || "").trim();
+            const todayYmd = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+            const isExpiredImg = Boolean(expVal && /^\d{4}-\d{2}-\d{2}$/.test(expVal) && expVal < todayYmd);
             const url = safeImageUrl(rawUrl);
             const img = document.getElementById("edit-biz-image-preview");
             const badge = document.getElementById("edit-biz-image-badge");
             if (url) {
                 img.src = url;
-                badge.textContent = "Custom Photo";
-                badge.style.background = "#ecfdf5";
-                badge.style.color = "#047857";
+                if (isExpiredImg) {
+                    badge.textContent = "Expired — Using Fallback";
+                    badge.style.background = "#fef3c7";
+                    badge.style.color = "#92400e";
+                } else {
+                    badge.textContent = expVal ? `Promo Photo (until ${expVal})` : "Custom Photo";
+                    badge.style.background = "#ecfdf5";
+                    badge.style.color = "#047857";
+                }
             } else {
                 img.src = "/placeholder-500x500.jpg";
                 badge.textContent = "Default Photo";
                 badge.style.background = "#f1f5f9";
                 badge.style.color = "#475569";
             }
+        };
+
+        window.syncBizDefaultPhotoPreview = function () {
+            const rawUrl = (document.getElementById("edit-biz-default-image-url")?.value || "").trim();
+            const url = safeImageUrl(rawUrl);
+            const img = document.getElementById("edit-biz-default-image-preview");
+            const badge = document.getElementById("edit-biz-default-image-badge");
+            if (!img || !badge) return;
+            if (url) {
+                img.src = url;
+                badge.textContent = "Saved Custom Default";
+                badge.style.background = "#eff6ff";
+                badge.style.color = "#1e40af";
+            } else {
+                img.src = "/placeholder-500x500.jpg";
+                badge.textContent = "Site Default";
+                badge.style.background = "#f1f5f9";
+                badge.style.color = "#475569";
+            }
+        };
+
+        window.clearBizDefaultPhoto = function () {
+            const el = document.getElementById("edit-biz-default-image-url");
+            if (el) el.value = "";
+            const fileEl = document.getElementById("edit-biz-default-image-file");
+            if (fileEl) fileEl.value = "";
+            syncBizDefaultPhotoPreview();
+        };
+
+        window.handleBizDefaultPhotoUpload = function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith("image/")) {
+                showAlert("Please select a valid image file (JPG, PNG, WEBP).", "warning");
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showAlert("Image file must be 15 MB or smaller.", "warning");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const TARGET_WIDTH = 400;
+                    let w = img.width, h = img.height;
+                    if (w > TARGET_WIDTH) { h = Math.round(h * (TARGET_WIDTH / w)); w = TARGET_WIDTH; }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                    let dataUrl = canvas.toDataURL("image/webp", 0.85);
+                    if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+                    const el = document.getElementById("edit-biz-default-image-url");
+                    if (el) el.value = dataUrl;
+                    syncBizDefaultPhotoPreview();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
         };
 
         window.clearBizPhoto = function () {
@@ -1611,9 +1701,16 @@
             srcSel.value = srcVal;
             document.getElementById("edit-biz-status").value = b ? (b.status || "approved") : "approved";
             document.getElementById("edit-biz-image-url").value = b ? (b.image_url || "") : "";
+            const bizExpEl = document.getElementById("edit-biz-image-expires");
+            if (bizExpEl) bizExpEl.value = b ? (b.image_expires_at || "") : "";
+            const bizDefEl = document.getElementById("edit-biz-default-image-url");
+            if (bizDefEl) bizDefEl.value = b ? (b.default_image_url || "") : "";
+            const bizDefFileEl = document.getElementById("edit-biz-default-image-file");
+            if (bizDefFileEl) bizDefFileEl.value = "";
             const bizFileEl = document.getElementById("edit-biz-image-file");
             if (bizFileEl) bizFileEl.value = "";
             syncBizPhotoPreview();
+            syncBizDefaultPhotoPreview();
             currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
             renderBizGallery();
             const svcOpts = Array.isArray(b?.menu_items?.service_options) ? b.menu_items.service_options : [];
@@ -1901,6 +1998,8 @@
             const source = document.getElementById("edit-biz-source").value || "curated";
             const status = document.getElementById("edit-biz-status").value;
             const image_url = (document.getElementById("edit-biz-image-url").value || "").trim();
+            const image_expires_at = (document.getElementById("edit-biz-image-expires")?.value || "").trim() || null;
+            const default_image_url = (document.getElementById("edit-biz-default-image-url")?.value || "").trim() || null;
             const notes = document.getElementById("edit-biz-notes").value.trim();
             const newNoteEl = document.getElementById("edit-biz-admin-note-new");
             if (newNoteEl && newNoteEl.value.trim()) {
@@ -1937,6 +2036,8 @@
                 source,
                 status,
                 image_url: image_url || null,
+                image_expires_at: image_expires_at || null,
+                default_image_url: default_image_url || null,
                 gallery_urls: currentBizGallery.slice(0, 6),
                 notes: notes || null,
                 menu_items: Object.keys(mergedMenu).length ? mergedMenu : null
@@ -1953,7 +2054,7 @@
                     ? await sbClient.from("directory_listings").update(p).eq("id", id)
                     : await sbClient.from("directory_listings").insert([p]).select("id").single();
                 let res = await saveRow(writePayload);
-                for (const col of ["secondary_categories", "contact_email", "gallery_urls"]) {
+                for (const col of ["secondary_categories", "contact_email", "gallery_urls", "default_image_url", "image_expires_at"]) {
                     if (res.error && (res.error.message || "").includes(col)) {
                         delete writePayload[col];
                         res = await saveRow(writePayload);

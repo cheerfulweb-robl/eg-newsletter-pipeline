@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { matchesQuery } from '../utils/fuzzySearch.js';
 import { PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
+import { resolveBusinessImage, resolveListingImage } from '../utils/listingImage';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
 
 
@@ -393,7 +394,7 @@ export default function Dining() {
       try {
         setLoading(true);
         const fetchDir = async () => {
-          const fullCols = 'id, slug, name, category, secondary_categories, community, location, phone, link, image_url, notes, menu_items, status';
+          const fullCols = 'id, slug, name, category, secondary_categories, community, location, phone, link, image_url, default_image_url, image_expires_at, notes, menu_items, status';
           const baseCols = 'id, slug, name, category, community, location, phone, link, image_url, notes, status';
           let res = await supabase.from('directory_listings').select(fullCols).eq('status', 'approved').order('name', { ascending: true }).limit(2000);
           if (res.error) {
@@ -402,8 +403,16 @@ export default function Dining() {
           return res;
         };
 
+        const fetchVe = async () => {
+          let res = await supabase.from('vendor_events').select(`${PUBLIC_LISTING_COLUMNS}, image_expires_at`).eq('status', 'approved').or(notEndedFilter());
+          if (res.error && /image_expires_at/.test(res.error.message || '')) {
+            res = await supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS).eq('status', 'approved').or(notEndedFilter());
+          }
+          return res;
+        };
+
         const [veRes, dirRes] = await Promise.all([
-          supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS).eq('status', 'approved').or(notEndedFilter()),
+          fetchVe(),
           fetchDir()
         ]);
 
@@ -460,9 +469,7 @@ export default function Dining() {
             (evt.community && !/^east gwillimbury$/i.test(evt.community.trim())) ? evt.community : (matchedDir?.community || evt.community),
             rawLoc
           );
-          const cleanImg = evt.image_url
-            ? evt.image_url.replace(/^pending:/, '')
-            : (matchedDir?.image_url ? String(matchedDir.image_url).replace(/^pending:/, '') : null);
+          const cleanImg = resolveListingImage(evt, matchedDir, null, { allowPending: true });
 
           return {
             id: evt.id,
@@ -509,7 +516,7 @@ export default function Dining() {
             expires_after: null,
             event_date_label: '',
             summary: d.notes || '',
-            image_url: d.image_url ? String(d.image_url).replace(/^pending:/, '') : null,
+            image_url: resolveBusinessImage(d, null),
             contact_name: '',
             link: d.link || '',
             is_verified: true

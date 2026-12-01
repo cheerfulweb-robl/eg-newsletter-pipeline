@@ -24,6 +24,7 @@ import {
 import { formatPhoneNumber, formatDDMonthYYYY, isListingExpired } from '../services/discoveryService';
 import { resolveCommunity, stripServiceTags, serviceTypesFor } from '../utils/communities';
 import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
+import { resolveListingImage } from '../utils/listingImage';
 
 const REGULAR_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
 
@@ -81,20 +82,29 @@ export default function DiningDetails() {
     if (!dirId && bName.length < 2) return undefined;
     (async () => {
       try {
+        const dirFullCols = 'id, slug, name, link, phone, community, location, image_url, default_image_url, image_expires_at, notes';
+        const dirBaseCols = 'id, slug, name, link, phone, community, location, image_url, notes';
+        const safeDirSelect = async (build) => {
+          let res = await build(dirFullCols);
+          if (res.error && /default_image_url|image_expires_at/.test(res.error.message || '')) {
+            res = await build(dirBaseCols);
+          }
+          return res;
+        };
         let row = null;
         if (dirId) {
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').eq('id', dirId).limit(1);
+          const { data } = await safeDirSelect((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').eq('id', dirId).limit(1));
           if (data && data[0]) row = data[0];
         }
         if (!row && bName.length >= 2) {
           const pattern = bName.replace(/[\\%_]/g, '\\$&');
-          const { data } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', pattern).limit(1);
+          const { data } = await safeDirSelect((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', pattern).limit(1));
           if (data && data[0]) row = data[0];
           if (!row) {
             const coreBase = coreBusinessSearchTerm(bName);
             if (coreBase.length >= 3) {
               const sPat = coreBase.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('id, slug, name, link, phone, community, location, image_url, notes').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10);
+              const { data: fb } = await safeDirSelect((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10));
               const hit = (fb || []).find((r) => businessesMatch(bName, r.name));
               if (hit) row = hit;
             }
@@ -150,32 +160,29 @@ export default function DiningDetails() {
         setNotFound(false);
 
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-        let query = supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS);
-
-        if (isUuid) {
-          query = query.eq('id', slug);
-        } else {
-          query = query.or(slugOrAliasFilter(slug));
-        }
+        const runVeSelect = async (onlyApproved) => {
+          const buildQ = (cols) => {
+            let q = supabase.from('vendor_events').select(cols);
+            q = isUuid ? q.eq('id', slug) : q.or(slugOrAliasFilter(slug));
+            if (onlyApproved) q = q.eq('status', 'approved').order('event_start_date', { ascending: false, nullsFirst: false });
+            return q.limit(5);
+          };
+          let res = await buildQ(`${PUBLIC_LISTING_COLUMNS}, image_expires_at`);
+          if (res.error && /image_expires_at/.test(res.error.message || '')) {
+            res = await buildQ(PUBLIC_LISTING_COLUMNS);
+          }
+          return res;
+        };
 
         // Try approved first
-        const { data: rows } = await query
-          .eq('status', 'approved')
-          .order('event_start_date', { ascending: false, nullsFirst: false })
-          .limit(5);
+        const { data: rows } = await runVeSelect(true);
         let data = Array.isArray(rows)
           ? (rows.find((r) => isRegularMenuTitle(r.title) || !isListingExpired(r)) || null)
           : null;
 
         // Fallback: If not found under approved (e.g. testing right after submission), check by slug/id
         if (!data) {
-          let fallbackQuery = supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS);
-          if (isUuid) {
-            fallbackQuery = fallbackQuery.eq('id', slug);
-          } else {
-            fallbackQuery = fallbackQuery.or(slugOrAliasFilter(slug));
-          }
-          const fbRes = await fallbackQuery.limit(5);
+          const fbRes = await runVeSelect(false);
           if (Array.isArray(fbRes.data)) {
             data = fbRes.data.find((r) => isRegularMenuTitle(r.title) || !isListingExpired(r)) || null;
           }
@@ -192,13 +199,23 @@ export default function DiningDetails() {
             navigate(`${base}/${redir.target_slug}`, { replace: true });
             return;
           }
-          const { data: dirRow } = await supabase
+          let dirRes = await supabase
             .from('directory_listings')
-            .select('id, slug, name, category, community, location, phone, link, image_url, notes')
+            .select('id, slug, name, category, community, location, phone, link, image_url, default_image_url, image_expires_at, notes')
             .eq('status', 'approved')
             .or(slugOrAliasFilter(slug))
             .limit(1)
             .maybeSingle();
+          if (dirRes.error && /default_image_url|image_expires_at/.test(dirRes.error.message || '')) {
+            dirRes = await supabase
+              .from('directory_listings')
+              .select('id, slug, name, category, community, location, phone, link, image_url, notes')
+              .eq('status', 'approved')
+              .or(slugOrAliasFilter(slug))
+              .limit(1)
+              .maybeSingle();
+          }
+          const dirRow = dirRes.data;
           if (dirRow && isMounted) {
             const corePat = coreBusinessSearchTerm(dirRow.name).replace(/[\\%_]/g, '\\$&');
             const { data: veRows } = await supabase
@@ -226,6 +243,8 @@ export default function DiningDetails() {
               location: dirRow.location || 'East Gwillimbury, ON',
               contact_phone: dirRow.phone || '',
               image_url: dirRow.image_url || null,
+              default_image_url: dirRow.default_image_url || null,
+              image_expires_at: dirRow.image_expires_at || null,
               summary: dirRow.notes || '',
               link: dirRow.link || '',
               status: 'approved',
@@ -273,6 +292,8 @@ export default function DiningDetails() {
             email: data.submitter_email || '',
             contact_name: data.contact_name || '',
             image_url: cleanImg,
+            image_expires_at: data.image_expires_at || null,
+            default_image_url: data.default_image_url || data._dirRow?.default_image_url || null,
             event_start_date: data.event_start_date,
             expires_after: data.expires_after,
             event_date_label: data.event_date_label || '',
@@ -397,7 +418,7 @@ export default function DiningDetails() {
   const effectiveLocation = (restaurant.location && !/^east gwillimbury(,\s*on)?$/i.test(restaurant.location))
     ? restaurant.location
     : (businessDir?.location || restaurant.location || 'East Gwillimbury, ON');
-  const effectiveImage = restaurant.image_url || (businessDir?.image_url ? String(businessDir.image_url).replace(/^pending:/, '').trim() : null);
+  const effectiveImage = resolveListingImage(restaurant, businessDir, null, { allowPending: true });
   const effectiveSummary = restaurant.summary || businessDir?.notes || '';
   const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.business_name} ${effectiveLocation}`)}`;
   const hasOwnLink = hasMerchantLink(restaurant.link);

@@ -10,6 +10,7 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, listingKind, slugOrAliasFilter, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import { coreBusinessSearchTerm, businessesMatch } from '../utils/businessMatch';
+import { resolveListingImage } from '../utils/listingImage';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
 
@@ -145,35 +146,49 @@ export default function EventDetails() {
 
   const [event, setEvent] = useState(null);
   const [businessSlug, setBusinessSlug] = useState(null);
+  const [linkedBusiness, setLinkedBusiness] = useState(null);
 
   useEffect(() => {
     let alive = true;
     const bName = String(event?.business_name || '').trim();
     const dirId = event?.directory_listing_id || null;
     setBusinessSlug(null);
+    setLinkedBusiness(null);
     if (!dirId && bName.length < 2) return undefined;
     (async () => {
       try {
+        const fullCols = 'slug, name, image_url, default_image_url, image_expires_at';
+        const baseCols = 'slug, name, image_url';
+        const safeQ = async (build) => {
+          let res = await build(fullCols);
+          if (res.error && /default_image_url|image_expires_at/.test(res.error.message || '')) {
+            res = await build(baseCols);
+          }
+          return res;
+        };
         let row = null;
         if (dirId) {
-          const { data } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').eq('id', dirId).limit(1);
+          const { data } = await safeQ((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').eq('id', dirId).limit(1));
           if (data && data[0]) row = data[0];
         }
         if (!row && bName.length >= 2) {
           const pattern = bName.replace(/[\\%_]/g, '\\$&');
-          const { data } = await supabase.from('directory_listings').select('slug').eq('status', 'approved').ilike('name', pattern).limit(1);
+          const { data } = await safeQ((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', pattern).limit(1));
           if (data && data[0]) row = data[0];
           if (!row) {
             const coreBase = coreBusinessSearchTerm(bName);
             if (coreBase.length >= 3) {
               const sPat = coreBase.replace(/[\\%_]/g, '\\$&');
-              const { data: fb } = await supabase.from('directory_listings').select('slug, name').eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10);
+              const { data: fb } = await safeQ((cols) => supabase.from('directory_listings').select(cols).eq('status', 'approved').ilike('name', `%${sPat}%`).limit(10));
               const hit = (fb || []).find((r) => businessesMatch(bName, r.name));
               if (hit) row = hit;
             }
           }
         }
-        if (alive && row && row.slug) setBusinessSlug(row.slug);
+        if (alive && row) {
+          if (row.slug) setBusinessSlug(row.slug);
+          setLinkedBusiness(row);
+        }
       } catch (_) {}
     })();
     return () => { alive = false; };
@@ -225,34 +240,16 @@ export default function EventDetails() {
 
 
 
-        let query = supabase.from('vendor_events').select(PUBLIC_LISTING_COLUMNS);
-
-
-
-        if (isUuid) {
-
-
-
-          query = query.eq('id', slug);
-
-
-
-        } else {
-
-
-
-          query = query.or(slugOrAliasFilter(slug));
-
-
-
+        const runEventQuery = async (cols) => {
+          let q = supabase.from('vendor_events').select(cols);
+          q = isUuid ? q.eq('id', slug) : q.or(slugOrAliasFilter(slug));
+          return q.eq('status', 'approved').order('event_start_date', { ascending: false, nullsFirst: false }).limit(5);
+        };
+        let evRes = await runEventQuery(`${PUBLIC_LISTING_COLUMNS}, image_expires_at`);
+        if (evRes.error && /image_expires_at/.test(evRes.error.message || '')) {
+          evRes = await runEventQuery(PUBLIC_LISTING_COLUMNS);
         }
-
-
-
-        const { data: rows } = await query
-          .eq('status', 'approved')
-          .order('event_start_date', { ascending: false, nullsFirst: false })
-          .limit(5);
+        const rows = evRes.data;
         const data = Array.isArray(rows)
           ? (rows.find((r) => !isListingExpired(r)) || rows[0] || null)
           : null;
@@ -481,9 +478,8 @@ export default function EventDetails() {
     const originalTitle = document.title;
     document.title = `${event.title} | Welcome East Gwillimbury Community Events`;
 
-    const ogImage = (event.image_url && !String(event.image_url).startsWith('pending:'))
-      ? event.image_url
-      : 'https://welcomeeg.ca/default-welcome-eg-og.jpg';
+    const resolvedEventImg = resolveListingImage(event, linkedBusiness, null);
+    const ogImage = resolvedEventImg || 'https://welcomeeg.ca/default-welcome-eg-og.jpg';
     const ogDesc = event.summary || event.description || 'Discover upcoming community events, local dining specials, and deals on Welcome East Gwillimbury.';
     const ogUrl = typeof window !== 'undefined' ? window.location.href : `https://welcomeeg.ca/events/${slug}`;
 
@@ -1184,7 +1180,7 @@ export default function EventDetails() {
         {/* 50% 2-column row on tablet & desktop (image left on tablet/desktop, top on mobile) */}
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
           {(() => {
-            const realImage = event.image_url && !String(event.image_url).startsWith('pending:') ? event.image_url : '';
+            const realImage = resolveListingImage(event, linkedBusiness, '') || '';
             return (
               <aside className="min-w-0">
                 <img
@@ -1347,7 +1343,7 @@ export default function EventDetails() {
                 Share This Event With Neighbors &amp; Friends
               </p>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                {(event.image_url && !event.image_url.startsWith('pending:'))
+                {resolveListingImage(event, linkedBusiness, null)
                   ? 'Includes approved event photo card on social media'
                   : 'Includes official Welcome East Gwillimbury community preview card'}
               </p>
