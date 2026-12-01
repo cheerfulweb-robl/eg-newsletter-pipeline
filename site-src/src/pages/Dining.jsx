@@ -468,7 +468,8 @@ export default function Dining() {
             id: evt.id,
             slug: evt.slug || evt.id,
             directory_slug: matchedDir?.slug || null,
-            business_name: normalizeRestaurantDisplayName(evt.business_name || matchedDir?.name || 'Local Restaurant'),
+            business_name: normalizeRestaurantDisplayName(matchedDir?.name || evt.business_name || 'Local Restaurant'),
+            search_aliases: [evt.business_name, matchedDir?.name].filter(Boolean),
             title: evt.title || 'Dining Feature',
             category: 'Dining',
             service_types: sTypes,
@@ -576,6 +577,8 @@ export default function Dining() {
           if (!existing.service_types.includes(st)) existing.service_types.push(st);
         }
         // Enrich missing contact/directory fields
+        const aliasSet = new Set([...(existing.search_aliases || []), existing.business_name, ...(r.search_aliases || []), r.business_name].filter(Boolean));
+        existing.search_aliases = Array.from(aliasSet);
         if (!existing.phone && r.phone) existing.phone = r.phone;
         if ((!existing.location || /^east gwillimbury(,\s*on)?$/i.test(existing.location)) && r.location) existing.location = r.location;
         if ((!existing.community || /^east gwillimbury$/i.test(existing.community)) && r.community) existing.community = r.community;
@@ -687,10 +690,11 @@ export default function Dining() {
 
 
 
-      // Search term (forgiving plurals + typos)
+      // Search term (forgiving plurals + typos + compound spacing)
       if (searchTerm.trim()) {
         const offersText = (r.offers || []).map((o) => `${o.title} ${o.summary} ${o.event_date_label}`).join(' ');
-        const text = `${r.business_name} ${r.title} ${r.summary} ${r.location} ${r.service_types.join(' ')} ${offersText}`;
+        const aliasesText = (r.search_aliases || []).join(' ');
+        const text = `${r.business_name} ${aliasesText} ${r.title} ${r.summary} ${r.location} ${r.service_types.join(' ')} ${offersText}`;
         if (!matchesQuery(text, searchTerm)) return false;
       }
 
@@ -916,151 +920,67 @@ export default function Dining() {
       </div>
 
       {/* Filter Bar — Design B Pill Styling */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-lake-100 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Category / Service Selector: Eat In, Take Out, Delivery */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-lake-900 font-black uppercase text-[11px] tracking-wider mr-1">Service:</span>
-          {['All', 'Eat In', 'Take Out', 'Delivery'].map(service => (
-            <button
-              key={service}
-              type="button"
-              onClick={() => setSelectedService(service)}
-              className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                selectedService === service
-                  ? 'bg-lake-800 text-white shadow-pop-sm'
-                  : 'bg-lake-50/70 text-lake-900 hover:bg-lake-100 border border-lake-100/50'
-              }`}
-
-
-
-            >
-
-
-
-              {service === 'Eat In' && <Utensils className="w-3.5 h-3.5 text-amber-400" />}
-
-
-
-              {service === 'Take Out' && <Car className="w-3.5 h-3.5 text-emerald-400" />}
-
-
-
-              {service === 'Delivery' && <Bike className="w-3.5 h-3.5 text-cyan-400" />}
-
-
-
-              <span>{service === 'All' ? 'All Services' : service}</span>
-
-
-
-            </button>
-
-
-
-          ))}
-
-
-
-        </div>
-
-
-
-
-
-
-
-        {/* Community & Search Controls */}
-
-
-
-        <div className="flex flex-wrap items-center gap-3">
-
-
-
-          <select
-
-
-
-            value={selectedCommunity}
-
-
-
-            onChange={e => setSelectedCommunity(e.target.value)}
-
-
-
-            className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 bg-gray-50 focus:outline-none focus:border-lake-800"
-
-
-
-          >
-
-
-
-            {COMMUNITIES.map(c => (
-
-
-
-              <option key={c} value={c}>{c}</option>
-
-
-
+      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-lake-100 shadow-sm flex flex-col gap-4">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          {/* Category / Service Selector: Eat In, Take Out, Delivery */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-lake-900 font-black uppercase text-xs tracking-wider mr-1">Service:</span>
+            {['All', 'Eat In', 'Take Out', 'Delivery'].map(service => (
+              <button
+                key={service}
+                type="button"
+                onClick={() => setSelectedService(service)}
+                className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                  selectedService === service
+                    ? 'bg-lake-800 text-white shadow-pop-sm'
+                    : 'bg-lake-50/70 text-lake-900 hover:bg-lake-100 border border-lake-100/50'
+                }`}
+              >
+                {service === 'Eat In' && <Utensils className="w-3.5 h-3.5 text-amber-400" />}
+                {service === 'Take Out' && <Car className="w-3.5 h-3.5 text-emerald-400" />}
+                {service === 'Delivery' && <Bike className="w-3.5 h-3.5 text-cyan-400" />}
+                <span>{service === 'All' ? 'All Services' : service}</span>
+              </button>
             ))}
-
-
-
-          </select>
-
-
-
-
-
-
-
-          <div className="relative">
-
-
-
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-
-
-
-            <input
-
-
-
-              type="text"
-
-
-
-              placeholder="Search cuisine or dish..."
-
-
-
-              value={searchTerm}
-
-
-
-              onChange={e => setSearchTerm(e.target.value)}
-
-
-
-              className="pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 bg-gray-50 focus:outline-none focus:border-lake-800 w-full sm:w-56"
-
-
-
-            />
-
-
-
           </div>
 
-
-
+          {/* Community Selector */}
+          <div className="flex items-center gap-3">
+            <select
+              aria-label="Filter by community"
+              value={selectedCommunity}
+              onChange={e => setSelectedCommunity(e.target.value)}
+              className="w-full md:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-200 text-base font-bold text-gray-800 bg-gray-50 focus:outline-none focus:border-lake-800"
+            >
+              {COMMUNITIES.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-
-
+        {/* Full-Width Search Row */}
+        <div className="relative w-full">
+          <Search className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Search restaurants, cuisine, or dish"
+            placeholder="Search restaurant, cuisine, or dish..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="w-full min-h-[46px] pl-11 pr-10 py-2.5 rounded-xl border border-gray-200 text-base font-semibold text-gray-900 bg-gray-50 focus:outline-none focus:border-lake-800 focus:bg-white"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-200/70 text-sm font-black"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
 

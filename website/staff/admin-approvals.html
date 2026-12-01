@@ -3382,6 +3382,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <option value="">Choose action&hellip;</option>
                             <option value="preview">&#128065;&#65039; Preview</option>
                             <option value="edit">&#9999;&#65039; Edit</option>
+                            <option value="merge">&#8646; Merge Duplicate</option>
                             ${ev.status !== 'rejected' ? `<option value="suspend">&#9208;&#65039; Suspend</option>` : ''}
                             ${ev.status !== 'approved' ? `<option value="restart">&#9654;&#65039; Restart</option>` : ''}
                             <option value="delete">&#128465;&#65039; Delete</option>
@@ -3392,6 +3393,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         <div class="wg-row-action-buttons" hidden>
                             <button type="button" data-row-action="preview" class="btn btn-secondary btn-sm" style="font-weight:700; background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; padding: 3px 7px;" onclick="openPreviewListingModal('${ev.id}')">👁️ Preview</button>
                             <button type="button" data-row-action="edit" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openEditEventModal('${ev.id}')">✏️ Edit</button>
+                            <button type="button" data-row-action="merge" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openMergeVendorListingModal('${ev.id}')">⇆ Merge</button>
                             ${ev.status !== 'rejected' ? `<button type="button" data-row-action="suspend" class="btn btn-warning btn-sm" style="background:#f59e0b; border-color:#d97706; color:#fff; padding: 3px 7px;" onclick="updateEventStatus('${ev.id}', 'rejected')" title="Suspend event from live calendar">⏸️ Suspend</button>` : ''}
                             ${ev.status !== 'approved' ? `<button type="button" data-row-action="restart" class="btn btn-success btn-sm" style="padding: 3px 7px;" onclick="updateEventStatus('${ev.id}', 'approved')" title="Restart / publish event live">▶️ Restart</button>` : ''}
                             <button type="button" data-row-action="delete" class="btn btn-danger btn-sm" style="background:#dc2626; padding: 3px 7px;" onclick="deleteEventDirect('${ev.id}', ${jsArg(ev.title)})" title="Permanently delete event">🗑️ Delete</button>
@@ -3515,34 +3517,69 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         }
 
         // On approval, add the submitting business to the Business Directory
-        // (directory_listings) if a listing with that name does not exist yet (v58.6),
+        // (directory_listings) if a canonical match does not exist yet (v58.6 + v2.98 dedup),
         // and register eligible business URLs in vendor_scrape_sources.
+        function wgNormBizKey(name) {
+            let s = String(name || "").toLowerCase().trim()
+                .replace(/[\u2018\u2019']/g, "")
+                .replace(/^the\s+/, "")
+                .replace(/\([^)]*\)/g, " ");
+            s = s.replace(/\b(pub\s*&\s*restaurant|restaurant\s*&\s*bar|bar\s*&\s*grill|bar\s+and\s+grill|bar\s+and\s+lounge|tap\s*&\s*kitchen|kitchen\s*\+\s*grill|pub|restaurant|grill|bistro|cafe|café|bakery|pizzeria|bar)\b/g, " ");
+            s = s.replace(/\s*(?:-\s*)?\b(holland landing|east gwillimbury|mount albert|queensville|sharon|keswick|sutton west|sutton|jacksons point|pefferlaw|newmarket|georgina|ontario|on|calendar)\s*$/g, " ");
+            return s.replace(/[^a-z0-9]+/g, "");
+        }
         async function ensureDirectoryListing(item) {
             try {
                 const name = String((item && item.business_name) || "").trim();
                 if (name.length <= 2) return;
+                if (/^(eventbrite|meetup|facebook|ticketmaster)\b/i.test(name)) return;
                 const client = window.GeorginaStore.getClient();
                 if (!client) return;
                 await ensureScrapeSource(item);
                 const pattern = name.replace(/[\\%_]/g, "\\$&");
-                const { data: existing, error: findErr } = await client.from("directory_listings").select("id").ilike("name", pattern).limit(1);
-                if (findErr || (existing && existing.length)) return;
+                const { data: existing, error: findErr } = await client.from("directory_listings").select("id, name").ilike("name", pattern).limit(1);
+                if (findErr) return;
+                let matched = (existing && existing[0]) || null;
+                if (!matched) {
+                    const targetKey = wgNormBizKey(name);
+                    const targetPhone = String(item.contact_phone || "").replace(/\D+/g, "").replace(/^1(?=\d{10}$)/, "");
+                    const pool = (Array.isArray(wgDirectoryBusinesses) && wgDirectoryBusinesses.length)
+                        ? wgDirectoryBusinesses
+                        : ((await client.from("directory_listings").select("id, name, phone, link").limit(1500)).data || []);
+                    matched = pool.find(b => {
+                        const bk = wgNormBizKey(b.name);
+                        if (targetKey && targetKey.length >= 4 && bk === targetKey) return true;
+                        const bp = String(b.phone || "").replace(/\D+/g, "").replace(/^1(?=\d{10}$)/, "");
+                        if (targetPhone.length === 10 && bp === targetPhone && bk && targetKey && (bk.includes(targetKey) || targetKey.includes(bk))) return true;
+                        return false;
+                    }) || null;
+                }
+                if (matched) {
+                    if (item.id && !item.directory_listing_id) {
+                        await client.from("vendor_events").update({ directory_listing_id: matched.id }).eq("id", item.id).catch(() => {});
+                    }
+                    return;
+                }
                 const rawLink = String(item.link || "").trim();
                 const isInternalWg = /^https?:\/\/(www\.)?welcomeeg\.ca(\/|$)/i.test(rawLink);
+                const isEventLink = /facebook\.com\/events|eventbrite\.|meetup\.com|tixhub\.com|\.pdf($|\?)/i.test(rawLink);
                 const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "business";
-                const { error: insErr } = await client.from("directory_listings").insert([{
+                const { data: createdDir, error: insErr } = await client.from("directory_listings").insert([{
                     name: name,
                     slug: slug,
                     category: wgDirectoryCategoryFor(item.category),
                     community: item.community || "East Gwillimbury",
                     location: item.location || "East Gwillimbury, ON",
                     phone: item.contact_phone || null,
-                    link: isInternalWg ? null : (rawLink || null),
+                    link: (isInternalWg || isEventLink) ? null : (rawLink || null),
                     status: "approved",
                     source: "submitted",
                     listing_type: "business"
-                }]);
+                }]).select("id").single();
                 if (insErr) console.warn("Directory listing not added:", insErr.message);
+                else if (createdDir && createdDir.id && item.id && !item.directory_listing_id) {
+                    await client.from("vendor_events").update({ directory_listing_id: createdDir.id }).eq("id", item.id).catch(() => {});
+                }
             } catch (dirErr) {
                 console.warn("Directory listing not added:", dirErr);
             }
@@ -6094,6 +6131,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <select class="form-control wg-row-action-select" aria-label="Choose an action for this listing" style="font-size: 12px; font-weight: 700; padding: 5px 8px; margin: 0; min-width: 150px; width: auto;">
                                 <option value="">Choose action&hellip;</option>
                                 <option value="edit">&#9999;&#65039; Edit</option>
+                                <option value="merge">&#8646; Merge Duplicate</option>
                                 ${statusClean !== 'rejected' ? `<option value="suspend">&#9208;&#65039; Suspend</option>` : ''}
                                 ${statusClean !== 'approved' ? `<option value="restart">&#9654;&#65039; Restart</option>` : ''}
                                 <option value="delete">&#128465;&#65039; Delete</option>
@@ -6103,6 +6141,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; background: #00008b; border-color: #00008b; padding: 5px 12px;" onclick="wgRunRowAction(this)" title="Run the selected action">Go</button>
                             <div class="wg-row-action-buttons" hidden>
                                 <button type="button" data-row-action="edit" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openEditDiningModal('${item.id}')">✏️ Edit</button>
+                                <button type="button" data-row-action="merge" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openMergeVendorListingModal('${item.id}')">⇆ Merge</button>
                                 ${statusClean !== 'rejected' ? `<button type="button" data-row-action="suspend" class="btn btn-warning btn-sm" style="background:#f59e0b; border-color:#d97706; color:#fff; padding: 3px 7px;" onclick="updateDiningStatus('${item.id}', 'rejected')" title="Suspend dining perk">⏸️ Suspend</button>` : ''}
                                 ${statusClean !== 'approved' ? `<button type="button" data-row-action="restart" class="btn btn-success btn-sm" style="padding: 3px 7px;" onclick="updateDiningStatus('${item.id}', 'approved')" title="Restart / publish dining perk">▶️ Restart</button>` : ''}
                                 <button type="button" data-row-action="delete" class="btn btn-danger btn-sm" style="background:#dc2626; padding: 3px 7px;" onclick="deleteDining('${item.id}', ${jsArg(item.business_name || item.title || '')})" title="Permanently delete dining perk">🗑️ Delete</button>
@@ -6525,6 +6564,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <select class="form-control wg-row-action-select" aria-label="Choose an action for this listing" style="font-size: 12px; font-weight: 700; padding: 5px 8px; margin: 0; min-width: 150px; width: auto;">
                                 <option value="">Choose action&hellip;</option>
                                 <option value="edit">&#9999;&#65039; Edit</option>
+                                <option value="merge">&#8646; Merge Duplicate</option>
                                 ${sale.status !== 'rejected' ? `<option value="suspend">&#9208;&#65039; Suspend</option>` : ''}
                                 ${sale.status !== 'approved' ? `<option value="restart">&#9654;&#65039; Restart</option>` : ''}
                                 <option value="delete">&#128465;&#65039; Delete</option>
@@ -6534,6 +6574,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                             <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; background: #00008b; border-color: #00008b; padding: 5px 12px;" onclick="wgRunRowAction(this)" title="Run the selected action">Go</button>
                             <div class="wg-row-action-buttons" hidden>
                                 <button type="button" data-row-action="edit" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openEditSaleModal('${sale.id}')">✏️ Edit</button>
+                                <button type="button" data-row-action="merge" class="btn btn-secondary btn-sm" style="padding: 3px 7px;" onclick="openMergeVendorListingModal('${sale.id}')">⇆ Merge</button>
                                 ${sale.status !== 'rejected' ? `<button type="button" data-row-action="suspend" class="btn btn-warning btn-sm" style="background:#f59e0b; border-color:#d97706; color:#fff; padding: 3px 7px;" onclick="updateSaleStatus('${sale.id}', 'rejected')" title="Suspend sale">⏸️ Suspend</button>` : ''}
                                 ${sale.status !== 'approved' ? `<button type="button" data-row-action="restart" class="btn btn-success btn-sm" style="padding: 3px 7px;" onclick="updateSaleStatus('${sale.id}', 'approved')" title="Restart / publish sale">▶️ Restart</button>` : ''}
                                 <button type="button" data-row-action="delete" class="btn btn-danger btn-sm" style="background:#dc2626; padding: 3px 7px;" onclick="deleteSale('${sale.id}', ${jsArg(sale.title)})" title="Permanently delete sale">🗑️ Delete</button>
@@ -8523,6 +8564,221 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             });
         }
     });
+    </script>
+
+    <!-- Merge Duplicate Event / Dining / Sale Listing Modal -->
+    <div id="modal-merge-vendor-listing" class="modal-overlay">
+        <div class="modal-dialog" style="max-width:860px;width:95vw;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+                <h3 style="margin:0;">&#8646; Merge Duplicate Listing (Events / Dining / Sales)</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeMergeVendorListingModal()">&times;</button>
+            </div>
+            <p style="margin:0 0 14px 0;font-size:14px;color:var(--muted);line-height:1.45;">
+                Combine independent scraped or manually added details from two duplicate listings into one surviving record. The duplicate&rsquo;s slug is saved in <code>old_slugs</code> so old URLs redirect cleanly.
+            </p>
+            <div class="grid-2" style="gap:12px;margin-bottom:12px;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="merge-ve-keep-select" style="color:#047857;">Keep (Primary Surviving Listing) *</label>
+                    <input type="text" id="merge-ve-keep-search" class="form-control" placeholder="Filter primary listing..." oninput="filterMergeVeSelect('keep')" style="margin-bottom:6px;">
+                    <select id="merge-ve-keep-select" class="form-control" onchange="renderMergeVePreview()"></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="merge-ve-drop-select" style="color:#b91c1c;">Merge &amp; Remove (Duplicate Listing) *</label>
+                    <input type="text" id="merge-ve-drop-search" class="form-control" placeholder="Filter duplicate listing..." oninput="filterMergeVeSelect('drop')" style="margin-bottom:6px;">
+                    <select id="merge-ve-drop-select" class="form-control" onchange="renderMergeVePreview()"></select>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:center;margin-bottom:14px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="swapMergeVeSelections()">&#8646; Swap Keep &amp; Remove</button>
+            </div>
+            <div id="merge-ve-fields-wrap" style="max-height:48vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;margin-bottom:16px;">
+                <p style="margin:0;color:var(--muted);">Loading listings...</p>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeMergeVendorListingModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btn-run-merge-ve" onclick="executeMergeVe()" disabled>Merge Listings &amp; Remove Duplicate</button>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        let mergeVePool = [];
+        const MERGE_VE_FIELDS = [
+            { key: "title", label: "Title" },
+            { key: "business_name", label: "Business / Organizer Name" },
+            { key: "category", label: "Category" },
+            { key: "event_date_label", label: "Date Label" },
+            { key: "event_start_date", label: "Start Date" },
+            { key: "expires_after", label: "End / Expiry Date" },
+            { key: "location", label: "Location / Address" },
+            { key: "community", label: "Community" },
+            { key: "price_text", label: "Price / Deal Text" },
+            { key: "link", label: "Website / Registration URL" },
+            { key: "contact_phone", label: "Phone" },
+            { key: "image_url", label: "Image URL" },
+            { key: "summary", label: "Description / Summary", allowCombine: true }
+        ];
+
+        function esc(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function buildMergeVeOptions(selectedId, filterText) {
+            const q = String(filterText || "").trim().toLowerCase();
+            const matches = q
+                ? mergeVePool.filter(r => `${r.title || ""} ${r.business_name || ""} ${r.slug || ""} ${r.event_start_date || ""}`.toLowerCase().includes(q) || String(r.id) === String(selectedId))
+                : mergeVePool;
+            return `<option value="">-- Select Listing --</option>` + matches.slice(0, 500).map(r =>
+                `<option value="${esc(r.id)}" ${String(r.id) === String(selectedId) ? "selected" : ""}>${esc(r.title || "(Untitled)")} · ${esc(r.business_name || "")} (${esc(r.event_start_date || r.category || "")} · ${esc(r.slug || "")})</option>`
+            ).join("");
+        }
+
+        window.filterMergeVeSelect = function (which) {
+            const sel = document.getElementById(which === "keep" ? "merge-ve-keep-select" : "merge-ve-drop-select");
+            const inp = document.getElementById(which === "keep" ? "merge-ve-keep-search" : "merge-ve-drop-search");
+            if (!sel) return;
+            sel.innerHTML = buildMergeVeOptions(sel.value, inp ? inp.value : "");
+        };
+
+        window.openMergeVendorListingModal = async function (primaryId) {
+            const modal = document.getElementById("modal-merge-vendor-listing");
+            const wrap = document.getElementById("merge-ve-fields-wrap");
+            if (!modal) return;
+            modal.classList.add("active");
+            if (wrap) wrap.innerHTML = `<p style="margin:0;color:var(--muted);">Loading listings...</p>`;
+            const client = window.GeorginaStore && window.GeorginaStore.getClient();
+            if (!client) return;
+            const { data } = await client.from("vendor_events").select("*").order("created_at", { ascending: false }).limit(1500);
+            mergeVePool = Array.isArray(data) ? data : [];
+            const keepSearch = document.getElementById("merge-ve-keep-search");
+            const dropSearch = document.getElementById("merge-ve-drop-search");
+            if (keepSearch) keepSearch.value = "";
+            if (dropSearch) dropSearch.value = "";
+
+            let guessDrop = "";
+            const p = mergeVePool.find(x => String(x.id) === String(primaryId));
+            if (p) {
+                const base = String(p.slug || "").replace(/-\d+$/, "");
+                const pNorm = String(p.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+                const cand = mergeVePool.find(x => String(x.id) !== String(primaryId) && (
+                    (base && String(x.slug || "").replace(/-\d+$/, "") === base) ||
+                    (pNorm && String(x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "") === pNorm)
+                ));
+                if (cand) guessDrop = cand.id;
+            }
+            document.getElementById("merge-ve-keep-select").innerHTML = buildMergeVeOptions(primaryId || "", "");
+            document.getElementById("merge-ve-drop-select").innerHTML = buildMergeVeOptions(guessDrop, "");
+            renderMergeVePreview();
+        };
+
+        window.closeMergeVendorListingModal = function () {
+            document.getElementById("modal-merge-vendor-listing")?.classList.remove("active");
+        };
+
+        window.swapMergeVeSelections = function () {
+            const keepSel = document.getElementById("merge-ve-keep-select");
+            const dropSel = document.getElementById("merge-ve-drop-select");
+            if (!keepSel || !dropSel) return;
+            const a = keepSel.value, b = dropSel.value;
+            keepSel.innerHTML = buildMergeVeOptions(b, document.getElementById("merge-ve-keep-search")?.value || "");
+            dropSel.innerHTML = buildMergeVeOptions(a, document.getElementById("merge-ve-drop-search")?.value || "");
+            renderMergeVePreview();
+        };
+
+        window.renderMergeVePreview = function () {
+            const keepId = document.getElementById("merge-ve-keep-select")?.value || "";
+            const dropId = document.getElementById("merge-ve-drop-select")?.value || "";
+            const wrap = document.getElementById("merge-ve-fields-wrap");
+            const btn = document.getElementById("btn-run-merge-ve");
+            if (!wrap) return;
+            if (!keepId || !dropId || keepId === dropId) {
+                wrap.innerHTML = `<p style="margin:0;color:var(--muted);">Select two different listings above to compare and choose which fields to keep.</p>`;
+                if (btn) btn.disabled = true;
+                return;
+            }
+            const k = mergeVePool.find(x => String(x.id) === String(keepId));
+            const d = mergeVePool.find(x => String(x.id) === String(dropId));
+            if (!k || !d) return;
+            if (btn) btn.disabled = false;
+
+            wrap.innerHTML = MERGE_VE_FIELDS.map(f => {
+                const kv = String(k[f.key] || "").trim();
+                const dv = String(d[f.key] || "").trim();
+                const def = kv ? (f.allowCombine && dv && kv !== dv ? "combine" : "keep") : (dv ? "drop" : "keep");
+                return `
+                    <div style="padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                            <strong style="font-size:13px;color:#0f172a;">${esc(f.label)}</strong>
+                            <select class="form-control merge-ve-choice" data-field="${f.key}" style="width:auto;min-width:190px;padding:4px 8px;font-size:13px;min-height:36px;">
+                                <option value="keep" ${def === "keep" ? "selected" : ""}>Use Primary</option>
+                                <option value="drop" ${def === "drop" ? "selected" : ""}>Use Duplicate</option>
+                                ${f.allowCombine ? `<option value="combine" ${def === "combine" ? "selected" : ""}>Combine Both</option>` : ""}
+                            </select>
+                        </div>
+                        <div class="grid-2" style="gap:10px;font-size:13px;">
+                            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:6px 8px;word-break:break-word;">
+                                <span style="font-size:11px;font-weight:800;color:#047857;display:block;">PRIMARY (${esc(k.slug || "")})</span>
+                                ${kv ? esc(kv) : "<em style='color:#94a3b8;'>(blank)</em>"}
+                            </div>
+                            <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:6px 8px;word-break:break-word;">
+                                <span style="font-size:11px;font-weight:800;color:#b91c1c;display:block;">DUPLICATE (${esc(d.slug || "")})</span>
+                                ${dv ? esc(dv) : "<em style='color:#94a3b8;'>(blank)</em>"}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        };
+
+        window.executeMergeVe = async function () {
+            const client = window.GeorginaStore && window.GeorginaStore.getClient();
+            const keepId = document.getElementById("merge-ve-keep-select")?.value || "";
+            const dropId = document.getElementById("merge-ve-drop-select")?.value || "";
+            if (!client || !keepId || !dropId || keepId === dropId) return;
+            const k = mergeVePool.find(x => String(x.id) === String(keepId));
+            const d = mergeVePool.find(x => String(x.id) === String(dropId));
+            if (!k || !d) return;
+            if (!confirm(`Merge "${d.title}" into "${k.title}" and permanently delete the duplicate?`)) return;
+
+            const btn = document.getElementById("btn-run-merge-ve");
+            if (btn) { btn.disabled = true; btn.textContent = "Merging..."; }
+            try {
+                const merged = {};
+                document.querySelectorAll("#merge-ve-fields-wrap .merge-ve-choice").forEach(sel => {
+                    const field = sel.dataset.field;
+                    const choice = sel.value;
+                    const kv = String(k[field] || "").trim();
+                    const dv = String(d[field] || "").trim();
+                    if (choice === "combine") {
+                        merged[field] = kv && dv && kv !== dv ? `${kv}\n\n${dv}` : (kv || dv || null);
+                    } else if (choice === "drop") {
+                        merged[field] = dv || null;
+                    } else {
+                        merged[field] = kv || null;
+                    }
+                });
+                if (!k.directory_listing_id && d.directory_listing_id) merged.directory_listing_id = d.directory_listing_id;
+                merged.old_slugs = Array.from(new Set([
+                    ...(Array.isArray(k.old_slugs) ? k.old_slugs : []),
+                    d.slug,
+                    ...(Array.isArray(d.old_slugs) ? d.old_slugs : [])
+                ].filter(s => s && s !== k.slug)));
+
+                const { error: updErr } = await client.from("vendor_events").update(merged).eq("id", k.id);
+                if (updErr) throw updErr;
+                const { error: delErr } = await client.from("vendor_events").delete().eq("id", d.id);
+                if (delErr) throw delErr;
+
+                closeMergeVendorListingModal();
+                if (typeof showAlert === "function") showAlert(`Merged "${esc(d.title)}" into "${esc(merged.title || k.title)}".`, "success");
+                if (typeof loadAdminData === "function") await loadAdminData();
+            } catch (err) {
+                if (typeof showAlert === "function") showAlert("Merge failed: " + esc(err.message || String(err)), "danger");
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "Merge Listings & Remove Duplicate"; }
+            }
+        };
+    })();
     </script>
 
 </body>

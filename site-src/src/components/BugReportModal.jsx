@@ -17,6 +17,12 @@ export default function BugReportModal() {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const onOpen = () => setIsOpen(true);
+    window.addEventListener("wg:open-bug-report", onOpen);
+    return () => window.removeEventListener("wg:open-bug-report", onOpen);
+  }, []);
+
   const charCount = message.length;
   const isValidLength = charCount >= 50 && charCount <= 500;
 
@@ -87,8 +93,8 @@ export default function BugReportModal() {
 
   return (
     <>
-      {/* Fixed Button on Lower Left Side: 80px above bottom on mobile/tablet, 24px on desktop */}
-      <div className="fixed bottom-[80px] left-3 lg:bottom-6 lg:left-6 z-40">
+      {/* Fixed Button on Lower Left Side: Desktop only (mobile/tablet uses Bugs button in bottom nav) */}
+      <div className="hidden lg:block fixed bottom-6 left-6 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(true)}

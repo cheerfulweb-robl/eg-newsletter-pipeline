@@ -85,6 +85,15 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         const pattern = businessName.replace(/[\\%_]/g, '\\$&');
         const coreBase = coreBusinessSearchTerm(businessName) || businessName;
         const fuzzyBase = coreBase.replace(/[\\%_]/g, '\\$&');
+        const safeTokens = coreBase
+          .replace(/[,()]/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length >= 3 && !/^(the|and|for|of)$/i.test(t));
+        const escLike = (v) => String(v || '').replace(/[\\%_]/g, '\\$&');
+        const spacedLike = safeTokens.length ? `%${safeTokens.map(escLike).join('%')}%` : `%${fuzzyBase}%`;
+        const leadToken = safeTokens[0] || '';
+        const leadPrefix = leadToken.length >= 8 ? leadToken.slice(0, 6) : leadToken;
+        const leadLike = leadPrefix.length >= 4 ? `%${escLike(leadPrefix)}%` : spacedLike;
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
         const dirId = listingProp?.id || event?.directory_listing_id || null;
         const resolveDir = async () => {
@@ -102,7 +111,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           if (coreBase.length >= 4) {
             const cands = await supabase.from('directory_listings')
               .select('id, slug, name, category, community, location, phone, link, listing_type, notes, image_url')
-              .eq('status', 'approved').ilike('name', `%${fuzzyBase}%`).limit(10);
+              .eq('status', 'approved').or(`name.ilike.${spacedLike},name.ilike.${leadLike}`).limit(40);
             const hit = (cands.data || []).find((r) => businessesMatch(businessName, r.name));
             if (hit) return { data: [hit] };
           }
@@ -116,20 +125,19 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
-              .limit(36);
-            if (dirId) {
-              q = q.or(`directory_listing_id.eq.${dirId},business_name.ilike.%${fuzzyBase}%`);
-            } else {
-              q = q.ilike('business_name', `%${fuzzyBase}%`);
-            }
+              .limit(60);
+            const nameOrs = [`business_name.ilike.${spacedLike}`];
+            if (leadLike !== spacedLike) nameOrs.push(`business_name.ilike.${leadLike}`);
+            if (dirId) nameOrs.unshift(`directory_listing_id.eq.${dirId}`);
+            q = q.or(nameOrs.join(','));
             if (excludeId) q = q.neq('id', excludeId);
             return q;
           })(),
           supabase.from('partners')
             .select('id, business_name, offer_details, category, location')
             .eq('status', 'Approved')
-            .ilike('business_name', `%${fuzzyBase}%`)
-            .limit(12),
+            .or(leadLike !== spacedLike ? `business_name.ilike.${spacedLike},business_name.ilike.${leadLike}` : `business_name.ilike.${spacedLike}`)
+            .limit(20),
         ]);
         if (!alive) return;
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
@@ -140,10 +148,10 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               let fb = supabase.from('vendor_events')
                 .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
                 .eq('status', 'approved')
-                .ilike('business_name', `%${fuzzyBase}%`)
+                .or(leadLike !== spacedLike ? `business_name.ilike.${spacedLike},business_name.ilike.${leadLike}` : `business_name.ilike.${spacedLike}`)
                 .or(`expires_after.is.null,expires_after.gte.${today}`)
                 .order('event_start_date', { ascending: true, nullsFirst: false })
-                .limit(36);
+                .limit(60);
               if (excludeId) fb = fb.neq('id', excludeId);
               return fb;
             })()).data || []
@@ -188,11 +196,13 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                 } catch (_) {}
               }
               if (!alive || !canManage) return;
+              const archOrs = [`directory_listing_id.eq.${resolved.id}`, `business_name.ilike.${spacedLike}`];
+              if (leadLike !== spacedLike) archOrs.push(`business_name.ilike.${leadLike}`);
               let archRes = await supabase
                 .from('vendor_events')
                 .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
                 .eq('status', 'approved')
-                .or(`directory_listing_id.eq.${resolved.id},business_name.ilike.%${fuzzyBase}%`)
+                .or(archOrs.join(','))
                 .order('event_start_date', { ascending: false, nullsFirst: false })
                 .limit(200);
               if (archRes.error) {
@@ -200,7 +210,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                   .from('vendor_events')
                   .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
                   .eq('status', 'approved')
-                  .ilike('business_name', `%${fuzzyBase}%`)
+                  .or(leadLike !== spacedLike ? `business_name.ilike.${spacedLike},business_name.ilike.${leadLike}` : `business_name.ilike.${spacedLike}`)
                   .order('event_start_date', { ascending: false, nullsFirst: false })
                   .limit(200);
               }

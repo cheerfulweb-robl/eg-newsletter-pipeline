@@ -69,15 +69,34 @@ export function searchScore(text, query) {
   const norm = normalizeText(text);
   const words = norm.split(' ').filter(Boolean);
   const stemmedWords = words.map(stem);
+  const compounds = [];
+  for (let i = 0; i < words.length - 1; i++) {
+    compounds.push(words[i] + words[i + 1]);
+  }
 
   let matched = 0;
   let score = 0;
-  for (const token of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
     const st = stem(token);
+
+    if (i + 1 < tokens.length) {
+      const pair = token + tokens[i + 1];
+      if (pair.length >= 5 && words.some((w) => w === pair || w.startsWith(pair))) {
+        matched += 2;
+        score += 6;
+        i += 1;
+        continue;
+      }
+    }
+
     if (words.some((w) => w === token || (token.length >= 3 && w.startsWith(token)))) {
       matched += 1;
       score += 3;
     } else if (stemmedWords.some((w) => w === st || (st.length >= 3 && w.startsWith(st)))) {
+      matched += 1;
+      score += 2;
+    } else if (token.length >= 5 && compounds.some((c) => c === token || c.startsWith(token))) {
       matched += 1;
       score += 2;
     } else {

@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar as CalendarIcon, Sparkles, Mail, Plus } from 'lucide-react';
+import { Bug, Calendar as CalendarIcon, Sparkles, Mail, Plus, MessageSquare } from 'lucide-react';
 
 /**
- * Sticky mobile bottom navigation dock shown on all public pages (hidden on desktop and admin/staff routes).
+ * Sticky mobile/tablet bottom navigation dock shown on all public pages (hidden on desktop and admin/staff routes).
+ * Order: Bugs | Events | Weekend | News | Submit | Ask
  */
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
@@ -28,6 +29,15 @@ export default function MobileBottomNav() {
       aria-label="Quick links"
       className="fixed bottom-0 inset-x-0 bg-lake-950 text-white border-t-4 border-coral-500 z-40 px-1 pb-[env(safe-area-inset-bottom)] flex items-stretch justify-around lg:hidden"
     >
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new CustomEvent('wg:open-bug-report'))}
+        aria-label="Report a bug"
+        className="flex-1 min-w-0 px-0.5 flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-lake-100 hover:text-rose-300"
+      >
+        <Bug className="w-5 h-5 text-rose-400 shrink-0" aria-hidden="true" />
+        <span className="text-xs font-extrabold tracking-tight truncate max-w-full">Bugs</span>
+      </button>
       <Link
         to="/events"
         className={`flex-1 min-w-0 px-0.5 flex flex-col items-center justify-center gap-0.5 min-h-[56px] ${
@@ -70,6 +80,15 @@ export default function MobileBottomNav() {
         </span>
         <span className="text-xs font-extrabold tracking-tight truncate max-w-full">Submit</span>
       </Link>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new CustomEvent('wg:open-ask-assistant'))}
+        aria-label="Open Ask WEG assistant"
+        className="flex-1 min-w-0 px-0.5 flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-lake-100 hover:text-sun-300"
+      >
+        <MessageSquare className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
+        <span className="text-xs font-extrabold tracking-tight truncate max-w-full">Ask</span>
+      </button>
     </nav>
   );
 }

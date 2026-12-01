@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
  * to the very top across all desktop, tablet, and mobile browsers (including iOS Safari).
  */
 export default function ScrollToTop() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
     // Disable automatic browser scroll restoration so it doesn't restore previous scroll position
@@ -59,7 +59,7 @@ export default function ScrollToTop() {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [pathname, search, hash]);
+  }, [pathname, hash]);
 
   return null;
 }

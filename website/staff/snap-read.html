@@ -476,9 +476,14 @@
             const { data: exactRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").ilike("name", esc(q)).limit(1);
             if (exactRows && exactRows[0]) return exactRows[0];
             const core = coreBizSearchTerm(q);
+            const qKey = normalizeBizKey(q);
             if (core.length >= 4) {
-                const { data: candRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").ilike("name", `%${esc(core)}%`).limit(10);
-                const qKey = normalizeBizKey(q);
+                const toks = core.replace(/[,()]/g, " ").split(/\s+/).filter((t) => t.length >= 3 && !/^(the|and|for|of)$/i.test(t));
+                const spaced = toks.length ? `%${toks.map(esc).join("%")}%` : `%${esc(core)}%`;
+                const lead = toks[0] ? (toks[0].length >= 8 ? toks[0].slice(0, 6) : toks[0]) : "";
+                const leadPat = lead.length >= 4 ? `%${esc(lead)}%` : spaced;
+                const orFilter = leadPat !== spaced ? `name.ilike.${spaced},name.ilike.${leadPat}` : `name.ilike.${spaced}`;
+                const { data: candRows } = await c.from("directory_listings").select("id, name, slug, location, community, menu_items").eq("status", "approved").or(orFilter).limit(40);
                 const hit = (candRows || []).find((b) => normalizeBizKey(b.name) === qKey);
                 if (hit) return hit;
             }
@@ -486,12 +491,11 @@
         }
 
         const BIZ_CATEGORIES = [
-            "Arts & Culture", "Bakery & Cafe", "Community Organization", "Dining & Food",
-            "Dining & Restaurant", "Fitness & Recreation", "Health & Wellness",
-            "Healthcare & Wellness", "Home & Garden Services", "Library & Learning",
-            "Local Business", "Municipal Government", "Professional Services",
-            "Recreation & Parks", "Retail & Shopping", "Retail & Shopping Area",
-            "Tourism & Accommodation"
+            "Arts & Culture", "Automotive", "Bakery & Cafe", "Community Organization",
+            "Dining & Restaurant", "Health & Wellness", "Home & Garden Services",
+            "Library & Learning", "Local Business", "Marine & Waterfront",
+            "Municipal Government", "Professional Services", "Recreation & Parks",
+            "Retail & Shopping", "Tourism & Accommodation"
         ];
 
         function renderNewBusinessPrompt(targetBiz, extraPayload, saveLabel) {
@@ -502,14 +506,14 @@
             const wrap = document.createElement("div");
             wrap.id = "media-new-biz-box";
             wrap.style.cssText = "margin-top:12px;padding:14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:12px;display:grid;gap:10px;";
-            const catOpts = BIZ_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}"${c === "Dining & Food" ? " selected" : ""}>${escapeHtml(c)}</option>`).join("");
+            const catOpts = BIZ_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}"${c === "Dining & Restaurant" ? " selected" : ""}>${escapeHtml(c)}</option>`).join("");
             wrap.innerHTML = `
                 <strong style="color:#92400e;font-size:16px;">New Business Template — "${escapeHtml(targetBiz)}"</strong>
                 <p style="margin:0;font-size:16px;color:#78350f;">This business isn't in the directory yet. Fill in the details below to create its Business Page and save right away.</p>
                 <label style="font-size:16px;font-weight:800;">Business Name *<input id="media-nb-name" class="form-control" style="font-size:16px;" value="${escapeHtml(targetBiz)}"></label>
                 <label style="font-size:16px;font-weight:800;">Category *<select id="media-nb-cat" class="form-control" style="font-size:16px;"><option value="">-- Select Category --</option>${catOpts}</select></label>
-                <label style="font-size:13px;font-weight:800;">Street Address / Location<input id="media-nb-loc" class="form-control" style="font-size:16px;" placeholder="e.g. 123 High St, Sutton"></label>
-                <label style="font-size:13px;font-weight:800;">Community / Town<input id="media-nb-comm" class="form-control" style="font-size:16px;" placeholder="e.g. Keswick, Sutton, Pefferlaw"></label>
+                <label style="font-size:13px;font-weight:800;">Street Address / Location<input id="media-nb-loc" class="form-control" style="font-size:16px;" placeholder="e.g. 19000 Leslie St, Sharon"></label>
+                <label style="font-size:13px;font-weight:800;">Community / Town<input id="media-nb-comm" class="form-control" style="font-size:16px;" placeholder="e.g. Holland Landing, Mount Albert, Sharon"></label>
                 <label style="font-size:13px;font-weight:800;">Phone<input id="media-nb-phone" class="form-control" style="font-size:16px;" value="${escapeHtml(extraPayload.phone || "")}"></label>
                 <label style="font-size:13px;font-weight:800;">Website (optional)<input id="media-nb-link" class="form-control" style="font-size:16px;" placeholder="https://..."></label>
                 <button type="button" id="media-nb-create-btn" class="btn btn-primary" style="min-height:44px;width:100%;background:#047857;border-color:#065f46;font-size:15px;">Create New Business &amp; ${escapeHtml(saveLabel)}</button>
@@ -519,6 +523,12 @@
                 const c = window.GeorginaStore.getClient();
                 const name = $("media-nb-name").value.trim();
                 if (!name) { setStatus("Business Name is required.", false); return; }
+                const existingDup = await resolveExistingBusiness(c, name);
+                if (existingDup) {
+                    setStatus(`Duplicate prevented: "${existingDup.name}" already exists in the directory. Select it in Target Business to attach this update to its existing page.`, false);
+                    if ($("media-biz-name")) $("media-biz-name").value = existingDup.name;
+                    return;
+                }
                 const btn = $("media-nb-create-btn");
                 btn.disabled = true;
                 btn.textContent = "Creating...";
@@ -553,11 +563,28 @@
             const toggleImg = currentMedia?.previewUrl
                 ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0369a1;">View Original Photo</summary><img src="${escapeHtml(currentMedia.previewUrl)}" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid #cbd5e1;"></details>`
                 : "";
+            const warnings = Array.isArray(ex?.warnings) ? ex.warnings.filter(Boolean) : [];
+            const warningsHtml = warnings.length
+                ? `<div style="margin-bottom:10px;padding:10px 12px;border:1px solid #f59e0b;background:#fffbeb;border-radius:10px;color:#92400e;font-size:14px;line-height:1.45;"><strong>⚠ AI Notes:</strong><ul style="margin:6px 0 0 18px;padding:0;">${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul></div>`
+                : "";
             if (kind === "menu") {
                 const opts = Array.isArray(ex.service_options) ? ex.service_options : [];
                 const chk = (val) => opts.includes(val) ? "checked" : "";
+                const hasMenuSections = Array.isArray(ex.sections) && ex.sections.length > 0;
+                const emptyMenuSwitchHtml = !hasMenuSections
+                    ? `<div style="margin-bottom:12px;padding:12px;border:2px solid #f59e0b;background:#fef3c7;border-radius:10px;color:#78350f;display:grid;gap:8px;">
+                        <strong style="font-size:15px;">⚠ No menu items or prices were found on this image.</strong>
+                        <p style="margin:0;font-size:14px;line-height:1.4;">This looks like a promotional flyer or special announcement rather than a full price menu. Switch output type below so it attaches to the Business Page and appears on Dining or Events:</p>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="media-switch-dining-btn" class="btn btn-primary" style="min-height:44px;flex:1;background:#b45309;border-color:#92400e;font-size:15px;">Re-read as Dining Special</button>
+                            <button type="button" id="media-switch-event-btn" class="btn btn-primary" style="min-height:44px;flex:1;background:#00008b;border-color:#1e3a8a;font-size:15px;">Re-read as Event</button>
+                        </div>
+                    </div>`
+                    : "";
                 box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;">
                     ${toggleImg}
+                    ${emptyMenuSwitchHtml}
+                    ${warningsHtml}
                     <strong style="display:block;margin-bottom:8px;color:#166534;">Extracted Menu JSON (editable)</strong>
                     <textarea id="media-menu-json" class="form-control" rows="8" style="font-size:14px;font-family:monospace;">${escapeHtml(JSON.stringify(ex, null, 2))}</textarea>
                     <div style="margin-top:10px;padding:10px 12px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;">
@@ -577,12 +604,28 @@
                     </div>
                     <button type="button" id="media-save-menu-btn" class="btn btn-primary" style="min-height:44px;width:100%;margin-top:10px;background:#047857;border-color:#065f46;font-size:15px;">Save Menu to Business Page</button>
                 </div>`;
+                if ($("media-switch-dining-btn")) {
+                    $("media-switch-dining-btn").onclick = () => {
+                        $("media-target-kind").value = "dining";
+                        $("media-run-ai-btn")?.click();
+                    };
+                }
+                if ($("media-switch-event-btn")) {
+                    $("media-switch-event-btn").onclick = () => {
+                        $("media-target-kind").value = "event";
+                        $("media-run-ai-btn")?.click();
+                    };
+                }
                 $("media-save-menu-btn").onclick = async () => {
                     const c = window.GeorginaStore.getClient();
                     const targetBiz = $("media-biz-name").value.trim() || bizName;
                     if (!targetBiz) { setStatus("Enter a Target Business name first.", false); return; }
                     let parsed;
                     try { parsed = JSON.parse($("media-menu-json").value); } catch (e) { setStatus("Invalid Menu JSON: " + e.message, false); return; }
+                    if (!Array.isArray(parsed.sections) || parsed.sections.length === 0) {
+                        setStatus("Cannot save an empty menu (0 sections). Use 'Re-read as Dining Special' or 'Re-read as Event' for promotional flyers.", false);
+                        return;
+                    }
                     const selectedOpts = Array.from(document.querySelectorAll(".media-svc-opt:checked")).map((el) => el.value);
                     const mode = document.querySelector('input[name="media-menu-mode"]:checked')?.value || "append";
                     const matchedMenuBiz = await resolveExistingBusiness(c, targetBiz);
@@ -650,6 +693,7 @@
                 const initLocDisplay = ex.location || (initMatchedBiz && initMatchedBiz.location) || "";
                 box.innerHTML = `<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:14px;display:grid;gap:10px;">
                     ${toggleImg}
+                    ${warningsHtml}
                     <label style="font-size:16px;font-weight:800;">Title *<input id="media-ev-title" class="form-control" style="font-size:16px;" value="${escapeHtml(ex.title || "")}"></label>
                     <div style="position:relative;">
                         <label style="font-size:16px;font-weight:800;display:block;">Business *<input id="media-ev-biz" autocomplete="off" class="form-control" style="font-size:16px;" value="${escapeHtml(initBizDisplay)}"></label>
@@ -745,7 +789,8 @@
                     inp.style.fontSize = "16px";
                     $("media-ev-multi-list").appendChild(inp);
                 };
-                $("media-save-ev-btn").onclick = async () => {
+                let bypassSnapDup = false;
+                const publishSnapEvent = async () => {
                     const c = window.GeorginaStore.getClient();
                     const dateType = dtSel.value || "one_time";
                     let startDate = $("media-ev-start").value || null;
@@ -777,10 +822,44 @@
                         location: $("media-ev-loc").value.trim() || (matchedBiz && matchedBiz.location) || "East Gwillimbury, ON",
                         price_text: $("media-ev-price").value.trim() || null,
                         summary: $("media-ev-summary").value.trim(),
-                        category: ex.category || (kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : "community_events"),
+                        category: kind === "dining" ? "dining" : kind === "sale" ? "special_sale" : (ex.category && !/^(dining|special_sale|sale)$/i.test(ex.category) ? ex.category : "community_events"),
                         submitter_email: adminEmail || "admin@welcomeeg.ca",
                         status: "approved",
                     };
+                    if (!bypassSnapDup) {
+                        try {
+                            const { data: dupData } = await c.rpc("wg_check_listing_duplicate", {
+                                p_title: rec.title,
+                                p_start_date: rec.event_start_date || null,
+                                p_end_date: rec.expires_after || null,
+                                p_location: rec.location || "",
+                                p_community: (matchedBiz && matchedBiz.community) || "East Gwillimbury",
+                                p_link: null,
+                                p_email: rec.submitter_email,
+                                p_kind: kind === "dining" ? "dining" : kind === "sale" ? "sale" : "event",
+                            });
+                            if (dupData && dupData.has_duplicate) {
+                                const ml = dupData.matched_listing || {};
+                                const oldWarn = $("media-ev-dup-warn");
+                                if (oldWarn) oldWarn.remove();
+                                const warn = document.createElement("div");
+                                warn.id = "media-ev-dup-warn";
+                                warn.style.cssText = "margin-top:10px;padding:12px;border:2px solid #f59e0b;background:#fef3c7;border-radius:10px;color:#78350f;display:grid;gap:8px;";
+                                warn.innerHTML = `<strong style="font-size:15px;">⚠ Possible Duplicate Listing Found</strong>
+                                    <p style="margin:0;font-size:14px;">Matched existing listing: <strong>${escapeHtml(ml.title || rec.title)}</strong>${ml.event_date_label ? ` (${escapeHtml(ml.event_date_label)})` : ""}${ml.business_name ? ` — ${escapeHtml(ml.business_name)}` : ""}.</p>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <button type="button" id="media-dup-cancel-btn" class="btn btn-secondary" style="min-height:44px;flex:1;">Cancel (Do Not Duplicate)</button>
+                                        <button type="button" id="media-dup-force-btn" class="btn btn-primary" style="min-height:44px;flex:1;background:#b45309;border-color:#92400e;">Publish Anyway</button>
+                                    </div>`;
+                                box.appendChild(warn);
+                                $("media-dup-cancel-btn").onclick = () => { warn.remove(); setStatus("Cancelled — duplicate not published.", true); };
+                                $("media-dup-force-btn").onclick = () => { warn.remove(); bypassSnapDup = true; publishSnapEvent(); };
+                                setStatus("Possible duplicate detected — review warning below before publishing.", false);
+                                return;
+                            }
+                        } catch (_) {}
+                    }
+                    bypassSnapDup = false;
                     if (matchedBiz && matchedBiz.id) rec.directory_listing_id = matchedBiz.id;
                     if (matchedBiz && matchedBiz.community) rec.community = matchedBiz.community;
                     let { data: insertedEv, error } = await c.from("vendor_events").insert([rec]).select("id, slug, category").single();
@@ -800,6 +879,7 @@
                         matchedBiz ? `Published "${rec.title}" and attached to ${matchedBiz.name}!` : `Published "${rec.title}"!`
                     );
                 };
+                $("media-save-ev-btn").onclick = publishSnapEvent;
             }
             box.style.display = "block";
         }
@@ -812,7 +892,8 @@
             const renderMatches = async () => {
                 const q = inp.value.trim().toLowerCase();
                 if (q.length < 2) { dd.style.display = "none"; return; }
-                let matches = allBizNames.filter(n => n.toLowerCase().includes(q)).slice(0, 12);
+                const qKey = normalizeBizKey(q);
+                let matches = allBizNames.filter(n => n.toLowerCase().includes(q) || (qKey.length >= 4 && normalizeBizKey(n).includes(qKey))).slice(0, 12);
                 const c = window.GeorginaStore && window.GeorginaStore.getClient();
                 if (!matches.length && c) {
                     const { data: live } = await c.from("directory_listings").select("name").eq("status", "approved").ilike("name", `%${q}%`).order("name").limit(12);

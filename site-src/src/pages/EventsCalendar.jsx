@@ -8,6 +8,7 @@ import {
 
   Link, useSearchParams } from 'react-router-dom';
 import { detailPath, PUBLIC_LISTING_COLUMNS, notEndedFilter } from '../utils/links';
+import { matchesQuery } from '../utils/fuzzySearch.js';
 import { GEORGINA_COMMUNITIES, OUT_OF_AREA, resolveCommunity, mapsQuery } from '../utils/communities';
 import { CARD_SHELL_CLASS, getCardStripeClass } from '../utils/cardStyles';
 
@@ -90,7 +91,9 @@ import {
 
 
 
-  Filter
+  Filter,
+
+  Search
 
 
 
@@ -250,6 +253,8 @@ export default function EventsCalendar() {
 
   const [viewMode, setViewMode] = useState(initialView); // 'today', 'weekend', '14-day', '6-week'
 
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+
 
 
   const [selectedDate, setSelectedDate] = useState(null);
@@ -289,43 +294,22 @@ export default function EventsCalendar() {
 
 
 
-  // Sync viewMode with URL params
-
-
+  // Sync viewMode and searchTerm with URL params
 
   useEffect(() => {
-
-
-
     const params = new URLSearchParams(searchParams);
-
-
-
     if (viewMode !== '6-week') {
-
-
-
       params.set('view', viewMode);
-
-
-
     } else {
-
-
-
       params.delete('view');
-
-
-
     }
-
-
-
+    if (searchTerm.trim()) {
+      params.set('search', searchTerm.trim());
+    } else {
+      params.delete('search');
+    }
     setSearchParams(params, { replace: true });
-
-
-
-  }, [viewMode, setSearchParams]);
+  }, [viewMode, searchTerm, setSearchParams]);
 
 
 
@@ -476,6 +460,34 @@ export default function EventsCalendar() {
 
 
 
+  const matchesEventSearch = (item, q) => {
+    if (!q || !q.trim()) return true;
+    const haystack = [
+      item.title,
+      item.business_name,
+      item.organizer,
+      item.location,
+      item.area,
+      item.community,
+      item.category,
+      item.badge,
+      item.description,
+      item.summary,
+      item.event_date_label,
+    ].filter(Boolean).join(' ');
+    return matchesQuery(haystack, q);
+  };
+
+  const filteredLiveEvents = useMemo(
+    () => (searchTerm.trim() ? liveEvents.filter((it) => matchesEventSearch(it, searchTerm)) : liveEvents),
+    [liveEvents, searchTerm]
+  );
+
+  const filteredRawDbEvents = useMemo(
+    () => (searchTerm.trim() ? rawDbEvents.filter((it) => matchesEventSearch(it, searchTerm)) : rawDbEvents),
+    [rawDbEvents, searchTerm]
+  );
+
   // Compute 6-week window based on today:
 
 
@@ -538,7 +550,8 @@ export default function EventsCalendar() {
     };
 
     const seenMap = new Map();
-    for (const item of [...liveEvents, ...CALENDAR_ITEMS]) {
+    const filteredCalendarItems = searchTerm.trim() ? CALENDAR_ITEMS.filter((it) => matchesEventSearch(it, searchTerm)) : CALENDAR_ITEMS;
+    for (const item of [...filteredLiveEvents, ...filteredCalendarItems]) {
       const cleanTitle = cleanEventTitleKey(item.title);
       const dateKey = item.event_start_date || (item.startOffset !== null ? `offset_${item.startOffset}` : (item.event_date_label || 'undated'));
       const dedupKey = `${cleanTitle}_${dateKey}`;
@@ -592,7 +605,7 @@ export default function EventsCalendar() {
 
 
 
-  }, [liveEvents]);
+  }, [filteredLiveEvents, searchTerm]);
 
   // Group 42 calendar days into 6 distinct weeks
   const calendarWeeks = useMemo(() => {
@@ -670,7 +683,7 @@ export default function EventsCalendar() {
 
 
 
-      const items = sortEventsForCalendarDay(liveEvents.filter(it => matchEventToCalendarDay(it, d, i)), liveEvents);
+      const items = sortEventsForCalendarDay(filteredLiveEvents.filter(it => matchEventToCalendarDay(it, d, i)), filteredLiveEvents);
 
 
 
@@ -714,7 +727,7 @@ export default function EventsCalendar() {
 
 
 
-  }, [liveEvents]);
+  }, [filteredLiveEvents, searchTerm]);
 
 
 
@@ -722,9 +735,9 @@ export default function EventsCalendar() {
 
 
 
-    // Compute Weekend events (strictly this weekend: Friday, Saturday, Sunday - max 3 consecutive days)
+  // Compute Weekend events (strictly this weekend: Friday, Saturday, Sunday - max 3 consecutive days)
   const weekendEvents = useMemo(() => {
-    const weekendFilteredDb = rawDbEvents.filter(evt => {
+    const weekendFilteredDb = filteredRawDbEvents.filter(evt => {
       if (evt.event_start_date) {
         return isThisWeekend(evt.event_start_date);
       }
@@ -733,7 +746,7 @@ export default function EventsCalendar() {
     });
 
     const combined = [...weekendFilteredDb];
-    if (combined.length < 3) {
+    if (!searchTerm.trim() && combined.length < 3) {
       combined.push(...FALLBACK_WEEKEND_ACTIVITIES);
     }
 
@@ -880,13 +893,14 @@ export default function EventsCalendar() {
 
       return true;
     });
-  }, [rawDbEvents, weekendDayFilter, weekendCommunityFilter]);
+  }, [filteredRawDbEvents, weekendDayFilter, weekendCommunityFilter, searchTerm]);
 
   // Today's events list (Full cards view)
   const todayEventsList = useMemo(() => {
     const todayMid = getTorontoTodayMidnight();
     const todayYMD = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
-    const all = [...liveEvents, ...CALENDAR_ITEMS].filter(item => !isListingExpired(item));
+    const filteredCal = searchTerm.trim() ? CALENDAR_ITEMS.filter((it) => matchesEventSearch(it, searchTerm)) : CALENDAR_ITEMS;
+    const all = [...filteredLiveEvents, ...filteredCal].filter(item => !isListingExpired(item));
     const seen = new Set();
     const matches = [];
 
@@ -902,7 +916,7 @@ export default function EventsCalendar() {
     });
 
     return matches;
-  }, [liveEvents]);
+  }, [filteredLiveEvents, searchTerm]);
 
 
 
@@ -1272,6 +1286,45 @@ export default function EventsCalendar() {
         <div className="text-xs font-black text-lake-800 px-4 hidden lg:inline-flex items-center gap-1.5 uppercase tracking-wider">
           <span className="w-2 h-2 rounded-full bg-coral-500"></span>
           <span>{viewMode === 'today' ? "Today's Schedule" : (viewMode === 'weekend' ? 'Friday – Sunday Planner' : (viewMode === '14-day' ? 'Upcoming 2-Week Timeline' : '45-Day Sunday–Saturday Grid'))}</span>
+        </div>
+      </div>
+
+      {/* Search Form (matches /sales search bar) */}
+      <div className="bg-white rounded-2xl border border-gray-200 p-4 md:p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative w-full">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search events by name, host, location, or keyword"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search events by name, host, location, or keyword..."
+              className="w-full min-h-[46px] pl-11 pr-10 py-2.5 rounded-xl border border-gray-200 text-base font-semibold text-gray-900 focus:outline-none focus:border-[#00008b] bg-gray-50 focus:bg-white"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                aria-label="Clear event search"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-200/70 text-sm font-black"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+          {searchTerm.trim() && (
+            <div className="shrink-0 flex items-center justify-between sm:justify-end gap-2 text-sm font-bold text-lake-900 bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl whitespace-nowrap">
+              <span>{filteredLiveEvents.length} {filteredLiveEvents.length === 1 ? 'matching event' : 'matching events'}</span>
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="underline text-[#00008b] hover:text-blue-900 font-black"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

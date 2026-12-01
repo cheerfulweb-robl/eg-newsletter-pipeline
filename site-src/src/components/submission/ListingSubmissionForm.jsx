@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Utensils,
@@ -7,16 +7,19 @@ import {
   MapPin,
   ExternalLink,
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   Building2,
   Store,
   Mail,
   User,
   Phone,
-  ShieldCheck
+  ShieldCheck,
+  Camera
 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { hasMerchantLink } from '../../utils/links';
+import { businessesMatch, normalizeBusinessMatchKey } from '../../utils/businessMatch';
 import ImageUpload from '../ImageUpload';
 import AgreementCheckboxes from '../AgreementCheckboxes';
 import SchedulePicker from './SchedulePicker';
@@ -182,6 +185,7 @@ function CheckRow({ checked, onChange, title, children }) {
  */
 export default function ListingSubmissionForm({ kind = 'event' }) {
   const navigate = useNavigate();
+  const routeLocation = useLocation();
   const k = KINDS[kind] || KINDS.event;
   const [f, setF] = useState(emptyFields);
   const [schedule, setSchedule] = useState(() => emptySchedule(kind));
@@ -226,7 +230,7 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
       try {
         const { data } = await supabase
           .from('directory_listings')
-          .select('id, name, location, community, phone, link')
+          .select('id, name, slug, location, community, phone, link')
           .or('status.eq.approved,status.is.null')
           .order('name', { ascending: true })
           .limit(1500);
@@ -235,6 +239,43 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
     })();
     return () => { alive = false; };
   }, []);
+
+  const attachExistingBusiness = (biz) => {
+    if (!biz) return;
+    setMatchedDirectoryBiz(biz);
+    setF(prev => {
+      const next = { ...prev, businessName: biz.name || prev.businessName };
+      if (biz.location && !prev.location) next.location = biz.location;
+      if (biz.community && !prev.community) next.community = biz.community;
+      if (biz.phone && !prev.phone) next.phone = formatPhoneNumber(biz.phone);
+      if (biz.link && hasMerchantLink(biz.link) && !prev.link) next.link = biz.link;
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const preBiz = new URLSearchParams(routeLocation.search).get('business');
+    if (!preBiz || f.businessName) return;
+    const match = directoryBusinesses.find(b => businessesMatch(preBiz, b.name));
+    if (match) attachExistingBusiness(match);
+    else setF(prev => (prev.businessName ? prev : { ...prev, businessName: preBiz }));
+  }, [routeLocation.search, directoryBusinesses]);
+
+  const similarDirectoryMatches = useMemo(() => {
+    const q = (f.businessName || '').trim();
+    if (q.length < 3 || matchedDirectoryBiz) return [];
+    const qKey = normalizeBusinessMatchKey(q);
+    const qLow = q.toLowerCase();
+    return directoryBusinesses.filter(b => {
+      if (businessesMatch(q, b.name)) return true;
+      if (qKey.length >= 4) {
+        const bk = normalizeBusinessMatchKey(b.name);
+        if (bk && (bk.includes(qKey) || qKey.includes(bk))) return true;
+      }
+      if (qLow.length >= 4 && String(b.name || '').toLowerCase().includes(qLow)) return true;
+      return false;
+    }).slice(0, 4);
+  }, [f.businessName, directoryBusinesses, matchedDirectoryBiz]);
 
   const set = (key) => (val) => setF(prev => ({ ...prev, [key]: val }));
   const onInput = (key) => (e) => set(key)(e.target.value);
@@ -266,9 +307,10 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
     setSubmitting(true);
     try {
       // Direct insert with return=minimal (avoids RLS SELECT restriction on pending records)
-      let { error: insertError } = await supabase.from('vendor_events').insert([payload]);
-      if (insertError && /gallery_urls/.test(insertError.message || '')) {
-        const { gallery_urls: _drop, ...fallbackPayload } = payload;
+      let insertPayload = { ...payload };
+      let { error: insertError } = await supabase.from('vendor_events').insert([insertPayload]);
+      if (insertError && /(gallery_urls|directory_listing_id)/.test(insertError.message || '')) {
+        const { gallery_urls: _dropG, directory_listing_id: _dropD, ...fallbackPayload } = insertPayload;
         ({ error: insertError } = await supabase.from('vendor_events').insert([fallbackPayload]));
       }
       if (insertError) throw insertError;
@@ -300,7 +342,17 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
       }
 
       setSubmittedData(payload);
-      navigate('/claim-benefits');
+      navigate('/advertise', {
+        state: {
+          submitted: {
+            kind,
+            title: payload.title,
+            businessName: payload.business_name,
+            email: f.email.trim(),
+            needsVerification: payload.status === 'pending_verification',
+          },
+        },
+      });
     } catch (err) {
       console.error(`${kind} submission error:`, err);
       fail(err.message || k.errorFallback);
@@ -357,6 +409,9 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
       const id = newId();
       const status = await getInitialSubmissionStatus(f.email);
       const payload = buildPayload({ kind, id, status, slug, fields: f, schedule: sched });
+      if (matchedDirectoryBiz && matchedDirectoryBiz.id) {
+        payload.directory_listing_id = matchedDirectoryBiz.id;
+      }
       if (Array.isArray(f.galleryUrls) && f.galleryUrls.length) {
         payload.gallery_urls = f.galleryUrls.slice(0, 5);
       }
@@ -558,6 +613,24 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
             </div>
           )}
 
+          {/* CheerfulScan Quick Scan Callout */}
+          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-start gap-3 text-left">
+            <Camera className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-base leading-relaxed font-medium">
+              Don&apos;t have your menu or event poster or sale flyer scanned? Add it in seconds by taking a picture at{' '}
+              <a
+                href="https://cheerfulscan.ca/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-black text-[#00008b] underline hover:text-blue-900"
+              >
+                <span>https://cheerfulscan.ca/</span>
+                <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </a>{' '}
+              then submit it.
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit} noValidate className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-8 shadow-sm space-y-6 text-left min-w-0">
             {/* 1. Title */}
             <div>
@@ -578,6 +651,12 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
             {/* 2. Business / host / organization */}
             <div>
               <label htmlFor={`${kind}-business`} className={LABEL}>{k.businessLabel} {REQ}</label>
+              <div className="mb-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <p className="leading-snug">
+                  <strong>Duplicate Warning:</strong> Do not create a duplicate business listing. Start typing and pick your existing business from the directory so this submission attaches directly to your existing business page.
+                </p>
+              </div>
               <div className="relative">
                 <BusinessIcon className={ICON} />
                 <input
@@ -597,9 +676,62 @@ export default function ListingSubmissionForm({ kind = 'event' }) {
                 </datalist>
               </div>
               {matchedDirectoryBiz && (
-                <p className="mt-1 text-xs font-bold text-emerald-700">
-                  &#10003; Connected to Business Directory ({matchedDirectoryBiz.name}) — address &amp; contact details prefilled where blank.
-                </p>
+                <div className="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    &#10003; Connected to existing Business Directory listing ({matchedDirectoryBiz.name}) — this will be added to your existing page instead of creating a duplicate.
+                  </span>
+                  {matchedDirectoryBiz.slug && (
+                    <Link
+                      to={`/businesses/${matchedDirectoryBiz.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 underline text-[#00008b] font-black"
+                    >
+                      <span>View Business Page</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                </div>
+              )}
+              {!matchedDirectoryBiz && similarDirectoryMatches.length > 0 && (
+                <div role="alert" className="mt-2.5 p-3.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 space-y-2.5">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                    <p className="text-sm font-bold leading-snug">
+                      Existing Business Found — Don&apos;t Create a Duplicate! Select your existing business below to add this information directly to its page:
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    {similarDirectoryMatches.map(b => (
+                      <div key={b.id} className="p-2.5 rounded-lg bg-white border border-amber-300 flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="block font-black text-sm text-gray-900">{b.name}</span>
+                          <span className="block text-xs text-gray-600">{[b.community, b.location].filter(Boolean).join(' · ')}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => attachExistingBusiness(b)}
+                            className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#00008b] hover:bg-blue-900 text-white text-sm font-black transition-colors"
+                          >
+                            Use Existing Business
+                          </button>
+                          {b.slug && (
+                            <Link
+                              to={`/businesses/${b.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-2 rounded-lg border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-bold transition-colors"
+                            >
+                              <span>View Page</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
               <FieldError show={errField === 'businessName'} message={error && error.message} />
             </div>

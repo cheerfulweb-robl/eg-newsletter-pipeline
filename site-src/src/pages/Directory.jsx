@@ -370,7 +370,7 @@ export default function Directory() {
           </h1>
 
           <p className="text-blue-100 text-sm sm:text-base md:text-lg font-medium leading-relaxed max-w-2xl">
-            Explore verified local businesses, recreation centres, municipal landmarks, community halls, event venues, and services across Holland Landing, Mount Albert, Jackson&apos;s Point, Queensville, and all of East Gwillimbury.
+            Explore verified local businesses, recreation centres, municipal landmarks, community halls, event venues, and services across Holland Landing, Mount Albert, Sharon, Queensville, and all of East Gwillimbury.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-8 text-xs font-bold text-blue-200">
@@ -385,14 +385,14 @@ export default function Directory() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href="/hamper/apply.html"
+            <Link
+              to="/claim-benefits#submit-business-form"
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl bg-sun-400 hover:bg-sun-300 text-lake-950 font-black text-base shadow-lg transition-all"
             >
               <Store className="w-5 h-5" aria-hidden="true" />
               <span>Submit Your Business and Add Your Specials</span>
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </div>
       </div>

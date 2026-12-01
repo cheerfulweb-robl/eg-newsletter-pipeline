@@ -299,12 +299,12 @@ export default function Navbar() {
           {/* Brand Image Logo Only (+25% size on welcomeeg.ca) */}
           <Link 
             to="/" 
-            className="flex items-center shrink-0"
+            className="flex items-center min-w-0 shrink sm:shrink-0"
           >
             <img
               src="/welcomeeg.ca-TRANS350x70-1.svg"
               alt="Welcome East Gwillimbury"
-              className="h-[55px] sm:h-[60px] md:h-[70px] w-auto"
+              className="h-auto max-h-[55px] sm:h-[60px] md:h-[70px] max-w-full w-auto object-contain"
               onError={(e) => {
                 e.target.style.display = 'none';
               }}

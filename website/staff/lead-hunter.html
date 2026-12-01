@@ -770,8 +770,23 @@
         };
 
         window.pushSelectedToPending = async function () {
-            const picked = foundRows.filter(r => r.selected);
-            if (!picked.length || !sbClient) return;
+            const pickedRaw = foundRows.filter(r => r.selected);
+            if (!pickedRaw.length || !sbClient) return;
+            const normKey = (s) => String(s || "").toLowerCase().replace(/[\u2018\u2019']/g, "").replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, "");
+            const existingKeys = new Set((existingBusinesses || []).map(b => normKey(b.name)).filter(Boolean));
+            const existingPlaces = new Set((existingBusinesses || []).map(b => b.google_place_id).filter(Boolean));
+            const picked = pickedRaw.filter(r => {
+                if (r.placeId && existingPlaces.has(r.placeId)) return false;
+                const k = normKey(r.name);
+                if (k && existingKeys.has(k)) return false;
+                if (k) existingKeys.add(k);
+                return true;
+            });
+            const skippedDupes = pickedRaw.length - picked.length;
+            if (!picked.length) {
+                showAlert(`Skipped ${skippedDupes} selected business(es) — already exist in the Business Directory.`, "warning");
+                return;
+            }
             const btn = document.getElementById("btn-push");
             btn.disabled = true;
             btn.textContent = "Pushing...";

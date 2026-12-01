@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Search,
   Check,
@@ -16,6 +16,9 @@ import {
   Building2,
   Mail,
   FileText,
+  Edit3,
+  Link2,
+  Gift,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { STRIPE_LINKS, isConfiguredStripeUrl } from '../config/stripeLinks';
@@ -36,6 +39,7 @@ export default function Advertise() {
   const formRef = useRef(null);
   const _sp = new URLSearchParams(location.search);
   const isCheckoutSuccess = _sp.get('checkout') === 'success' || _sp.get('paid') === '1';
+  const submittedNotice = location.state?.submitted || null;
 
   // Photo Gallery Ad pre-checkout intake state
   const [galPlan, setGalPlan] = useState('gallery_weekly');
@@ -213,6 +217,49 @@ export default function Advertise() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-lake-50/70 via-white to-gray-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
+        {submittedNotice && (
+          <div className="mb-8 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 sm:p-6 flex items-start gap-3 shadow-sm">
+            <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="space-y-2 text-base text-emerald-950">
+              <h2 className="text-lg sm:text-xl font-black text-emerald-950">
+                Thank You — Your Submission Has Been Received!
+              </h2>
+              <p className="leading-relaxed">
+                <strong>{submittedNotice.title || submittedNotice.businessName}</strong>
+                {submittedNotice.businessName && submittedNotice.title && submittedNotice.title !== submittedNotice.businessName
+                  ? ` (${submittedNotice.businessName})`
+                  : ''}{' '}
+                has been submitted to Welcome East Gwillimbury.
+                {submittedNotice.needsVerification && submittedNotice.email ? (
+                  <>
+                    {' '}Please check <strong>{submittedNotice.email}</strong> and click the confirmation link so our editors can publish your listing right away.
+                  </>
+                ) : (
+                  <> Our editors will review and publish it shortly.</>
+                )}
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                {submittedNotice.kind === 'business' && submittedNotice.businessName && (
+                  <Link
+                    to={`/submission?tab=events&business=${encodeURIComponent(submittedNotice.businessName)}`}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white font-bold text-base transition-colors"
+                  >
+                    <span>Add an Event, Dining Special, or Sale</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                )}
+                <Link
+                  to={submittedNotice.email ? `/my-submissions?email=${encodeURIComponent(submittedNotice.email)}` : '/my-submissions'}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-400 text-emerald-950 font-bold text-base transition-colors"
+                >
+                  <span>Open My Submissions</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         {isCheckoutSuccess && (
           <div className="mb-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 flex items-start gap-3 shadow-sm">
             <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
@@ -233,6 +280,73 @@ export default function Advertise() {
             </div>
           </div>
         )}
+
+        {/* Free Business Listing Benefits */}
+        <section className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm mb-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0" />
+              <h2 className="text-xl md:text-2xl font-black text-slate-900">Free Business Listing Benefits</h2>
+            </div>
+            <Link
+              to="/claim-benefits#submit-business-form"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-base transition-colors"
+            >
+              <span>Submit or Claim Your Free Listing</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
+              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-bold text-slate-900">Verified Business Badge</h3>
+                <p className="text-base text-slate-600 mt-0.5">
+                  Build instant trust with East Gwillimbury residents and newcomers on your public directory page.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <Edit3 className="w-5 h-5 text-[#00008b] shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-bold text-slate-900">Direct Profile Editing</h3>
+                <p className="text-base text-slate-600 mt-0.5">
+                  Update your hours, phone number, website, public description, and photos anytime.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <Link2 className="w-5 h-5 text-[#00008b] shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-bold text-slate-900">Automatic Offer &amp; Event Linking</h3>
+                <p className="text-base text-slate-600 mt-0.5">
+                  Your current and upcoming Events, Dining Specials, and Store Sales are automatically linked and published on your business page.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <BarChart3 className="w-5 h-5 text-[#00008b] shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-bold text-slate-900">Free &amp; Sponsored Traffic Reports — As Easy as Turning Them On</h3>
+                <p className="text-base text-slate-600 mt-0.5">
+                  Once your claimed business is verified, turning on your automated weekly &amp; monthly listing traffic reports is as easy as flipping a single toggle inside the Business Portal—tracking resident views of your Business Page, Events, Dining Specials &amp; Store Sales, plus website, phone, and Google Maps click-throughs. Sponsored advertisers also receive full impression, view, and click analytics across Quick Search pills, Polaroid Photo Gallery cards, Hero/Weekend Spotlights, and Twice-Weekly Newsletters.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50/70 border border-amber-200 sm:col-span-2">
+              <Gift className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-bold text-slate-900">Welcome Hamper Newcomer Perks</h3>
+                <p className="text-base text-slate-600 mt-0.5">
+                  Eligible to offer a free digital welcome perk to new East Gwillimbury residents through our Welcome Hamper &amp; Digital Wallet.{' '}
+                  <a href="/hamper/apply.html" className="font-bold text-[#00008b] underline hover:text-blue-800">
+                    Apply for Welcome Hamper &rarr;
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">

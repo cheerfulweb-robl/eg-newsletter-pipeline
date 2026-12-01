@@ -186,7 +186,7 @@ def sync_scraped_items_to_vendor_events(items: List[Dict[str, Any]]) -> int:
 
     endpoint = f"{cfg['url']}/rest/v1/vendor_events"
     
-    from src.deduplication import is_fuzzy_duplicate
+    from src.deduplication import is_fuzzy_duplicate, clean_title_for_comparison
 
     # Duplicate check against every listing from the last 60 days on (paged). If that read fails,
     # skip the sync: inserting without it would re-add everything as approved duplicates.
@@ -215,8 +215,12 @@ def sync_scraped_items_to_vendor_events(items: List[Dict[str, Any]]) -> int:
         for r in rows if r.get("title")
     ]
     by_biz_title = {
-        ((r["business_name"] or "").lower(), r["title"].lower()): r
+        ((r["business_name"] or "").lower(), clean_title_for_comparison(r["title"])): r
         for r in existing_records if r.get("id")
+    }
+    by_title_date = {
+        (clean_title_for_comparison(r["title"]), (r["event_start_date"] or "")[:10]): r
+        for r in existing_records if r.get("id") and r.get("event_start_date")
     }
 
     synced_count = 0
@@ -270,7 +274,7 @@ def sync_scraped_items_to_vendor_events(items: List[Dict[str, Any]]) -> int:
             "category": cat_val,
             "status": "approved",
         })
-        existing_records.append({"title": title, "event_date_label": date_label})
+        existing_records.append({"title": title, "event_date_label": date_label, "event_start_date": start_date_iso})
 
     if not records_to_insert:
         return 0
@@ -283,7 +287,11 @@ def sync_scraped_items_to_vendor_events(items: List[Dict[str, Any]]) -> int:
         conf, notes = score_listing(rec)
         rec["data_confidence"] = conf
         rec["confidence_notes"] = "; ".join(notes) if notes else "crawler: all checks passed"
-        existing_match = by_biz_title.get((rec["business_name"].lower(), rec["title"].lower()))
+        norm_t = clean_title_for_comparison(rec["title"])
+        existing_match = (
+            by_biz_title.get((rec["business_name"].lower(), norm_t))
+            or by_title_date.get((norm_t, (rec.get("event_start_date") or "")[:10]))
+        )
         if existing_match:
             dates_changed = (
                 existing_match.get("event_start_date") != (rec.get("event_start_date") or "")

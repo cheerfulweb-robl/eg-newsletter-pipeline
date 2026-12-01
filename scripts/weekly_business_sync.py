@@ -166,14 +166,42 @@ class SupabaseRest:
 
     def upsert_vendor_event(self, payload: dict[str, Any]) -> None:
         slug = payload.get("slug")
-        existing = self.get("vendor_events", {"select": "id", "slug": f"eq.{slug}", "limit": "1"}) if slug else []
+        existing = []
+        if slug:
+            existing = self.get("vendor_events", {"select": "id,slug,title", "slug": f"eq.{slug}", "limit": "1"})
+            if not existing:
+                try:
+                    # DB trigger wg_vendor_events_set_slug rewrites slug and moves the script slug into old_slugs
+                    existing = self.get("vendor_events", {"select": "id,slug,title", "old_slugs": f"cs.{{{slug}}}", "limit": "1"})
+                except Exception:
+                    existing = []
+        if not existing and payload.get("business_name") and payload.get("category"):
+            biz_name = str(payload["business_name"]).strip()
+            cat = str(payload["category"]).strip()
+            norm_t = re.sub(r"[^a-z0-9]+", "", str(payload.get("title") or "").lower())
+            try:
+                cands = self.get(
+                    "vendor_events",
+                    {"select": "id,slug,title,event_start_date,category", "business_name": f"ilike.{biz_name}", "category": f"eq.{cat}", "limit": "25"},
+                )
+                for c in cands:
+                    ct = re.sub(r"[^a-z0-9]+", "", str(c.get("title") or "").lower())
+                    if cat == "dining" and (ct == norm_t or ct == re.sub(r"[^a-z0-9]+", "", DEFAULT_DINING_TITLE.lower()) or norm_t == re.sub(r"[^a-z0-9]+", "", DEFAULT_DINING_TITLE.lower())):
+                        existing = [c]
+                        break
+                    if cat != "dining" and ct == norm_t and (not payload.get("event_start_date") or str(c.get("event_start_date") or "")[:10] == str(payload.get("event_start_date") or "")[:10]):
+                        existing = [c]
+                        break
+            except Exception:
+                pass
         headers = {**self.headers, "Prefer": "return=minimal"}
         if existing and existing[0].get("id"):
+            patch_body = {k: v for k, v in payload.items() if k != "slug"}
             r = requests.patch(
                 f"{self.base}/vendor_events",
                 headers=headers,
                 params={"id": f"eq.{existing[0]['id']}"},
-                json=payload,
+                json=patch_body,
                 timeout=20,
             )
         else:

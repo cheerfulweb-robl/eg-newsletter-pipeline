@@ -55,4 +55,10 @@ describe('forgiving search', () => {
     expect(matchesQuery(text, '')).toBe(true);
     expect(matchesQuery("Jackson's Point", 'JACKSONS')).toBe(true);
   });
+
+  it('matches compound spacing variants (Corner House <-> Cornerhouse)', () => {
+    expect(matchesQuery('The Cornerhouse Bistro Prime Rib', 'corner house')).toBe(true);
+    expect(matchesQuery('The Cornerhouse Bistro Prime Rib', 'corner house rib')).toBe(true);
+    expect(matchesQuery('Corner House Bistro', 'cornerhouse')).toBe(true);
+  });
 });

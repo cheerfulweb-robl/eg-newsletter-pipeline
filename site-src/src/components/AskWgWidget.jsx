@@ -291,6 +291,12 @@ export default function AskWgWidget() {
   }, [open]);
 
   useEffect(() => {
+    const onOpenAsk = () => setOpen((prev) => !prev);
+    window.addEventListener('wg:open-ask-assistant', onOpenAsk);
+    return () => window.removeEventListener('wg:open-ask-assistant', onOpenAsk);
+  }, []);
+
+  useEffect(() => {
     const last = messages[messages.length - 1];
     if (showLeadForm || busy || last?.role === 'user') {
       if (scrollRef.current) {
@@ -409,14 +415,14 @@ export default function AskWgWidget() {
 
   return (
     <>
-      {/* Floating Launcher */}
+      {/* Floating Launcher (desktop only; mobile/tablet uses Ask button in bottom nav) */}
       {!open && (
         <button
           ref={launcherRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Ask WEG local discovery assistant"
-          className="fixed bottom-[80px] right-3 lg:bottom-6 lg:right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#00008b] hover:bg-blue-900 text-white font-black text-base shadow-lg border border-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00008b] transition-transform motion-reduce:transition-none hover:scale-[1.02]"
+          className="hidden lg:inline-flex fixed bottom-6 right-6 z-40 items-center gap-2 px-4 py-3 rounded-full bg-[#00008b] hover:bg-blue-900 text-white font-black text-base shadow-lg border border-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00008b] transition-transform motion-reduce:transition-none hover:scale-[1.02]"
         >
           <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Ask WEG</span>

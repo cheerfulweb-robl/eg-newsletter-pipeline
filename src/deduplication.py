@@ -18,31 +18,56 @@ except ImportError:
 NOISE_PATTERNS = [
     re.compile(r"^(the\s+)?town\s+of\s+georgina\s*[-:–—•]\s*", re.IGNORECASE),
     re.compile(r"^(the\s+)?town\s+of\s+georgina\s+", re.IGNORECASE),
+    re.compile(r"^(the\s+)?town\s+of\s+east\s+gwillimbury\s*[-:–—•]\s*", re.IGNORECASE),
+    re.compile(r"^(the\s+)?town\s+of\s+east\s+gwillimbury\s+", re.IGNORECASE),
     re.compile(r"^georgina\s+chamber\s+of\s+commerce\s*[-:–—•]\s*", re.IGNORECASE),
+    re.compile(r"^central\s+york\s+chamber\s+of\s+commerce\s*[-:–—•]\s*", re.IGNORECASE),
     re.compile(r"^georgina\s+public\s+library\s*[-:–—•]\s*", re.IGNORECASE),
+    re.compile(r"^east\s+gwillimbury\s+public\s+library\s*[-:–—•]\s*", re.IGNORECASE),
     re.compile(r"^sutton\s+legion\s+(branch\s+356)?\s*[-:–—•]\s*", re.IGNORECASE),
     re.compile(r"^stephen\s+leacock\s+theatre\s*[-:–—•]\s*", re.IGNORECASE),
+    re.compile(r"^sltpa\s+presents?\s*[-:–—•]?\s*", re.IGNORECASE),
     re.compile(r"\bannual\b", re.IGNORECASE),
     re.compile(r"\bpresent(s)?\b", re.IGNORECASE),
 ]
+
+_MONTH_NUM = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+
+
+def _extract_month_day(date_str: str) -> Optional[Tuple[int, int]]:
+    s = (date_str or "").strip().lower()
+    m_iso = re.search(r"\b20\d{2}-(\d{2})-(\d{2})\b", s)
+    if m_iso:
+        return int(m_iso.group(1)), int(m_iso.group(2))
+    m_txt = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b", s)
+    if m_txt:
+        return _MONTH_NUM[m_txt.group(1)[:3]], int(m_txt.group(2))
+    m_dmy = re.search(r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", s)
+    if m_dmy:
+        return _MONTH_NUM[m_dmy.group(2)[:3]], int(m_dmy.group(1))
+    return None
 
 
 def clean_title_for_comparison(title: str) -> str:
     """
     Cleans an event or news title by removing common organizational prefixes,
-    punctuation, and normalizing whitespace.
+    smart quotes, emojis, punctuation, and normalizing whitespace.
     """
     if not title:
         return ""
-    text = title.strip()
-    for pat in NOISE_PATTERNS:
-        text = pat.sub("", text)
+    text = title.strip().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     # Remove leading sale tag if present for fair title comparison
     if text.lower().startswith("[sale]"):
         text = text[6:].strip()
-    # Normalize punctuation to spaces
-    text = re.sub(r"[^\w\s]", " ", text)
-    return " ".join(text.lower().split())
+    for pat in NOISE_PATTERNS:
+        text = pat.sub("", text)
+    # Strip apostrophes so "Year's" and "Years" normalize identically, then normalize punctuation/emojis
+    text = text.replace("'", "")
+    text = re.sub(r"[^a-z0-9\s]", " ", text.lower())
+    return " ".join(text.split())
 
 
 def compute_title_similarity(title_a: str, title_b: str) -> float:
@@ -97,12 +122,11 @@ def are_dates_compatible(date_a: str, date_b: str) -> bool:
     if days_a and days_b and set(days_a).intersection(set(days_b)):
         return True
 
-    # Check for extractable YYYY-MM-DD or Month Day patterns
-    date_pat = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}\b", re.I)
-    match_a = date_pat.search(d_a)
-    match_b = date_pat.search(d_b)
-    if match_a and match_b:
-        return match_a.group(0).lower() == match_b.group(0).lower()
+    # Check for extractable YYYY-MM-DD, Month Day, or Day Month patterns
+    md_a = _extract_month_day(d_a)
+    md_b = _extract_month_day(d_b)
+    if md_a and md_b:
+        return md_a == md_b
 
     # If neither specific conflict found, treat as compatible if title similarity is very high
     return True
@@ -116,13 +140,15 @@ def is_fuzzy_duplicate(
 ) -> Tuple[bool, Optional[Dict[str, Any]], float]:
     """
     Determines whether a candidate event is a duplicate of any item in existing_items.
+    Checks ALL items above threshold for date compatibility (not just the single first match).
     Returns: (is_duplicate, matched_item, similarity_score)
     """
     if not candidate_title:
         return False, None, 0.0
 
-    best_score = 0.0
-    best_match = None
+    best_compat_score = 0.0
+    best_compat_match = None
+    best_any_score = 0.0
 
     for item in existing_items:
         existing_title = item.get("title") or ""
@@ -130,16 +156,18 @@ def is_fuzzy_duplicate(
             continue
 
         score = compute_title_similarity(candidate_title, existing_title)
-        if score > best_score:
-            best_score = score
-            best_match = item
+        if score > best_any_score:
+            best_any_score = score
+        if score >= threshold:
+            existing_date = item.get("event_start_date") or item.get("date") or item.get("event_date_label") or ""
+            if are_dates_compatible(candidate_date, existing_date) and score > best_compat_score:
+                best_compat_score = score
+                best_compat_match = item
 
-    if best_score >= threshold and best_match:
-        existing_date = best_match.get("date") or best_match.get("event_date_label") or ""
-        if are_dates_compatible(candidate_date, existing_date):
-            return True, best_match, best_score
+    if best_compat_match is not None:
+        return True, best_compat_match, best_compat_score
 
-    return False, None, best_score
+    return False, None, best_any_score
 
 
 def deduplicate_events(
