@@ -1,3 +1,5 @@
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
 // Shared rules for the public Event, Dining and Sale submission forms.
 // Pure functions only (no React, no network) so they can be unit tested.
 import { formatDDMonthYYYY } from '../../services/discoveryService';
@@ -297,14 +299,48 @@ export function computeSchedule(kind, s, todayStr) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+ * Minimum required fields per goal for PUBLIC submissions.
+ * Admins (`isAdmin: true`) have ZERO required restrictions and can always save & edit later.
+ */
+export const GOAL_REQUIRED_FIELDS = {
+  event: new Set(['businessName', 'title', 'category', 'schedule', 'location', 'community', 'summary', 'firstName', 'lastName', 'email', 'phone', 'agreements']),
+  dining: new Set(['businessName', 'title', 'schedule', 'location', 'community', 'summary', 'firstName', 'lastName', 'email', 'phone', 'agreements']),
+  sale: new Set(['businessName', 'title', 'category', 'priceText', 'schedule', 'location', 'community', 'summary', 'firstName', 'lastName', 'email', 'phone', 'agreements']),
+  business: new Set(['businessName', 'category', 'location', 'community', 'summary', 'firstName', 'lastName', 'email', 'phone', 'agreements']),
+};
+
+export function isFieldRequired(kind, fieldKey, isAdmin = false) {
+  if (isAdmin) return false;
+  const set = GOAL_REQUIRED_FIELDS[kind] || GOAL_REQUIRED_FIELDS.event;
+  return set.has(fieldKey);
+}
+
+/** True when the schedule picker has the minimum date selection for the given kind. */
+export function isScheduleFilled(kind, s) {
+  if (!s) return false;
+  if (s.dateType === 'one_time') return Boolean(s.singleDate);
+  if (s.dateType === 'date_range') return Boolean(s.rangeStartDate && s.rangeEndDate && s.rangeEndDate >= s.rangeStartDate);
+  if (s.dateType === 'multiple') return (s.multiDates || []).some(d => d && d.date && String(d.date).trim());
+  if (s.dateType === 'recurring') {
+    if (kind === 'sale' && !s.recurringEndDate) return false;
+    if (s.recurringMode === 'monthly') return Boolean(s.recurringNth && s.recurringMonthDay);
+    return Array.isArray(s.recurringDays) && s.recurringDays.length > 0;
+  }
+  return false;
+}
+
+/**
  * Checks the form in on-screen order. Returns { message, field } for the first
  * problem, or null when everything is fine.
+ * When `isAdmin` is true, no fields are restricted (returns null).
  */
-export function validateFields(kind, f) {
-  if (!cleanTitle(f.title)) return { field: 'title', message: 'Please enter a title.' };
+export function validateFields(kind, f, { isAdmin = false } = {}) {
+  if (isAdmin) return null;
+  if (kind !== 'business' && !cleanTitle(f.title)) return { field: 'title', message: 'Please enter a title.' };
   if (!String(f.businessName || '').trim()) return { field: 'businessName', message: 'Please enter the business, host or organization name.' };
   if (kind === 'event' && !f.eventCategory) return { field: 'category', message: 'Please choose a category.' };
   if (kind === 'sale' && !f.saleCategory) return { field: 'category', message: 'Please choose a category.' };
+  if (kind === 'business' && !f.businessCategory) return { field: 'category', message: 'Please choose a business category.' };
   if (kind === 'sale' && !String(f.priceText || '').trim()) return { field: 'priceText', message: 'Please enter the discount or deal.' };
   if (!String(f.location || '').trim()) return { field: 'location', message: 'Please enter the location or street address.' };
   if (!f.community) return { field: 'community', message: 'Please choose your community.' };

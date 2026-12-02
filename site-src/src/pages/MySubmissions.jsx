@@ -1,15 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { GEORGINA_COMMUNITIES, OUT_OF_AREA, SERVICE_OPTIONS, serviceTypesFor } from '../utils/communities';
-import { SALE_CATEGORIES } from '../utils/saleCategories';
 import { Link } from 'react-router-dom';
 import { Calendar, Utensils, Tag, Pencil, Trash2, Eye, Mail, Plus, LogOut, MousePointerClick, X, CheckCircle } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { sendSubmissionVerificationEmail } from '../services/emailService';
-import { detailPath, normalizeLink, PUBLIC_LISTING_COLUMNS } from '../utils/links';
+import { detailPath, PUBLIC_LISTING_COLUMNS } from '../utils/links';
 import { isListingExpired } from '../services/discoveryService';
-import ImageUpload from '../components/ImageUpload';
-import SchedulePicker from '../components/submission/SchedulePicker';
-import { computeSchedule, scheduleFromRow } from '../components/submission/submissionLogic';
+import ListingSubmissionForm from '../components/submission/ListingSubmissionForm';
 
 // "My Submissions" (v60): replaces the old /news/dashboard.html hub.
 // - Landing page for the submission confirmation email (?verify=1&token=...) and for
@@ -51,19 +47,6 @@ async function functionError(error, data) {
   return msg;
 }
 
-const EDIT_FIELDS = [
-  ['title', 'Title', 'text', 200],
-  ['business_name', 'Business / organizer', 'text', 120],
-  ['community', 'Community Area', 'community'],
-  ['price_text', 'Deal / discount text', 'text', 120, 'Sale'],
-  ['sale_category', 'Sale category', 'salecat', 0, 'Sale'],
-  ['location', 'Location / address', 'text', 200],
-  ['link', 'Website link (optional)', 'text', 500],
-  ['summary', 'Description', 'textarea', 2000],
-  ['contact_name', 'Contact name', 'text', 120],
-  ['contact_phone', 'Contact phone', 'tel', 40],
-];
-
 const PAGE_SIZE = 10;
 const GENERIC_MENU_RE = /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|regular menu\s*•\s*no current special(s)?|dining\s*listing)$/i;
 
@@ -82,7 +65,6 @@ export default function MySubmissions() {
   const [monthlyPref, setMonthlyPref] = useState(false);
   const [prefBusy, setPrefBusy] = useState(false);
   const [editing, setEditing] = useState(null); // row being edited
-  const [form, setForm] = useState({});
 
   const userEmail = String(session?.user?.email || '').trim().toLowerCase();
 
@@ -272,79 +254,7 @@ export default function MySubmissions() {
   }
 
   function openEdit(row) {
-    const f = {};
-    EDIT_FIELDS.forEach(([key]) => { f[key] = row[key] == null ? '' : String(row[key]); });
-    // Tags such as "[Sale]" or "[Eat-In, Take-Out]" stay on the title but are not edited here.
-    const tagMatch = (f.title || '').match(/^(?:\s*\[[^\]]*\]\s*)+/);
-    f._titlePrefix = tagMatch ? tagMatch[0].trim() + ' ' : '';
-    f.title = (f.title || '').slice(tagMatch ? tagMatch[0].length : 0).trim();
-    f._services = serviceTypesFor(row);
-    f._image = String(row.image_url || '').replace(/^pending:/, '');
-    f._imageOrig = f._image;
-    const schedKind = typeOf(row).toLowerCase();
-    f._schedule = scheduleFromRow(row, schedKind);
-    f._scheduleOrig = JSON.stringify(f._schedule);
-    setForm(f);
     setEditing(row);
-  }
-
-  async function saveEdit(e) {
-    e.preventDefault();
-    const row = editing;
-    const updates = {};
-    const kind = typeOf(row);
-    const schedKind = kind.toLowerCase();
-    EDIT_FIELDS.forEach(([key, , , , onlyFor]) => {
-      if (onlyFor && onlyFor !== kind) return;
-      let v = String(form[key] ?? '').trim();
-      if (key === 'title') {
-        if (!v) { updates.title = ''; return; }
-        v = `${form._titlePrefix || ''}${v}`;
-      }
-      if (v !== String(row[key] ?? '').trim()) updates[key] = v;
-    });
-    if (form._schedule && JSON.stringify(form._schedule) !== form._scheduleOrig) {
-      const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      const computed = computeSchedule(schedKind, form._schedule, todayStr);
-      if (computed.error) {
-        setNotice({ tone: 'warn', text: computed.error });
-        return;
-      }
-      updates.date_type = computed.dateType;
-      updates.recurrence_rule = computed.recurrenceRule || '';
-      updates.event_start_date = computed.startDate || '';
-      updates.expires_after = computed.expiresAfter || '';
-      updates.event_date_label = computed.label;
-    }
-    if (kind === 'Dining') {
-      const before = serviceTypesFor(row).join('|');
-      const after = SERVICE_OPTIONS.filter(s => (form._services || []).includes(s));
-      if (after.join('|') !== before) updates.service_options = after;
-    }
-    if ((form._image || '') !== (form._imageOrig || '')) updates.image_url = form._image || '';
-    if (!Object.keys(updates).length) { setEditing(null); return; }
-    if (updates.title === '') { setNotice({ tone: 'warn', text: 'The title cannot be empty.' }); return; }
-    if ('link' in updates) {
-      const cleanLink = normalizeLink(updates.link);
-      if (cleanLink === null) { setNotice({ tone: 'warn', text: 'Please check the website link, for example https://yourbusiness.ca' }); return; }
-      updates.link = cleanLink;
-    }
-    setBusyId(row.id);
-    const { data, error } = await supabase.rpc('update_my_submission', { id_input: row.id, email_input: userEmail, updates });
-    if (error || !data || !data.success) {
-      setBusyId(null);
-      setNotice({ tone: 'bad', text: `Could not save: ${error ? error.message : (data && data.error) || 'nothing changed'}` });
-      return;
-    }
-    // Edits go back to staff for review. A listing that was still waiting for email
-    // confirmation is now confirmed by this signed-in edit, so tell staff about it.
-    if (row.status === 'pending_verification' || (row.status === 'pending' && !row.verified_at)) {
-      try { await sendSubmissionVerificationEmail({ contactEmail: userEmail, id: row.id, status: 'pending' }); } catch (_) { /* staff still see it in the queue */ }
-    }
-    setBusyId(null);
-    setEditing(null);
-    setNotice({ tone: 'ok', text: `Saved. "${updates.title || row.title}" goes back to our team for a quick review before the changes appear.` });
-    load();
   }
 
   async function signOut() {
@@ -541,89 +451,33 @@ export default function MySubmissions() {
 
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Edit submission">
-          <form onSubmit={saveEdit} className="bg-white rounded-3xl w-full max-w-2xl my-8 p-6 sm:p-8 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-3xl w-full max-w-3xl my-8 p-5 sm:p-7 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-black text-gray-900">Edit submission</h2>
-                <p className="text-xs text-gray-500">You can change everything except your email address.</p>
+                <p className="text-sm text-gray-600">You can update any details below (email address stays locked to your account).</p>
               </div>
-              <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="p-2 rounded-lg hover:bg-gray-100"><X className="w-5 h-5" /></button>
+              <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-gray-100"><X className="w-5 h-5" /></button>
             </div>
-            <div role="note" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+            <div role="note" className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 leading-relaxed">
               <strong>Please note:</strong> every change needs approval by our team before it goes live.
               {editing.status === 'approved'
                 ? <> This listing is live now. Once you save, <strong>it is taken off the website until it is approved again</strong>.</>
                 : <> Your listing will appear once it is approved.</>}
             </div>
-            <p className="text-xs text-gray-600">Email address: <strong>{editing.submitter_email}</strong> (cannot be changed)</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <ImageUpload value={form._image || ''} onChange={(v) => setForm({ ...form, _image: v || '' })} label="Photo (optional)" />
-                {form._image && (
-                  <button type="button" onClick={() => setForm({ ...form, _image: '' })}
-                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">
-                    <Trash2 className="w-3.5 h-3.5" /> Remove photo
-                  </button>
-                )}
-                {(form._image || '') !== (form._imageOrig || '') && (
-                  <p className="mt-1 text-xs text-gray-500">The new photo shows once our team approves it.</p>
-                )}
-              </div>
-              {form._schedule && (
-                <div className="sm:col-span-2">
-                  <SchedulePicker
-                    kind={typeOf(editing).toLowerCase()}
-                    value={form._schedule}
-                    onChange={(next) => setForm({ ...form, _schedule: next })}
-                    idPrefix="my-sub-edit"
-                  />
-                </div>
-              )}
-              {EDIT_FIELDS.filter(([, , , , onlyFor]) => !onlyFor || onlyFor === typeOf(editing)).map(([key, label, type, max]) => (
-                <label key={key} className={`block text-sm font-bold text-gray-800 ${type === 'textarea' || key === 'title' || key === 'link' ? 'sm:col-span-2' : ''}`}>
-                  {label}
-                  {type === 'community' ? (
-                    <select value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-normal bg-white">
-                      <option value="" disabled>Choose your community…</option>
-                      <option value="East Gwillimbury">All East Gwillimbury</option>
-                      {[...GEORGINA_COMMUNITIES, OUT_OF_AREA].map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  ) : type === 'salecat' ? (
-                    <select value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-normal bg-white">
-                      <option value="" disabled>Choose a category…</option>
-                      {SALE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  ) : type === 'textarea' ? (
-                    <textarea rows={5} maxLength={max} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-normal" />
-                  ) : (
-                    <input type={type === 'url' ? 'text' : type} maxLength={max} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-normal" />
-                  )}
-                </label>
-              ))}
-              {typeOf(editing) === 'Dining' && (
-                <fieldset className="sm:col-span-2 text-sm font-bold text-gray-800">
-                  <legend>Service options (optional)</legend>
-                  <div className="mt-1 flex flex-wrap gap-4 font-normal">
-                    {SERVICE_OPTIONS.map(s => (
-                      <label key={s} className="inline-flex items-center gap-2">
-                        <input type="checkbox" checked={(form._services || []).includes(s)}
-                          onChange={(e) => setForm({ ...form, _services: e.target.checked ? [...(form._services || []), s] : (form._services || []).filter(x => x !== s) })} />
-                        {s}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-bold text-gray-700">Cancel</button>
-              <button type="submit" disabled={busyId === editing.id} className="px-5 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-sm font-black disabled:opacity-60">Save changes</button>
-            </div>
-          </form>
+            <ListingSubmissionForm
+              kind={typeOf(editing).toLowerCase()}
+              mode="edit"
+              initialRow={editing}
+              embedded
+              onCancel={() => setEditing(null)}
+              onSaved={() => {
+                setEditing(null);
+                setNotice({ tone: 'ok', text: 'Your changes were saved and sent for admin review.' });
+                load();
+              }}
+            />
+          </div>
         </div>
       )}
     </div>

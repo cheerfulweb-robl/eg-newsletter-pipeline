@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/news/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
     <script src="/shared/config.js?v=73.1"></script>
+    <script src="/shared/unified-form.js?v=74.0"></script>
     <style>
         body { background: #f8fafc; margin: 0; }
         .biz-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -1369,7 +1370,20 @@
         const b = data.business || {};
         const pend = data.pending_edit && data.pending_edit.changes ? data.pending_edit.changes : null;
         updEditingBizId = b.id || bizId;
-        const merged = { ...b, ...(pend || {}) };
+        const merged = { ...b, ...(pend || {}), id: updEditingBizId };
+        if (window.WGUnifiedForm) {
+            window.WGUnifiedForm.open({
+                goal: "business",
+                mode: "edit",
+                role: "owner",
+                record: merged,
+                client,
+                onSaved: () => {
+                    showAlert("Your profile, photos & menu update was submitted for quick admin approval!", "success");
+                }
+            });
+            return;
+        }
         document.getElementById("upd-pending-notice").style.display = pend ? "block" : "none";
         document.getElementById("upd-location").value = merged.location || "";
         document.getElementById("upd-community").value = merged.community || "";

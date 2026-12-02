@@ -1,3 +1,5 @@
+// LOCKED FORM (Single-Use Newsletter Exception): Locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';

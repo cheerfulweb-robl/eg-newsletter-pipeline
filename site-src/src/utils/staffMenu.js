@@ -7,7 +7,6 @@
 export const STAFF_MENU = [
   { title: 'Review & Approvals', items: [
     { href: '/staff/admin-approvals.html', label: 'Approvals Queue', tier: 'editorial' },
-    { href: '/staff/snap-read.html', label: 'Snap & Read Menu / Flyer', tier: 'editorial' },
     { href: '/staff/admin-approvals.html?view=import', label: 'Import from URL', tier: 'editorial' },
     { href: '/staff/unverified.html', label: 'Unverified Submissions', tier: 'editorial' },
     { href: '/staff/ask-wg.html', label: 'Ask WG Chats & Leads', tier: 'admin' },

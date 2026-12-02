@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import ListingSubmissionForm from '../src/components/submission/ListingSubmissionForm.jsx';
+import { computeGuidedStates } from '../src/components/forms/GuidedFormPrimitives.jsx';
 import {
   buildPayload,
   cleanTitle,
@@ -69,13 +70,52 @@ describe('shared submission form', () => {
     }
   });
 
-  it('shows Category for events and sales only, and service options for dining only', () => {
+  it('shows identical 5-section fields and absorbed Snap & Read across event, dining, sale, and business', () => {
+    for (const kind of ['event', 'dining', 'sale', 'business']) {
+      const html = render(kind);
+      expect(html, `${kind}: Snap & Read`).toContain('Snap &amp; Read Auto-Fill');
+      expect(html, `${kind}: Service Options`).toContain('Service Options');
+      expect(html, `${kind}: Collapsed Menu`).toContain('Add Menu &amp; Price List (Optional)');
+      expect(html, `${kind}: Collapsed Photos`).toContain('Add Photos (Optional)');
+      expect(html, `${kind}: Guided Next`).toContain('Next');
+    }
     expect(render('event')).toContain('event-category');
     expect(render('sale')).toContain('sale-category');
-    const dining = render('dining');
-    expect(dining).not.toContain('>Category');
-    expect(dining).toContain('Service Options');
-    expect(render('event')).not.toContain('Service Options');
+    expect(render('dining')).toContain('dining-category');
+    expect(render('business')).toContain('business-category');
+  });
+
+  it('never restricts Admins with required fields and highlights only ONE next field for public users', () => {
+    expect(validateFields('event', {}, { isAdmin: true })).toBeNull();
+    expect(validateFields('dining', {}, { isAdmin: true })).toBeNull();
+    expect(validateFields('sale', {}, { isAdmin: true })).toBeNull();
+    expect(validateFields('business', {}, { isAdmin: true })).toBeNull();
+
+    const adminHtml = renderToString(
+      <MemoryRouter>
+        <ListingSubmissionForm kind="event" isAdminOverride={true} />
+      </MemoryRouter>
+    );
+    expect(adminHtml).toContain('Admin Mode — No Required Restrictions');
+    expect(adminHtml).toContain('Email Inbox');
+
+    const g1 = computeGuidedStates([
+      { key: 'a', section: 's1', required: true, filled: false },
+      { key: 'b', section: 's1', required: true, filled: false },
+      { key: 'c', section: 's1', required: false, filled: false },
+    ]);
+    expect(g1.fieldStates.a.state).toBe('next');
+    expect(g1.fieldStates.b.state).toBe('waiting');
+    expect(g1.fieldStates.c.state).toBe('optional');
+    expect(g1.remainingCount).toBe(2);
+
+    const g2 = computeGuidedStates([
+      { key: 'a', section: 's1', required: true, filled: true },
+      { key: 'b', section: 's1', required: true, filled: false },
+    ]);
+    expect(g2.fieldStates.a.state).toBe('done');
+    expect(g2.fieldStates.b.state).toBe('next');
+    expect(g2.remainingCount).toBe(1);
   });
 
   it('strips leading bracket tags from titles', () => {

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/shared/config.js?v=73.1"></script>
+    <script src="/shared/unified-form.js?v=74.0"></script>
 </head>
 <body>
     <div class="site-announcement-bar">
@@ -64,8 +65,9 @@
                 <strong>&#9888;&#65039; Duplicate Warning:</strong> Please do not create a duplicate business listing. Start typing your business name below and select your existing directory listing so your Hamper offer connects directly to your existing page.
             </div>
 
-            <div id="apply-alert" class="alert" style="display:none;margin-bottom:18px;"></div>
+            <div id="apply-alert" class="alert" role="alert" aria-live="polite" style="display:none;margin-bottom:18px;"></div>
 
+            <!-- LOCKED FORM: Do not edit without explicit user permission. -->
             <form id="hamper-biz-apply-form">
                 <div class="grid-2">
                     <div class="form-group">
@@ -240,6 +242,9 @@
                 commSel.appendChild(o);
             });
             commSel.value = "Holland Landing";
+            if (window.WGUnifiedForm) {
+                window.WGUnifiedForm.enhanceForm(document.getElementById("hamper-biz-apply-form"));
+            }
 
             const client = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
             if (client) {

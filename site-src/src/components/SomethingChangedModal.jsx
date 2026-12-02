@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
+import React, { useState, useEffect, useMemo } from 'react';
 import { Flag, X, CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { GuidedField, GuidedProgressBar, computeGuidedStates } from './forms/GuidedFormPrimitives';
 
 const REASONS = [
   'Dates or times have changed',
@@ -26,6 +29,11 @@ export default function SomethingChangedModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const guided = useMemo(() => computeGuidedStates([
+    { key: 'reason', section: 'main', required: true, filled: Boolean(reason) },
+    { key: 'details', section: 'main', required: true, filled: details.trim().length >= 10 },
+  ]), [reason, details]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -126,6 +134,7 @@ export default function SomethingChangedModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="something-changed-title"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-10 shadow-2xl border-2 border-black relative my-8 animate-in fade-in zoom-in duration-200">
         <button
@@ -146,7 +155,7 @@ export default function SomethingChangedModal({
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} noValidate className="space-y-6">
             <div className="flex items-center gap-2.5 text-red-600">
               <Flag className="w-7 h-7 text-red-600 fill-red-600 shrink-0" />
               <span className="text-base sm:text-lg font-black uppercase tracking-wider text-red-600">
@@ -174,15 +183,14 @@ export default function SomethingChangedModal({
               </div>
             )}
 
-            <div>
-              <label htmlFor="sc-reason" className="block text-lg sm:text-xl font-black text-black mb-2">
-                What needs updating? *
-              </label>
+            <GuidedProgressBar compact remainingCount={guided.remainingCount} />
+
+            <GuidedField htmlFor="sc-reason" label="What needs updating?" fieldState={guided.fieldStates.reason} required>
               <select
                 id="sc-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 bg-white text-black focus:outline-none focus:ring-4 focus:ring-blue-500"
+                className="w-full min-h-[44px] text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 bg-white text-black focus:outline-none focus:ring-4 focus:ring-blue-500"
               >
                 {REASONS.map((r) => (
                   <option key={r} value={r} className="text-black font-bold">
@@ -190,57 +198,46 @@ export default function SomethingChangedModal({
                   </option>
                 ))}
               </select>
-            </div>
+            </GuidedField>
 
-            <div>
-              <label htmlFor="sc-details" className="block text-lg sm:text-xl font-black text-black mb-2">
-                Details &amp; Comments *
-              </label>
+            <GuidedField htmlFor="sc-details" label="Details & Comments" fieldState={guided.fieldStates.details} required hint={`${details.length} / 1000 characters (at least 10 required)`}>
               <textarea
                 id="sc-details"
                 rows={4}
+                maxLength={1000}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="e.g. Event was rescheduled to Saturday at 2 PM, or store has moved to..."
                 required
-                className="w-full text-base sm:text-lg font-bold border-2 border-black rounded-2xl p-4 text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500 leading-relaxed"
+                className="w-full text-base sm:text-lg font-bold border-2 border-black rounded-2xl p-4 bg-white text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500 leading-relaxed"
               />
-              <span className="block text-sm sm:text-base font-bold text-black text-right mt-1.5">
-                {details.length} / 1000 characters
-              </span>
-            </div>
+            </GuidedField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="sc-name" className="block text-base sm:text-lg font-black text-black mb-2">
-                  Your Name <span className="font-bold text-gray-700">(optional)</span>
-                </label>
+              <GuidedField htmlFor="sc-name" label="Your Name" required={false}>
                 <input
                   type="text"
                   id="sc-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Anonymous"
-                  className="w-full text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500"
+                  className="w-full min-h-[44px] text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 bg-white text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500"
                 />
-              </div>
-              <div>
-                <label htmlFor="sc-email" className="block text-base sm:text-lg font-black text-black mb-2">
-                  Your Email <span className="font-bold text-gray-700">(optional)</span>
-                </label>
+              </GuidedField>
+              <GuidedField htmlFor="sc-email" label="Your Email" required={false}>
                 <input
                   type="email"
                   id="sc-email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.ca"
-                  className="w-full text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500"
+                  className="w-full min-h-[44px] text-base sm:text-lg font-bold border-2 border-black rounded-2xl px-4 py-3.5 bg-white text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500"
                 />
-              </div>
+              </GuidedField>
             </div>
 
             {errorMsg && (
-              <div className="flex items-center gap-3 p-4 bg-red-100 border-2 border-red-600 text-black rounded-2xl text-base font-bold">
+              <div role="alert" className="flex items-center gap-3 p-4 bg-red-100 border-2 border-red-600 text-black rounded-2xl text-base font-bold">
                 <AlertCircle className="w-6 h-6 shrink-0 text-red-600" />
                 <span>{errorMsg}</span>
               </div>

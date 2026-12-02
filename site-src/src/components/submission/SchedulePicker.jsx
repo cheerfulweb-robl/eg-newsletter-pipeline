@@ -1,3 +1,5 @@
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
 import React, { useState } from 'react';
 import { Calendar, CalendarRange, CalendarDays, Repeat, AlertTriangle, HelpCircle, CheckCircle2 } from 'lucide-react';
 import TimePicker from '../TimePicker';

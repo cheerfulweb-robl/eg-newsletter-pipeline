@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, ShieldCheck, CheckCircle2, AlertCircle, Upload, Phone, Globe } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { compressImageToWebP } from '../utils/imageCompress';
+import { GuidedField, GuidedProgressBar, computeGuidedStates } from './forms/GuidedFormPrimitives';
 
 function extractHost(url) {
   const u = String(url || '').trim();
@@ -33,6 +36,17 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
   const bizHost = extractHost(business?.link);
   const emailDomain = email.includes('@') ? email.split('@')[1].trim().toLowerCase() : '';
   const domainMatches = Boolean(bizHost && emailDomain && (emailDomain === bizHost || emailDomain.endsWith('.' + bizHost)));
+  const phoneRequired = Boolean(!domainMatches && method === 'phone_call' && !business?.phone);
+  const proofRequired = Boolean(!domainMatches && method === 'document_upload');
+
+  const guided = useMemo(() => computeGuidedStates([
+    { key: 'name', section: 'main', required: true, filled: name.trim().length >= 2 },
+    { key: 'role', section: 'main', required: true, filled: Boolean(role) },
+    { key: 'email', section: 'main', required: true, filled: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) },
+    { key: 'phone', section: 'main', required: phoneRequired, filled: phone.trim().length >= 7 },
+    { key: 'proof', section: 'main', required: proofRequired, filled: Boolean(proofFile) },
+    { key: 'agree', section: 'main', required: true, filled: Boolean(agree) },
+  ]), [name, role, email, phone, phoneRequired, proofFile, proofRequired, agree]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -46,6 +60,7 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
 
   useEffect(() => {
     if (domainMatches) setMethod('domain_email');
+    else setMethod((prev) => (prev === 'domain_email' ? 'phone_call' : prev));
   }, [domainMatches]);
 
   if (!isOpen || !business) return null;
@@ -154,7 +169,7 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 shrink-0"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -178,9 +193,10 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 text-base sm:text-sm">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4 text-base sm:text-sm">
+            <GuidedProgressBar compact remainingCount={guided.remainingCount} />
             {alreadyClaimed && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-base sm:text-xs text-amber-900 font-semibold">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
                 This business already has a verified account. Submitting this form creates a manual co-manager / ownership transfer review for our admins.
               </div>
             )}
@@ -196,86 +212,86 @@ export default function ClaimBusinessModal({ business, isOpen, alreadyClaimed = 
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="claim-name" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Full Name *</label>
-                <input id="claim-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
-              </div>
-              <div>
-                <label htmlFor="claim-role" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Your Role *</label>
-                <select id="claim-role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white">
+              <GuidedField htmlFor="claim-name" label="Full Name" fieldState={guided.fieldStates.name} required>
+                <input id="claim-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white" />
+              </GuidedField>
+              <GuidedField htmlFor="claim-role" label="Your Role" fieldState={guided.fieldStates.role} required>
+                <select id="claim-role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white">
                   <option value="Owner">Owner</option>
                   <option value="General Manager">General Manager</option>
                   <option value="Marketing / Authorized Rep">Marketing / Authorized Rep</option>
                 </select>
-              </div>
+              </GuidedField>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="claim-email" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Business Email *</label>
-                <input id="claim-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bizHost ? `you@${bizHost}` : 'you@business.ca'} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
+              <GuidedField htmlFor="claim-email" label="Business Email" fieldState={guided.fieldStates.email} required>
+                <input id="claim-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bizHost ? `you@${bizHost}` : 'you@business.ca'} className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white" />
                 {domainMatches && (
-                  <p className="text-sm sm:text-[11px] font-bold text-emerald-700 mt-1 flex items-center gap-1">
+                  <p className="text-xs font-bold text-emerald-700 mt-1 flex items-center gap-1">
                     <Globe className="w-3.5 h-3.5" /> Matches {bizHost} domain
                   </p>
                 )}
-              </div>
-              <div>
-                <label htmlFor="claim-phone" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Phone Number</label>
-                <input id="claim-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(905) 555-0123" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold" />
-              </div>
+              </GuidedField>
+              <GuidedField htmlFor="claim-phone" label="Phone Number" fieldState={guided.fieldStates.phone} required={phoneRequired}>
+                <input id="claim-phone" type="tel" required={phoneRequired} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(905) 555-0123" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold bg-white" />
+              </GuidedField>
             </div>
 
             {!domainMatches && (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                <p className="text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700">Verification Method *</p>
-                <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
-                  <input type="radio" name="claim-method" value="phone_call" checked={method === 'phone_call'} onChange={() => setMethod('phone_call')} className="mt-1 sm:mt-0.5 w-4 h-4 shrink-0" />
+              <fieldset className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <legend className="text-xs font-black uppercase tracking-wider text-gray-700 px-1">Verification Method <span className="text-rose-600">*</span></legend>
+                <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-xs text-gray-700 cursor-pointer">
+                  <input type="radio" name="claim-method" value="phone_call" checked={method === 'phone_call'} onChange={() => setMethod('phone_call')} className="mt-0.5 w-4 h-4 shrink-0" />
                   <span>
-                    <strong className="inline-flex items-center gap-1 text-gray-900"><Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-lake-800" /> Phone Callback Verification</strong>
-                    <span className="block text-sm sm:text-[11px] text-gray-500 mt-0.5">
+                    <strong className="inline-flex items-center gap-1 text-gray-900"><Phone className="w-3.5 h-3.5 text-lake-800" /> Phone Callback Verification</strong>
+                    <span className="block text-xs text-gray-500">
                       {business.phone ? `Our team will confirm by calling the published number (${business.phone}).` : 'Our team will verify your business phone number.'}
                     </span>
                   </span>
                 </label>
-                <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
-                  <input type="radio" name="claim-method" value="document_upload" checked={method === 'document_upload'} onChange={() => setMethod('document_upload')} className="mt-1 sm:mt-0.5 w-4 h-4 shrink-0" />
+                <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-xs text-gray-700 cursor-pointer">
+                  <input type="radio" name="claim-method" value="document_upload" checked={method === 'document_upload'} onChange={() => setMethod('document_upload')} className="mt-0.5 w-4 h-4 shrink-0" />
                   <span>
-                    <strong className="inline-flex items-center gap-1 text-gray-900"><Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-lake-800" /> Upload Proof Document</strong>
-                    <span className="block text-sm sm:text-[11px] text-gray-500 mt-0.5">Business license, HST registration, utility bill, or storefront photo (private, admins only).</span>
+                    <strong className="inline-flex items-center gap-1 text-gray-900"><Upload className="w-3.5 h-3.5 text-lake-800" /> Upload Proof Document</strong>
+                    <span className="block text-xs text-gray-500">Business license, HST registration, utility bill, or storefront photo (private, admins only).</span>
                   </span>
                 </label>
                 {method === 'document_upload' && (
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                    className="w-full text-sm sm:text-xs text-gray-700 pt-1"
-                  />
+                  <GuidedField htmlFor="claim-proof" label="Verification Document" fieldState={guided.fieldStates.proof} required>
+                    <input
+                      id="claim-proof"
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      className="w-full min-h-[44px] py-2 text-sm text-gray-700"
+                    />
+                  </GuidedField>
                 )}
-              </div>
+              </fieldset>
             )}
 
-            <div>
-              <label htmlFor="claim-notes" className="block text-sm sm:text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Additional Notes (Optional)</label>
-              <textarea id="claim-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Best time to call or any details to help verify ownership..." className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-base sm:text-sm" />
-            </div>
+            <GuidedField htmlFor="claim-notes" label="Additional Notes" required={false}>
+              <textarea id="claim-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Best time to call or any details to help verify ownership..." className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-base sm:text-sm bg-white" />
+            </GuidedField>
 
-            <label className="flex items-start gap-2.5 text-base sm:text-xs text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 sm:mt-0.5 w-5 h-5 sm:w-4 sm:h-4 rounded shrink-0" />
-              <span>I confirm that I am an authorized representative of <strong>{business.name}</strong> and understand an admin must approve this claim before access is granted.</span>
-            </label>
+            <GuidedField fieldState={guided.fieldStates.agree} required>
+              <label className="flex items-start gap-2.5 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-5 h-5 rounded shrink-0" />
+                <span>I confirm that I am an authorized representative of <strong>{business.name}</strong> and understand an admin must approve this claim before access is granted. <span className="text-rose-600">*</span></span>
+              </label>
+            </GuidedField>
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-600 text-white text-base sm:text-xs font-bold flex items-start gap-2" role="alert">
+              <div className="p-3 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-start gap-2" role="alert">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-base sm:text-xs font-bold">Cancel</button>
-              <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full bg-lake-800 hover:bg-coral-600 disabled:opacity-50 text-white text-base sm:text-xs font-black uppercase tracking-wider transition-colors">
+              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">Cancel</button>
+              <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full bg-lake-800 hover:bg-coral-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-colors">
                 {submitting ? 'Submitting...' : 'Submit Claim'}
               </button>
             </div>

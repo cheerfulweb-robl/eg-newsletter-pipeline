@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from "react";
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
+import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabaseClient";
+import { GuidedField, GuidedProgressBar, computeGuidedStates } from "./forms/GuidedFormPrimitives";
 
 export default function BugReportModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,13 +26,24 @@ export default function BugReportModal() {
     return () => window.removeEventListener("wg:open-bug-report", onOpen);
   }, []);
 
-  const charCount = message.length;
-  const isValidLength = charCount >= 50 && charCount <= 500;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setIsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
+
+  const charCount = message.trim().length;
+  const isValidLength = charCount >= 10 && message.length <= 500;
+
+  const guided = useMemo(() => computeGuidedStates([
+    { key: 'message', section: 'main', required: true, filled: isValidLength },
+  ]), [isValidLength]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isValidLength) {
-      setErrorMsg("Message must be between 50 and 500 characters.");
+      setErrorMsg("Please describe what went wrong (at least 10 characters, max 500).");
       return;
     }
 
@@ -37,7 +51,7 @@ export default function BugReportModal() {
     setErrorMsg("");
 
     const reportData = {
-      name: name.trim(),
+      name: name.trim() || "Community Resident",
       email: email.trim(),
       page_url: pageUrl.trim(),
       message: message.trim(),
@@ -108,13 +122,19 @@ export default function BugReportModal() {
 
       {/* Modal Backdrop & Form */}
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-slate-950/75 pt-6 pb-8 px-4 backdrop-blur-sm animate-fadeIn">
+        <div
+          className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-slate-950/75 pt-6 pb-8 px-4 backdrop-blur-sm animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bug-report-title"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }}
+        >
           <div className="bg-white w-full max-w-lg rounded-2xl border-2 border-slate-900 shadow-2xl p-6 md:p-8 relative max-h-[90vh] overflow-y-auto">
             {/* Close Button */}
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1"
+              className="absolute top-4 right-4 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-2xl font-bold leading-none"
               aria-label="Close"
             >
               &times;
@@ -130,12 +150,12 @@ export default function BugReportModal() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <div className="border-b border-slate-100 pb-3">
-                  <div className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-800 text-[11px] font-black uppercase px-2.5 py-0.5 rounded">
+                  <div className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-800 text-xs font-black uppercase px-2.5 py-0.5 rounded">
                     <span>🐞 Direct Issue Feedback</span>
                   </div>
-                  <h3 className="text-xl font-black text-slate-900 mt-2">Report a Website or Newsletter Bug</h3>
+                  <h3 id="bug-report-title" className="text-xl font-black text-slate-900 mt-2">Report a Website or Newsletter Bug</h3>
                   <p className="text-xs text-slate-500 mt-1">
                     Notice something broken, a wrong date, or display bug? Messages are routed directly to{" "}
                     <strong className="text-slate-700">robert@welcomeeg.ca</strong>.
@@ -143,88 +163,67 @@ export default function BugReportModal() {
                 </div>
 
                 {errorMsg && (
-                  <div className="bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold p-3 rounded-lg">
+                  <div role="alert" className="bg-rose-50 border border-rose-300 text-rose-800 text-sm font-bold p-3 rounded-lg">
                     {errorMsg}
                   </div>
                 )}
 
-                {/* Submitter Name */}
-                <div>
-                  <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jane Doe"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-                  />
-                </div>
+                <GuidedProgressBar compact remainingCount={guided.remainingCount} />
 
-                {/* Submitter Email */}
-                <div>
-                  <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Your Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. jane@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-                  />
-                </div>
-
-                {/* Page URL */}
-                <div>
-                  <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1">
-                    Page URL Where Error Occurred *
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={pageUrl}
-                    onChange={(e) => setPageUrl(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-100 border border-slate-300 rounded-lg font-mono text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-                  />
-                </div>
-
-                {/* Bug Message */}
-                <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                      Bug Details &amp; Description *
-                    </label>
-                    <span
-                      className={`text-[11px] font-mono font-bold ${
-                        charCount < 50
-                          ? "text-rose-600"
-                          : charCount > 500
-                          ? "text-rose-600"
-                          : "text-emerald-700"
-                      }`}
-                    >
-                      {charCount} / 500 chars {charCount < 50 ? "(min 50 required)" : "✓"}
-                    </span>
-                  </div>
+                {/* Bug Message (ONLY required field — minimal!) */}
+                <GuidedField
+                  htmlFor="bug-message"
+                  label="Bug Details & Description"
+                  fieldState={guided.fieldStates.message}
+                  required
+                  hint={`${message.length} / 500 characters (at least 10 required)`}
+                >
                   <textarea
+                    id="bug-message"
                     rows={4}
                     required
-                    minLength={50}
+                    minLength={10}
                     maxLength={500}
-                    placeholder="Please explain what went wrong, what button or link was clicked, or what incorrect text you noticed (minimum 50 characters)..."
+                    placeholder="Explain what went wrong, which button or link was clicked, or what incorrect text you noticed..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className={`w-full p-3 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:bg-white ${
-                      charCount > 0 && charCount < 50
-                        ? "border-rose-300 bg-rose-50/30 focus:ring-rose-500"
-                        : "border-slate-300 bg-slate-50 focus:ring-blue-600"
-                    }`}
+                    className="w-full p-3 text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                   />
+                </GuidedField>
+
+                {/* Optional Contact & URL */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <GuidedField htmlFor="bug-name" label="Your Name" required={false}>
+                    <input
+                      id="bug-name"
+                      type="text"
+                      placeholder="Optional"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                    />
+                  </GuidedField>
+                  <GuidedField htmlFor="bug-email" label="Your Email" required={false}>
+                    <input
+                      id="bug-email"
+                      type="email"
+                      placeholder="Optional (for follow-up)"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                    />
+                  </GuidedField>
                 </div>
+
+                <GuidedField htmlFor="bug-url" label="Page URL" required={false}>
+                  <input
+                    id="bug-url"
+                    type="url"
+                    value={pageUrl}
+                    onChange={(e) => setPageUrl(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                  />
+                </GuidedField>
 
                 {/* Action Buttons */}
                 <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">

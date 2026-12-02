@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Send, CheckCircle2, AlertCircle, User, MessageSquare } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { subscribeReader } from '../services/newsletter';
 import AgreementCheckboxes from '../components/AgreementCheckboxes';
+import { GuidedField, GuidedProgressBar, computeGuidedStates } from '../components/forms/GuidedFormPrimitives';
 
 export default function Contact() {
   const [firstName, setFirstName] = useState('');
@@ -18,6 +21,14 @@ export default function Contact() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+
+  const guided = useMemo(() => computeGuidedStates([
+    { key: 'firstName', section: 'main', required: true, filled: firstName.trim().length >= 1 },
+    { key: 'lastName', section: 'main', required: true, filled: lastName.trim().length >= 1 },
+    { key: 'email', section: 'main', required: true, filled: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) },
+    { key: 'message', section: 'main', required: true, filled: message.trim().length >= 10 },
+    { key: 'agreements', section: 'main', required: true, filled: Boolean(agreeTerms && agreePrivacy) },
+  ]), [firstName, lastName, email, message, agreeTerms, agreePrivacy]);
 
   useEffect(() => {
     document.title = 'Contact Us | Welcome East Gwillimbury';
@@ -170,6 +181,7 @@ export default function Contact() {
       ) : (
         <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-gray-200 shadow-sm p-6 sm:p-8 md:p-10">
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <GuidedProgressBar compact remainingCount={guided.remainingCount} />
             <input
               type="text"
               name="website"
@@ -182,10 +194,7 @@ export default function Contact() {
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="contact-first" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                  First Name <span className="text-rose-500">*</span>
-                </label>
+              <GuidedField htmlFor="contact-first" label="First Name" fieldState={guided.fieldStates.firstName} required>
                 <div className="relative">
                   <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <input
@@ -195,14 +204,11 @@ export default function Contact() {
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="First name"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                   />
                 </div>
-              </div>
-              <div>
-                <label htmlFor="contact-last" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                  Last Name <span className="text-rose-500">*</span>
-                </label>
+              </GuidedField>
+              <GuidedField htmlFor="contact-last" label="Last Name" fieldState={guided.fieldStates.lastName} required>
                 <div className="relative">
                   <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <input
@@ -212,17 +218,14 @@ export default function Contact() {
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Last name"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                   />
                 </div>
-              </div>
+              </GuidedField>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="contact-email" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                  Email Address <span className="text-rose-500">*</span>
-                </label>
+              <GuidedField htmlFor="contact-email" label="Email Address" fieldState={guided.fieldStates.email} required>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <input
@@ -232,19 +235,16 @@ export default function Contact() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.ca"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                   />
                 </div>
-              </div>
-              <div>
-                <label htmlFor="contact-topic" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                  Topic
-                </label>
+              </GuidedField>
+              <GuidedField htmlFor="contact-topic" label="Topic" required={false}>
                 <select
                   id="contact-topic"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                 >
                   <option value="General Inquiry">General Inquiry</option>
                   <option value="Business Listing / Directory">Business Listing / Directory</option>
@@ -253,13 +253,10 @@ export default function Contact() {
                   <option value="Advertising & Sponsorships">Advertising &amp; Sponsorships</option>
                   <option value="Press / Media">Press / Media</option>
                 </select>
-              </div>
+              </GuidedField>
             </div>
 
-            <div>
-              <label htmlFor="contact-message" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                Message <span className="text-rose-500">*</span>
-              </label>
+            <GuidedField htmlFor="contact-message" label="Message" fieldState={guided.fieldStates.message} required hint="At least 10 characters.">
               <div className="relative">
                 <MessageSquare className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none" />
                 <textarea
@@ -269,10 +266,10 @@ export default function Contact() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="How can we help?"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                 />
               </div>
-            </div>
+            </GuidedField>
 
             <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80">
               <label className="flex items-start gap-3 cursor-pointer">
@@ -289,13 +286,15 @@ export default function Contact() {
               </label>
             </div>
 
-            <AgreementCheckboxes
-              agreePrivacy={agreePrivacy}
-              setAgreePrivacy={setAgreePrivacy}
-              agreeTerms={agreeTerms}
-              setAgreeTerms={setAgreeTerms}
-              disabled={submitting}
-            />
+            <GuidedField fieldState={guided.fieldStates.agreements} required>
+              <AgreementCheckboxes
+                agreePrivacy={agreePrivacy}
+                setAgreePrivacy={setAgreePrivacy}
+                agreeTerms={agreeTerms}
+                setAgreeTerms={setAgreeTerms}
+                disabled={submitting}
+              />
+            </GuidedField>
 
             {error && (
               <div className="p-4 rounded-xl bg-[#dc2626] border border-[#b91c1c] text-white text-xs font-bold flex items-start gap-2.5" role="alert">

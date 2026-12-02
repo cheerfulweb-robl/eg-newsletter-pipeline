@@ -1,3 +1,5 @@
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
 import React from 'react';
 import { AlertTriangle, Calendar, MapPin, ExternalLink, ArrowRight, X } from 'lucide-react';
 

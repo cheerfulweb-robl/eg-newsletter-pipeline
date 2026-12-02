@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/shared/config.js?v=73.1"></script>
+    <script src="/shared/unified-form.js?v=74.0"></script>
     <style>
         .business-group-card {
             background: #ffffff;
@@ -2518,6 +2519,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 }).map(e => {
                     const isSalvationArmy = (e.title || "").includes("Salvation Army");
                     return {
+                        ...e,
                         id: e.id,
                         business_name: e.business_name || "Merchant",
                         submitter_email: e.submitter_email,
@@ -8779,6 +8781,50 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 if (btn) { btn.disabled = false; btn.textContent = "Merge Listings & Remove Duplicate"; }
             }
         };
+    })();
+    </script>
+    <script>
+    (function () {
+        if (!window.WGUnifiedForm) return;
+        const onDone = async (msg, savedRow, meta) => {
+            if (meta && meta.approvedNow && savedRow && typeof window.dispatchApprovalNotice === "function") {
+                try { await window.dispatchApprovalNotice(savedRow, meta.cleanImg || savedRow.image_url || null); } catch (_) {}
+            }
+            if (typeof loadAdminData === "function") await loadAdminData();
+            if (typeof showAlert === "function") showAlert(msg, "success");
+        };
+        const getEmail = () => (window.__wgAdminEmail || "").toLowerCase();
+        window.openAddEventModal = () => window.WGUnifiedForm.open({ goal: "event", mode: "create", role: "admin", adminEmail: getEmail(), onSaved: (r, m) => onDone("Event saved!", r, m) });
+        window.openEditEventModal = (id) => {
+            const item = (typeof cachedEvents !== "undefined" ? cachedEvents : []).find((e) => String(e.id) === String(id));
+            if (!item) return;
+            window.WGUnifiedForm.open({ goal: "event", mode: "edit", role: "admin", record: item, adminEmail: getEmail(), onSaved: (r, m) => onDone("Event updated!", r, m), onDeleted: () => onDone("Event deleted.") });
+        };
+        window.openAddDiningModal = () => window.WGUnifiedForm.open({ goal: "dining", mode: "create", role: "admin", adminEmail: getEmail(), onSaved: (r, m) => onDone("Dining special saved!", r, m) });
+        window.openEditDiningModal = (id) => {
+            const item = (typeof cachedDining !== "undefined" ? cachedDining : []).find((d) => String(d.id) === String(id));
+            if (!item) return;
+            window.WGUnifiedForm.open({ goal: "dining", mode: "edit", role: "admin", record: item, adminEmail: getEmail(), onSaved: (r, m) => onDone("Dining special updated!", r, m), onDeleted: () => onDone("Dining special deleted.") });
+        };
+        window.openAddSaleModal = () => window.WGUnifiedForm.open({ goal: "sale", mode: "create", role: "admin", adminEmail: getEmail(), onSaved: (r, m) => onDone("Sale saved!", r, m) });
+        window.openEditSaleModal = (id) => {
+            const item = (typeof cachedSales !== "undefined" ? cachedSales : []).find((s) => String(s.id) === String(id));
+            if (!item) return;
+            const rec = { ...item, price_text: item.price_text || item.discount_text || "", event_date_label: item.event_date_label || item.dates || "" };
+            window.WGUnifiedForm.open({ goal: "sale", mode: "edit", role: "admin", record: rec, adminEmail: getEmail(), onSaved: (r, m) => onDone("Sale updated!", r, m), onDeleted: () => onDone("Sale deleted.") });
+        };
+        try {
+            const openGoal = new URLSearchParams(window.location.search).get("openUnified");
+            if (openGoal && ["event", "dining", "sale", "business"].includes(openGoal)) {
+                setTimeout(async () => {
+                    const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                    const s = c ? await c.auth.getSession() : null;
+                    if (s && s.data && s.data.session) {
+                        window.WGUnifiedForm.open({ goal: openGoal, mode: "create", role: "admin", adminEmail: getEmail() || s.data.session.user.email, onSaved: (r, m) => onDone("Saved!", r, m) });
+                    }
+                }, 600);
+            }
+        } catch (_) {}
     })();
     </script>
 

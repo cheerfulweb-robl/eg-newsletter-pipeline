@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+// LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
+// You MUST ask for explicit user permission before making any future edits to this file.
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
   ShieldCheck,
@@ -12,57 +14,12 @@ import {
   ArrowRight,
   MailCheck,
   Store,
-  AlertTriangle,
-  ExternalLink,
   ArrowDown,
-  Camera,
-  Search,
 } from 'lucide-react';
-import { supabase } from '../supabaseClient';
-import { BUSINESS_CATEGORIES } from '../utils/businessCategories';
-import { COMMUNITY_OPTIONS } from '../components/submission/submissionLogic';
-import { businessesMatch, normalizeBusinessMatchKey } from '../utils/businessMatch';
-import { normalizeLink } from '../utils/links';
-import { formatPhoneNumber } from '../services/discoveryService';
-
-const INPUT_CLASS =
-  'w-full min-w-0 min-h-[44px] px-4 py-3 rounded-xl border border-slate-300 text-base font-medium text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#00008b]';
-const LABEL_CLASS = 'block text-sm font-black text-slate-800 mb-1.5';
+import ListingSubmissionForm from '../components/submission/ListingSubmissionForm';
 
 export default function ClaimBenefits() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [directoryBusinesses, setDirectoryBusinesses] = useState([]);
-  const [form, setForm] = useState({
-    name: '',
-    category: '',
-    community: '',
-    location: '',
-    phone: '',
-    link: '',
-    contactEmail: '',
-    notes: '',
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [duplicateAlert, setDuplicateAlert] = useState(null);
-  const [submittedBiz, setSubmittedBiz] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { data } = await supabase
-          .from('directory_listings')
-          .select('id, name, slug, community, location, phone, link, status')
-          .or('status.eq.approved,status.is.null')
-          .order('name', { ascending: true })
-          .limit(1500);
-        if (alive && Array.isArray(data)) setDirectoryBusinesses(data);
-      } catch (_) {}
-    })();
-    return () => { alive = false; };
-  }, []);
 
   useEffect(() => {
     if (location.hash === '#submit-business-form') {
@@ -70,121 +27,6 @@ export default function ClaimBenefits() {
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [location.hash]);
-
-  const possibleMatches = useMemo(() => {
-    const q = form.name.trim();
-    const phoneDigits = form.phone.replace(/\D+/g, '').replace(/^1(?=\d{10}$)/, '');
-    if (q.length < 2 && phoneDigits.length < 10) return [];
-    const qKey = normalizeBusinessMatchKey(q);
-    const qLow = q.toLowerCase();
-    return directoryBusinesses
-      .filter((b) => {
-        if (q.length >= 3 && businessesMatch(q, b.name)) return true;
-        if (qKey.length >= 4) {
-          const bk = normalizeBusinessMatchKey(b.name);
-          if (bk && (bk.includes(qKey) || qKey.includes(bk))) return true;
-        }
-        if (qLow.length >= 2 && String(b.name || '').toLowerCase().includes(qLow)) return true;
-        if (phoneDigits.length === 10) {
-          const bp = String(b.phone || '').replace(/\D+/g, '').replace(/^1(?=\d{10}$)/, '');
-          if (bp === phoneDigits) return true;
-        }
-        return false;
-      })
-      .slice(0, 5);
-  }, [form.name, form.phone, directoryBusinesses]);
-
-  const exactMatch = useMemo(() => {
-    const q = form.name.trim();
-    if (q.length < 3) return null;
-    return possibleMatches.find((b) => businessesMatch(q, b.name)) || null;
-  }, [form.name, possibleMatches]);
-
-  const updateField = (key) => (e) => {
-    const val = key === 'phone' ? formatPhoneNumber(e.target.value) : e.target.value;
-    setForm((prev) => ({ ...prev, [key]: val }));
-    setErrorMsg('');
-    setDuplicateAlert(null);
-  };
-
-  const handleBusinessSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setDuplicateAlert(null);
-
-    const name = form.name.trim();
-    const category = form.category.trim();
-    const community = form.community === 'All East Gwillimbury' ? 'East Gwillimbury' : form.community.trim();
-    const loc = form.location.trim();
-    const email = form.contactEmail.trim().toLowerCase();
-    const notes = form.notes.trim();
-    const cleanLink = form.link.trim() ? normalizeLink(form.link.trim()) : '';
-
-    if (name.length < 2) return setErrorMsg('Please enter your business or organization name.');
-    if (!category) return setErrorMsg('Please choose a business category.');
-    if (!community) return setErrorMsg('Please choose your community area.');
-    if (loc.length < 3) return setErrorMsg('Please enter your street address or service area.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErrorMsg('Please enter a valid contact email address.');
-    if (form.link.trim() && cleanLink === null) {
-      return setErrorMsg('Please enter a valid website URL (for example, https://yourbusiness.ca).');
-    }
-    if (cleanLink && /^https?:\/\/(www\.)?welcomeeg\.ca(\/|$)/i.test(cleanLink)) {
-      return setErrorMsg('Please enter your own business website URL (or leave Website blank).');
-    }
-    if (notes.length < 10) return setErrorMsg('Please add a brief description of your business and services.');
-
-    if (exactMatch) {
-      setDuplicateAlert(exactMatch);
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const { data, error } = await supabase.rpc('wg_submit_business_listing', {
-        p_name: name,
-        p_category: category,
-        p_community: community,
-        p_location: loc,
-        p_phone: form.phone.trim() || null,
-        p_link: cleanLink || null,
-        p_contact_email: email,
-        p_notes: notes,
-      });
-      if (error) throw error;
-      if (data && data.duplicate) {
-        setDuplicateAlert({
-          id: data.existing_id,
-          name: data.existing_name,
-          slug: data.existing_slug,
-          community: data.existing_community,
-        });
-        return;
-      }
-      if (!data || !data.ok) {
-        throw new Error((data && data.error) || 'Could not submit business listing. Please try again.');
-      }
-      setSubmittedBiz({ name, category, community, slug: data.slug || '' });
-      setForm({ name: '', category: '', community: '', location: '', phone: '', link: '', contactEmail: '', notes: '' });
-      navigate('/advertise', {
-        state: {
-          submitted: {
-            kind: 'business',
-            title: name,
-            businessName: name,
-            category,
-            community,
-            email,
-            needsVerification: false,
-          },
-        },
-      });
-    } catch (err) {
-      console.error('Business submission error:', err);
-      setErrorMsg(err.message || 'Unable to submit your business right now. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="max-w-5xl mx-auto w-full px-4 md:px-10 py-10 space-y-8">
@@ -218,12 +60,12 @@ export default function ClaimBenefits() {
         </div>
       </div>
 
-      {/* Dedicated Business Listing Submission Form */}
+      {/* Unified Business Listing Submission Form (identical to all other public & admin forms) */}
       <section
         id="submit-business-form"
-        className="bg-white border-2 border-[#00008b]/20 rounded-3xl p-6 md:p-8 shadow-md scroll-mt-24"
+        className="bg-white border-2 border-[#00008b]/20 rounded-3xl p-4 sm:p-6 md:p-8 shadow-md scroll-mt-24"
       >
-        <div className="flex items-start gap-3 mb-4">
+        <div className="flex items-start gap-3 mb-5">
           <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0 text-[#00008b]">
             <Store className="w-6 h-6" />
           </div>
@@ -239,264 +81,7 @@ export default function ClaimBenefits() {
           </div>
         </div>
 
-        {/* Always-Visible Duplicate Prevention Notice */}
-        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="text-base leading-snug">
-            <strong className="font-black">Duplicate Check:</strong> Please do not create a new business listing if your business is already in our directory. Start typing your business name below — if it already exists, open the existing page to claim it, update details, or attach new events, dining specials, and sales directly to it.
-          </div>
-        </div>
-
-        {/* CheerfulScan Quick Scan Callout */}
-        <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-start gap-3 text-left">
-          <Camera className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="text-base leading-relaxed font-medium">
-            Don&apos;t have your menu or event poster or sale flyer scanned? Add it in seconds by taking a picture at{' '}
-            <a
-              href="https://cheerfulscan.ca/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-black text-[#00008b] underline hover:text-blue-900"
-            >
-              <span>https://cheerfulscan.ca/</span>
-              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </a>{' '}
-            then submit it.
-          </p>
-        </div>
-
-        {submittedBiz ? (
-          <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0" />
-              <h3 className="text-xl font-black">Business Submission Received!</h3>
-            </div>
-            <p className="text-base leading-relaxed">
-              Thank you! <strong>{submittedBiz.name}</strong> ({submittedBiz.category} · {submittedBiz.community}) has been submitted for quick admin review. Once approved, it will go live in the Welcome East Gwillimbury Business Directory.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to={`/submission?tab=events&business=${encodeURIComponent(submittedBiz.name)}`}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white font-bold text-base transition-colors"
-              >
-                <span>Add an Event, Dining Special, or Sale</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSubmittedBiz(null)}
-                className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-emerald-400 text-emerald-900 font-bold text-base hover:bg-emerald-100 transition-colors"
-              >
-                Submit Another Business
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleBusinessSubmit} noValidate className="space-y-5">
-            <div>
-              <label htmlFor="biz-signup-name" className={LABEL_CLASS}>
-                Business / Organization Name / Search <span className="text-rose-600">*</span>
-              </label>
-              <div className="relative">
-                <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input
-                  id="biz-signup-name"
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={updateField('name')}
-                  placeholder="Search existing listings first, or enter a new business name..."
-                  className={`${INPUT_CLASS} pl-11`}
-                />
-              </div>
-              <p className="text-xs text-slate-500 font-medium mt-1">
-                Start typing to check if your business is already listed before creating a new page.
-              </p>
-            </div>
-
-            {/* Live Duplicate Warning Box */}
-            {(possibleMatches.length > 0 || duplicateAlert) && (
-              <div
-                role="alert"
-                className="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-400 text-amber-950 space-y-3"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-lg font-black text-amber-950">
-                      Duplicate Warning: Existing Business Listing Found
-                    </h3>
-                    <p className="text-base text-amber-900 mt-0.5">
-                      Please do <strong>not</strong> create a duplicate business listing. Use the existing listing below to claim ownership, request updates, or post events, dining specials, and sales to it:
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-2.5">
-                  {(duplicateAlert ? [duplicateAlert] : possibleMatches).map((m) => (
-                    <div
-                      key={m.id || m.slug}
-                      className="p-3.5 rounded-xl bg-white border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-black text-base text-slate-900">{m.name}</p>
-                        <p className="text-base text-slate-600">
-                          {[m.community, m.location].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2 shrink-0">
-                        {m.slug && (
-                          <Link
-                            to={`/businesses/${m.slug}`}
-                            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white font-bold text-base transition-colors"
-                          >
-                            <span>Open Existing Listing</span>
-                            <ExternalLink className="w-4 h-4" />
-                          </Link>
-                        )}
-                        <Link
-                          to={`/submission?tab=events&business=${encodeURIComponent(m.name || '')}`}
-                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 font-bold text-base transition-colors"
-                        >
-                          <span>Add Info / Event</span>
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="biz-signup-category" className={LABEL_CLASS}>
-                  Business Category <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  id="biz-signup-category"
-                  required
-                  value={form.category}
-                  onChange={updateField('category')}
-                  className={INPUT_CLASS}
-                >
-                  <option value="" disabled>Choose a category…</option>
-                  {BUSINESS_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="biz-signup-community" className={LABEL_CLASS}>
-                  Community Area <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  id="biz-signup-community"
-                  required
-                  value={form.community}
-                  onChange={updateField('community')}
-                  className={INPUT_CLASS}
-                >
-                  <option value="" disabled>Choose your community…</option>
-                  {COMMUNITY_OPTIONS.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="biz-signup-location" className={LABEL_CLASS}>
-                Street Address or Service Area <span className="text-rose-600">*</span>
-              </label>
-              <input
-                id="biz-signup-location"
-                type="text"
-                required
-                value={form.location}
-                onChange={updateField('location')}
-                placeholder="e.g. 19466 Yonge St, Holland Landing, ON"
-                className={INPUT_CLASS}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="biz-signup-phone" className={LABEL_CLASS}>
-                  Phone Number <span className="text-slate-400 font-normal">(Optional)</span>
-                </label>
-                <input
-                  id="biz-signup-phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={updateField('phone')}
-                  placeholder="(905) 555-1234"
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div>
-                <label htmlFor="biz-signup-link" className={LABEL_CLASS}>
-                  Business Website <span className="text-slate-400 font-normal">(Optional)</span>
-                </label>
-                <input
-                  id="biz-signup-link"
-                  type="url"
-                  value={form.link}
-                  onChange={updateField('link')}
-                  placeholder="https://yourbusiness.ca"
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div>
-                <label htmlFor="biz-signup-email" className={LABEL_CLASS}>
-                  Contact Email <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="biz-signup-email"
-                  type="email"
-                  required
-                  value={form.contactEmail}
-                  onChange={updateField('contactEmail')}
-                  placeholder="owner@yourbusiness.ca"
-                  className={INPUT_CLASS}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="biz-signup-notes" className={LABEL_CLASS}>
-                Public Business Description &amp; Services Offered <span className="text-rose-600">*</span>
-              </label>
-              <textarea
-                id="biz-signup-notes"
-                rows={4}
-                required
-                value={form.notes}
-                onChange={updateField('notes')}
-                placeholder="Describe what your business offers, key products or services, and hours so residents can find you in local search..."
-                className={INPUT_CLASS}
-              />
-            </div>
-
-            {errorMsg && (
-              <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-base font-bold">
-                {errorMsg}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <p className="text-base text-slate-600">
-                Already listed? Use the search above to open your page and click <strong>Claim This Business</strong>.
-              </p>
-              <button
-                type="submit"
-                disabled={submitting || Boolean(exactMatch)}
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-50 text-white font-black text-base shadow-md transition-colors"
-              >
-                <Store className="w-5 h-5" />
-                <span>{submitting ? 'Submitting...' : exactMatch ? 'Listing Already Exists (Use Existing Above)' : 'Submit Business for Free Review →'}</span>
-              </button>
-            </div>
-          </form>
-        )}
+        <ListingSubmissionForm kind="business" embedded />
       </section>
 
       {/* Section 1: What Happens Next */}
