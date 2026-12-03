@@ -1,10 +1,10 @@
 // Layout math for the Home "clothesline" photo strip (components/HeroGallery.jsx).
-// Frames are white polaroids: 60px tall on tablet/desktop, 35px on phones, one row that holds
-// as many frames as fit, spaced evenly.
+// Frames are white polaroids: 90px tall on tablet/desktop, 53px on phones (50% larger),
+// one row that holds as many frames as fit on desktop or scrolls as a slider on tablet/mobile.
 
 export const FRAME = {
-  desktop: { height: 60, pad: 4, chin: 11, minGap: 14, sag: 9 },
-  mobile: { height: 35, pad: 2, chin: 7, minGap: 8, sag: 6 },
+  desktop: { height: 90, pad: 6, chin: 17, minGap: 18, sag: 12 },
+  mobile: { height: 53, pad: 3, chin: 11, minGap: 12, sag: 9 },
 };
 
 // Frame width for a 4:5 portrait photo inside the white border.

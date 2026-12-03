@@ -19,17 +19,16 @@ function writeHint(has) {
   try { localStorage.setItem(HINT_KEY, has ? '1' : '0'); } catch { /* storage blocked: fine */ }
 }
 
-function useIsPhone() {
-  const query = '(max-width: 639px)';
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false);
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false));
   useEffect(() => {
     if (!window.matchMedia) return undefined;
     const mq = window.matchMedia(query);
-    const on = () => setPhone(mq.matches);
+    const on = () => setMatches(mq.matches);
     mq.addEventListener ? mq.addEventListener('change', on) : mq.addListener(on);
     return () => (mq.removeEventListener ? mq.removeEventListener('change', on) : mq.removeListener(on));
-  }, []);
-  return phone;
+  }, [query]);
+  return matches;
 }
 
 const isInternal = (url) => typeof url === 'string' && url.startsWith('/');
@@ -115,14 +114,20 @@ export default function HeroGallery() {
 
   const [photos, setPhotos] = useState(null); // null = loading
   const [hint] = useState(readHint);
-  const phone = useIsPhone();
+  const phone = useMediaQuery('(max-width: 639px)');
+  const isTabletOrMobile = useMediaQuery('(max-width: 1023px)');
   const rowRef = useRef(null);
   const [rowWidth, setRowWidth] = useState(0);
   const [tip, setTip] = useState(null); // { text, highlight, sponsored, x, y }
   const [open, setOpen] = useState(-1);
   const openerRef = useRef(null);
+  const hoverTimerRef = useRef(null);
   const enteredFullscreen = useRef(false);
   const impRecordedRef = useRef(new Set());
+
+  useEffect(() => () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (!photos || photos.length === 0) return;
@@ -213,8 +218,15 @@ export default function HeroGallery() {
   if (!photos && !hint) return null;
 
   const cap = photos ? fitCount(rowWidth, fw, size.minGap, photos.length) : 0;
-  const needsSlide = Boolean(photos && rowWidth > 0 && photos.length > cap);
+  const needsSlide = Boolean(!isTabletOrMobile && photos && rowWidth > 0 && photos.length > cap);
   const trackItems = photos ? (needsSlide ? [...photos, ...photos] : photos) : [];
+
+  const slideBy = (dir) => {
+    const el = rowRef.current;
+    if (!el) return;
+    const step = Math.max(160, Math.round((rowWidth || 280) * 0.7));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
 
   const showTip = (e, p) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -225,6 +237,28 @@ export default function HeroGallery() {
       x: r.left + r.width / 2,
       y: r.bottom + 8,
     });
+  };
+
+  const handleItemHover = (e, p, origIndex) => {
+    showTip(e, p);
+    if (typeof window !== 'undefined' && window.matchMedia && !window.matchMedia('(hover: hover)').matches) {
+      return;
+    }
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    const targetEl = e.currentTarget;
+    hoverTimerRef.current = setTimeout(() => {
+      openerRef.current = targetEl;
+      setTip(null);
+      setOpen(origIndex);
+    }, 180);
+  };
+
+  const handleItemLeave = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setTip(null);
   };
 
   const handleItemClick = (e, p, origIndex) => {
@@ -267,73 +301,108 @@ export default function HeroGallery() {
             Sponsored &rarr;
           </Link>
         </div>
-        <div ref={rowRef} className="relative overflow-x-clip" style={{ height: stripHeight }}>
-          {photos && photos.length > 0 && (
-            <>
-              {/* The clothesline */}
-              <svg aria-hidden="true" className="absolute -left-2 -right-2 top-0 pointer-events-none overflow-visible" style={{ height: lineRoom + size.sag + 2, width: 'calc(100% + 16px)' }} viewBox={`0 0 100 ${lineRoom + size.sag + 2}`} preserveAspectRatio="none">
-                <path d={`M0 2 Q 50 ${2 + size.sag * 2} 100 2`} fill="none" stroke="rgba(255,226,154,0.55)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-              </svg>
-              <ul
-                className={`absolute top-0 list-none m-0 p-0 ${needsSlide ? 'wg-gallery-track is-sliding' : 'inset-x-0 flex justify-between items-start'}`}
-                style={{
-                  top: lineRoom,
-                  gap: needsSlide ? `${Math.max(12, size.minGap)}px` : undefined,
-                  '--wg-slide-duration': `${Math.max(20, photos.length * 4)}s`,
-                }}
-                aria-label="Community photos and featured sponsors"
-              >
-                {trackItems.map((p, idx) => {
-                  const origIndex = idx % photos.length;
-                  const sag = sagFor(origIndex, photos.length, size.sag);
-                  const sway = swayFor(origIndex);
-                  const isAd = Boolean(p.is_sponsored || p.is_complimentary);
-                  const isLarge = Boolean(isAd || p.highlight);
-                  const itemW = isLarge ? Math.round(fw * adScale) : fw;
-                  const itemH = isLarge ? adHeight : size.height;
-                  const pad = isLarge ? Math.round(size.pad * adScale) : size.pad;
-                  const chin = isLarge ? Math.round(size.chin * adScale) : size.chin;
+        <div className="relative flex items-center gap-1.5">
+          {isTabletOrMobile && photos && photos.length > 1 && (
+            <button
+              type="button"
+              onClick={() => slideBy(-1)}
+              aria-label="Scroll gallery left"
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#031929]/90 hover:bg-[#052942] text-white border border-white/25 shadow-lg shrink-0 z-10 active:scale-95 transition-transform"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
+          <div
+            ref={rowRef}
+            className={`relative flex-1 min-w-0 ${isTabletOrMobile ? 'overflow-x-auto scroll-smooth' : 'overflow-x-clip'}`}
+            style={{
+              height: stripHeight,
+              ...(isTabletOrMobile ? { scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' } : {}),
+            }}
+          >
+            {photos && photos.length > 0 && (
+              <>
+                {/* The clothesline */}
+                <svg aria-hidden="true" className="absolute -left-2 -right-2 top-0 pointer-events-none overflow-visible" style={{ height: lineRoom + size.sag + 2, width: 'calc(100% + 16px)' }} viewBox={`0 0 100 ${lineRoom + size.sag + 2}`} preserveAspectRatio="none">
+                  <path d={`M0 2 Q 50 ${2 + size.sag * 2} 100 2`} fill="none" stroke="rgba(255,226,154,0.55)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <ul
+                  className={`absolute top-0 list-none m-0 p-0 ${
+                    isTabletOrMobile
+                      ? 'flex items-start w-max pr-2'
+                      : needsSlide
+                        ? 'wg-gallery-track is-sliding'
+                        : 'inset-x-0 flex justify-between items-start'
+                  }`}
+                  style={{
+                    top: lineRoom,
+                    gap: (isTabletOrMobile || needsSlide) ? `${Math.max(12, size.minGap)}px` : undefined,
+                    '--wg-slide-duration': `${Math.max(20, photos.length * 4)}s`,
+                  }}
+                  aria-label="Community photos and featured sponsors"
+                >
+                  {trackItems.map((p, idx) => {
+                    const origIndex = idx % photos.length;
+                    const sag = sagFor(origIndex, photos.length, size.sag);
+                    const sway = swayFor(origIndex);
+                    const isAd = Boolean(p.is_sponsored || p.is_complimentary);
+                    const isLarge = Boolean(isAd || p.highlight);
+                    const itemW = isLarge ? Math.round(fw * adScale) : fw;
+                    const itemH = isLarge ? adHeight : size.height;
+                    const pad = isLarge ? Math.round(size.pad * adScale) : size.pad;
+                    const chin = isLarge ? Math.round(size.chin * adScale) : size.chin;
 
-                  return (
-                    <li
-                      key={`${p.id}-${idx}`}
-                      className={`flex-none ${isAd ? 'z-10' : ''}`}
-                      style={{ transform: `translateY(${sag}px)` }}
-                    >
-                      <div className={isAd ? 'wg-pola-ad p-[7px] relative' : 'relative'}>
-                        <button
-                          type="button"
-                          className={`wg-pola group relative block bg-[#FBFAF6] rounded-[2px] ${isAd ? 'cursor-pointer' : 'cursor-zoom-in'} ${p.highlight ? 'wg-pola-hl' : ''}`}
-                          style={{ width: itemW, height: itemH, padding: `${pad}px ${pad}px ${chin}px`, '--sway': `${sway}deg` }}
-                          aria-label={`${isAd ? 'Sponsored: ' : 'Open photo: '}${p.hover_text || p.sponsor_name || DEFAULT_HOVER_TEXT}`}
-                          onMouseEnter={(e) => showTip(e, p)}
-                          onMouseLeave={() => setTip(null)}
-                          onFocus={(e) => showTip(e, p)}
-                          onBlur={() => setTip(null)}
-                          onClick={(e) => handleItemClick(e, p, origIndex)}
-                        >
-                          <span aria-hidden="true" className="wg-peg" />
-                          <img
-                            src={p.thumb_url}
-                            alt=""
-                            width={itemW - 2 * pad}
-                            height={itemH - pad - chin}
-                            style={{ width: itemW - 2 * pad, height: itemH - pad - chin }}
-                            decoding="async"
-                            className="block object-cover rounded-[1px]"
-                          />
-                          {isAd && (
-                            <span className="absolute bottom-[2px] left-1/2 -translate-x-1/2 bg-[#00008b] text-[#fbbf24] text-[8px] font-black uppercase tracking-wider px-1.5 py-[1px] rounded-sm whitespace-nowrap leading-none">
-                              Sponsored
-                            </span>
-                          )}
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+                    return (
+                      <li
+                        key={`${p.id}-${idx}`}
+                        className={`flex-none ${isAd ? 'z-10' : ''}`}
+                        style={{ transform: `translateY(${sag}px)` }}
+                      >
+                        <div className={isAd ? 'wg-pola-ad p-[7px] relative' : 'relative'}>
+                          <button
+                            type="button"
+                            className={`wg-pola group relative block bg-[#FBFAF6] rounded-[2px] ${isAd ? 'cursor-pointer' : 'cursor-zoom-in'} ${p.highlight ? 'wg-pola-hl' : ''}`}
+                            style={{ width: itemW, height: itemH, padding: `${pad}px ${pad}px ${chin}px`, '--sway': `${sway}deg` }}
+                            aria-label={`${isAd ? 'Sponsored: ' : 'Open photo: '}${p.hover_text || p.sponsor_name || DEFAULT_HOVER_TEXT}`}
+                            onMouseEnter={(e) => handleItemHover(e, p, origIndex)}
+                            onMouseLeave={handleItemLeave}
+                            onFocus={(e) => showTip(e, p)}
+                            onBlur={() => setTip(null)}
+                            onClick={(e) => handleItemClick(e, p, origIndex)}
+                          >
+                            <span aria-hidden="true" className="wg-peg" />
+                            <img
+                              src={p.thumb_url}
+                              alt=""
+                              width={itemW - 2 * pad}
+                              height={itemH - pad - chin}
+                              style={{ width: itemW - 2 * pad, height: itemH - pad - chin }}
+                              decoding="async"
+                              className="block object-cover rounded-[1px]"
+                            />
+                            {isAd && (
+                              <span className="absolute bottom-[2px] left-1/2 -translate-x-1/2 bg-[#00008b] text-[#fbbf24] text-[8px] font-black uppercase tracking-wider px-1.5 py-[1px] rounded-sm whitespace-nowrap leading-none">
+                                Sponsored
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
+          {isTabletOrMobile && photos && photos.length > 1 && (
+            <button
+              type="button"
+              onClick={() => slideBy(1)}
+              aria-label="Scroll gallery right"
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#031929]/90 hover:bg-[#052942] text-white border border-white/25 shadow-lg shrink-0 z-10 active:scale-95 transition-transform"
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
           )}
         </div>
       </div>

@@ -7944,7 +7944,6 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 };
                 if (autoAdminNote) record.admin_notes = autoAdminNote;
                 if (isSaleCat) record.sale_category = "Retail";
-                const draft = drafts[Number(form.dataset.index)] || {};
                 if (typeof draft.confidence === "number") {
                     let conf = Math.max(0, Math.min(100, Math.round(draft.confidence)));
                     if ((draft.warnings || []).length) conf = Math.min(conf, 79);          // anything flagged is never "High"

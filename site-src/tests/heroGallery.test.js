@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { FRAME, frameWidth, fitCount, sagFor, swayFor } from '../src/utils/heroGallery';
 
 describe('hero gallery layout', () => {
-  it('sizes frames 60px tall on desktop and 35px on phones (4:5 photo + white border)', () => {
-    expect(FRAME.desktop.height).toBe(60);
-    expect(FRAME.mobile.height).toBe(35);
-    expect(frameWidth(FRAME.desktop)).toBe(44); // (60-4-11)*0.8 + 8
-    expect(frameWidth(FRAME.mobile)).toBe(25); // (35-2-7)*0.8 + 4 = 24.8
+  it('sizes frames 90px tall on desktop and 53px on phones (4:5 photo + white border)', () => {
+    expect(FRAME.desktop.height).toBe(90);
+    expect(FRAME.mobile.height).toBe(53);
+    expect(frameWidth(FRAME.desktop)).toBe(66); // (90-6-17)*0.8 + 12 = 65.6
+    expect(frameWidth(FRAME.mobile)).toBe(37); // (53-3-11)*0.8 + 6 = 37.2
   });
 
   it('fits as many frames as one row holds, never more than there are photos', () => {
