@@ -9,6 +9,64 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
     <script src="/shared/config.js?v=73.1"></script>
     <script src="/shared/unified-form.js?v=74.0"></script>
+    <style>
+        .biz-top-controls {
+            margin-bottom: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .biz-view-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex: 1 1 360px;
+            min-width: 0;
+        }
+        .biz-view-group select {
+            font-size: 18px;
+            min-height: 48px;
+            font-weight: 700;
+            flex: 1;
+            min-width: 240px;
+            max-width: 460px;
+        }
+        .biz-actions-select {
+            font-size: 18px;
+            min-height: 48px;
+            font-weight: 700;
+            min-width: 260px;
+            width: auto;
+        }
+        #biz-table-wrap table.data-table,
+        #biz-table-wrap table.data-table td {
+            font-size: 18px;
+            line-height: 1.45;
+        }
+        @media (max-width: 1024px) {
+            .biz-top-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .biz-view-group {
+                flex: 1 1 100%;
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            .biz-view-group select,
+            .biz-actions-select,
+            .biz-filter-card select {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                flex: 1 1 100%;
+                font-size: 18px;
+                min-height: 48px;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="site-announcement-bar">
@@ -21,13 +79,13 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                 </a>
             </div>
             <nav class="site-header-nav" id="unverified-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -51,21 +109,10 @@
 
     <div class="admin-shell">
         <main class="container">
-            <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+            <div class="page-header" style="display:grid;gap:12px;justify-items:start;">
                 <div>
                     <h1 style="margin:0;">&#127970; Business Directory Editor</h1>
                     <p style="margin:6px 0 0;">Review and update business addresses, external website URLs, phone numbers, and categories in <code>directory_listings</code>.</p>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-secondary" onclick="regenerateSitemap()" id="btn-regen-sitemap">&#128506; Regenerate sitemap.xml</button>
-                    <button type="button" class="btn btn-secondary" onclick="syncAllDirectoryToScraper()" id="btn-sync-scraper">&#128260; Sync Websites to Scraper</button>
-                    <a href="/staff/lead-hunter.html" class="btn btn-secondary">&#127919; Lead Hunter</a>
-                    <button type="button" class="btn btn-secondary" onclick="openUrlImportModal()">&#10024; Import by URL</button>
-                    <button type="button" class="btn btn-secondary" onclick="openCsvImportModal()">&#128229; Import CSV</button>
-                    <button type="button" class="btn btn-secondary" id="btn-autofill-desc" onclick="autoFillMissingDescriptions()">&#10024; Auto-Fill Missing Descriptions</button>
-                    <button type="button" class="btn btn-secondary" id="btn-sync-categories" onclick="syncBusinessesToCategories()">&#127869; Sync Dining / Events / Sales</button>
-                    <button type="button" class="btn btn-secondary" onclick="exportBusinessesCsv()">&#11015; Export All Businesses (CSV)</button>
-                    <button type="button" class="btn btn-primary" onclick="openBusinessModal(null)">+ Add Business</button>
                 </div>
             </div>
 
@@ -79,6 +126,7 @@
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;">
                         <span id="autofill-progress-pct" style="font-size:16px;font-weight:900;color:#0284c7;">0%</span>
+                        <span id="autofill-progress-done-badge" style="display:none;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-size:14px;font-weight:900;">&#10003; Completed</span>
                         <button type="button" id="btn-autofill-stop" class="btn btn-secondary btn-sm" onclick="window.__STOP_AUTOFILL_DESC__ = true; this.disabled = true; this.textContent = 'Stopping...';">Stop</button>
                     </div>
                 </div>
@@ -86,30 +134,45 @@
                     <div id="autofill-progress-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#0284c7,#2563eb);transition:width 0.3s ease;"></div>
                 </div>
                 <div id="autofill-progress-stats" style="margin-top:10px;font-size:13px;font-weight:700;color:#334155;display:flex;gap:16px;flex-wrap:wrap;"></div>
+                <div id="autofill-next-steps" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #cbd5e1;gap:10px;flex-wrap:wrap;align-items:center;"></div>
             </div>
 
-            <div class="wg-guide-bookmark-wrap">
-                <a href="#beginners-guides" class="wg-guide-bookmark-link" onclick="event.preventDefault();var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});">&#128214; Beginner&rsquo;s Guides (5) &darr;</a>
-            </div>
-
-            <!-- Summary Filter Pills -->
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
-                <button type="button" class="btn btn-primary btn-sm" id="pill-all" onclick="setReviewFilter('all')">All Businesses (<span id="cnt-all">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-pending" onclick="setReviewFilter('pending')">&#9203; Pending Approval (<span id="cnt-pending">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-approved" onclick="setReviewFilter('approved')">&#9989; Approved (<span id="cnt-approved">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-rejected" onclick="setReviewFilter('rejected')">&#10060; Rejected (<span id="cnt-rejected">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-review" onclick="setReviewFilter('needs_review')">&#9888; Needs Website Review (<span id="cnt-review">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-internal" onclick="setReviewFilter('internal_link')">&#128683; Internal WG Links (<span id="cnt-internal">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-addr" onclick="setReviewFilter('missing_addr')">&#128205; Missing Address (<span id="cnt-missing-addr">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-photo" onclick="setReviewFilter('missing_photo')">&#128247; Missing Photo (<span id="cnt-missing-photo">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-missing-desc" onclick="setReviewFilter('missing_desc')">&#128221; Missing Description (<span id="cnt-missing-desc">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-desc-review" onclick="setReviewFilter('desc_review')">&#128269; AI Descriptions to Review (<span id="cnt-desc-review">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-claims" onclick="setReviewFilter('claims')" style="display:none;">&#127991;&#65039; Business Claims (<span id="cnt-claims">0</span>)</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="pill-edits" onclick="setReviewFilter('edits')" style="display:none;">&#9999;&#65039; Profile Edits (<span id="cnt-edits">0</span>)</button>
+            <!-- Summary Filter Dropdown + Actions & Tools (18px+ for accessibility & clean desktop/mobile layout) -->
+            <div class="biz-top-controls">
+                <div class="biz-view-group">
+                    <label for="biz-review-filter-select" style="font-size:18px;font-weight:800;color:#0f172a;margin:0;">View:</label>
+                    <select id="biz-review-filter-select" class="form-control" onchange="setReviewFilter(this.value)">
+                        <option value="all">All Businesses (0)</option>
+                        <option value="pending">&#9203; Pending Approval (0)</option>
+                        <option value="approved">&#9989; Approved (0)</option>
+                        <option value="rejected">&#10060; Rejected (0)</option>
+                        <option value="needs_review">&#9888; Needs Website Review (0)</option>
+                        <option value="internal_link">&#128683; Internal WG Links (0)</option>
+                        <option value="missing_addr">&#128205; Missing Address (0)</option>
+                        <option value="missing_photo">&#128247; Missing Photo (0)</option>
+                        <option value="missing_desc">&#128221; Missing Description (0)</option>
+                        <option value="desc_review">&#128269; AI Descriptions to Review (0)</option>
+                        <option value="claims">&#127991;&#65039; Business Claims (0)</option>
+                        <option value="edits">&#9999;&#65039; Profile Edits (0)</option>
+                    </select>
+                </div>
+                <select id="biz-actions-select" aria-label="Business directory actions" onchange="runBizActionDropdown(this)" class="form-control biz-actions-select">
+                    <option value="">&#9881;&#65039; Actions &amp; Tools&hellip;</option>
+                    <option value="add_business">&#10133; Add Business</option>
+                    <option value="autofill">&#10024; Auto-Fill Missing Descriptions</option>
+                    <option value="import_url">&#10024; Import by URL</option>
+                    <option value="import_csv">&#128229; Import CSV</option>
+                    <option value="sync_cats">&#127869; Sync Dining / Events / Sales</option>
+                    <option value="lead_hunter">&#127919; Lead Hunter</option>
+                    <option value="sync_scraper">&#128260; Sync Websites to Scraper</option>
+                    <option value="regen_sitemap">&#128506; Regenerate sitemap.xml</option>
+                    <option value="export_csv">&#11015; Export All Businesses (CSV)</option>
+                    <option value="help">&#10067; Help</option>
+                </select>
             </div>
 
             <!-- Search & Filters -->
-            <section class="card" style="margin-bottom:20px;">
+            <section class="card biz-filter-card" style="margin-bottom:20px;">
                 <div class="grid-3">
                     <div class="form-group" style="margin-bottom:0;">
                         <label for="biz-search">Search Name, Address, or Website</label>
@@ -138,12 +201,13 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
                     <h3 style="margin:0;">Directory Listings (<span id="shown-count">0</span>)</h3>
                     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
-                        <span id="biz-bulk-bar" style="display:none;align-items:center;flex-wrap:wrap;gap:6px;padding:4px 10px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;">
-                            <strong style="font-size:12px;color:#0f172a;"><span id="biz-selected-count">0</span> selected</strong>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="openMergeSelectedBiz()">&#8646; Merge Selected</button>
-                            <button type="button" class="btn btn-success btn-sm" onclick="bulkUpdateBizStatus('approved')">&#10003; Approve</button>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="bulkUpdateBizStatus('rejected')">&#10005; Reject</button>
-                            <button type="button" class="btn btn-danger btn-sm" onclick="bulkDeleteBiz()">&#128465; Delete</button>
+                        <span id="biz-bulk-bar" style="display:none;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;">
+                            <strong style="font-size:18px;color:#0f172a;"><span id="biz-selected-count">0</span> selected</strong>
+                            <button type="button" class="btn btn-primary btn-sm" style="font-size:18px;min-height:44px;" onclick="autoFillMissingDescriptions(true)">&#10024; Auto-Fill Selected</button>
+                            <button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="openMergeSelectedBiz()">&#8646; Merge</button>
+                            <button type="button" class="btn btn-success btn-sm" style="font-size:18px;min-height:44px;" onclick="bulkUpdateBizStatus('approved')">&#10003; Approve</button>
+                            <button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="bulkUpdateBizStatus('rejected')">&#10005; Reject</button>
+                            <button type="button" class="btn btn-danger btn-sm" style="font-size:18px;min-height:44px;" onclick="bulkDeleteBiz()">&#128465; Delete</button>
                         </span>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="loadBusinesses()">&#8635; Refresh</button>
                     </div>
@@ -154,10 +218,10 @@
             </section>
 
             <section id="beginners-guides" class="wg-beginners-guides-bottom">
-                <h3 class="wg-beginners-guides-heading">&#128214; Beginner&rsquo;s Guides</h3>
+                <h3 class="wg-beginners-guides-heading">&#10067; Help</h3>
 
                 <details class="wg-admin-guide">
-                    <summary>&#128214; Beginner's Guide: How to Edit Business Listings &amp; Websites</summary>
+                    <summary>&#128214; Help Guide: How to Edit Business Listings &amp; Websites</summary>
                     <div class="wg-admin-guide-body">
                         <ol>
                             <li><strong>Fix Wrong Addresses or Websites:</strong> Search by business name or click <strong>Needs Website Review</strong> to find businesses missing an external website or pointing to an internal <code>welcomeeg.ca</code> link.</li>
@@ -165,13 +229,15 @@
                             <li><strong>Snap &amp; Read Built-In:</strong> Click <strong>+ Add Business</strong> (or <strong>Edit</strong> on any business) and use the built-in <strong>Snap &amp; Read Auto-Fill</strong> bar at the top of the unified form to draft or update a listing directly from a business card, menu, flyer, or emailed inbox attachment.</li>
                             <li><strong>Copy / Paste Menu Sections (Collapsible Accordion):</strong> Inside any business&rsquo;s <strong>Edit</strong> modal (and in the free Business Owner Portal at <code>/business/index.html</code>), add titled menu sections (e.g., <em>Breakfast</em>, <em>Dinner</em>) and paste the entire menu straight into the text box. Sections display collapsed by default in a tidy accordion on <code>/businesses/</code> and <code>/dining/</code> and are automatically indexed by site search.</li>
                             <li><strong>Custom Default Image &amp; Special Hours Notices:</strong> Save a permanent <strong>Custom Default Image</strong> (fallback whenever a temporary scan/promo photo expires) and post expirable <strong>Special Hours / Holiday Notices</strong> without overwriting the permanent About bio.</li>
+                            <li><strong>Auto-Fill Missing Descriptions &amp; Progress Tracker:</strong> Use <strong>Actions &amp; Tools&hellip; &rarr; Auto-Fill Missing Descriptions</strong> (or select rows and click <strong>Auto-Fill Selected</strong>) to crawl external websites with a live progress bar, <strong>Stop</strong> control, and next-step shortcuts (<strong>Review AI Descriptions</strong>, <strong>Run Next Batch</strong>, or <strong>Dismiss</strong>).</li>
+                            <li><strong>Review Description Modal (Edit / Approve / Draft / Reject):</strong> Click <strong>&#128269; Review Description</strong> on any AI-described row to edit the text and choose <strong>&#10003; Approve &amp; Publish</strong>, <strong>&#128190; Save as Draft</strong> (keeps it in <em>AI Descriptions to Review</em>), or <strong>&#10005; Reject (Clear)</strong>. When the last queued AI description is reviewed, the batch complete banner hides automatically.</li>
                             <li><strong>Verify Before Saving:</strong> Use the <em>Test Link &#8599;</em> button inside the editor to confirm the URL opens the correct business website.</li>
                         </ol>
                     </div>
                 </details>
 
                 <details class="wg-admin-guide">
-                    <summary>&#128229; Beginners Guide: Importing bulk businesses from csv file</summary>
+                    <summary>&#128229; Help Guide: Importing bulk businesses from csv file</summary>
                     <div class="wg-admin-guide-body">
                         <ol>
                             <li><strong>Upload &amp; Preview CSV:</strong> Click <strong>Import CSV</strong> and select your Google Maps / Places CSV file. All rows import as <strong>Pending Approval</strong> (<code>status: "pending"</code>, <code>source: "csv_import"</code>) and are never live or synced to the scraper until you approve them.</li>
@@ -192,7 +258,7 @@
                 </details>
 
                 <details class="wg-admin-guide">
-                    <summary>&#10024; Beginner's Guide: Importing a Business &amp; Page Listings by URL (AI)</summary>
+                    <summary>&#10024; Help Guide: Importing a Business &amp; Page Listings by URL (AI)</summary>
                     <div class="wg-admin-guide-body">
                         <ol>
                             <li><strong>Read Any Business or News Page:</strong> Click <strong>&#10024; Import by URL</strong>, paste a business website, multi-location page, restaurant specials/events page, or local news page, and click <strong>Read Page</strong>.</li>
@@ -205,7 +271,7 @@
                 </details>
 
                 <details class="wg-admin-guide">
-                    <summary>&#10024; Beginner's Guide: Auto-Filling Missing Business Descriptions</summary>
+                    <summary>&#10024; Help Guide: Auto-Filling Missing Business Descriptions</summary>
                     <div class="wg-admin-guide-body">
                         <ol>
                             <li><strong>Check Which Businesses Need Descriptions:</strong> Click the <strong>&#128221; Missing Description</strong> pill below to see businesses with an empty Public Description (<code>notes</code>). Only businesses with an external website URL (not internal <code>welcomeeg.ca</code> links) can be crawled.</li>
@@ -218,7 +284,7 @@
                 </details>
 
                 <details class="wg-admin-guide">
-                    <summary>&#128260; Beginner's Guide: Weekly Business Dining / Events / Sales Sync</summary>
+                    <summary>&#128260; Help Guide: Weekly Business Dining / Events / Sales Sync</summary>
                     <div class="wg-admin-guide-body">
                         <ol>
                             <li><strong>Automatic Weekly Sync + Manual Batch Button:</strong> Every Monday morning (<code>weekly_business_sync.yml</code>) or whenever you click <strong>&#128260; Sync Dining / Events / Sales</strong> in the top toolbar, all approved <code>directory_listings</code> are synced and classified into <strong>Dining</strong> (<code>&#9733; Special Offer</code> vs. <code>Regular Menu &bull; No Current Special</code>), dated <strong>Events</strong>, and <strong>Sales</strong>.</li>
@@ -520,6 +586,31 @@
         </div>
     </div>
 
+    <!-- Review AI / Business Description Modal -->
+    <div id="modal-review-desc" class="modal-overlay">
+        <div class="modal-dialog" style="max-width:680px;width:95vw;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+                <h3 style="margin:0;font-size:20px;">&#128269; Review Description</h3>
+                <button type="button" class="btn btn-secondary" style="font-size:18px;min-height:44px;min-width:44px;" onclick="closeReviewDescModal()">&times;</button>
+            </div>
+            <input type="hidden" id="rev-desc-biz-id">
+            <div style="margin-bottom:12px;">
+                <div id="rev-desc-biz-name" style="font-size:19px;font-weight:800;color:#0f172a;"></div>
+                <div id="rev-desc-meta" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px;"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:14px;">
+                <label for="rev-desc-text" style="font-size:18px;font-weight:700;">Created Description</label>
+                <textarea id="rev-desc-text" rows="5" class="form-control" style="font-size:18px;line-height:1.5;width:100%;" placeholder="Enter or edit the business description..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button type="button" id="btn-rev-desc-approve" class="btn btn-primary" style="font-size:18px;min-height:44px;padding:8px 16px;" onclick="saveReviewDesc('approve')">&#10003; Approve &amp; Publish</button>
+                <button type="button" id="btn-rev-desc-draft" class="btn btn-secondary" style="font-size:18px;min-height:44px;padding:8px 16px;" onclick="saveReviewDesc('draft')">&#128190; Save as Draft</button>
+                <button type="button" id="btn-rev-desc-reject" class="btn btn-danger" style="font-size:18px;min-height:44px;padding:8px 16px;" onclick="saveReviewDesc('reject')">&#10005; Reject (Clear)</button>
+                <button type="button" class="btn btn-secondary" style="font-size:18px;min-height:44px;padding:8px 16px;margin-left:auto;" onclick="closeReviewDescModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
     <footer class="site-footer">
         <div class="site-footer-inner">
@@ -527,7 +618,7 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.style.display='none';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -714,9 +805,27 @@
             });
         }
 
+        window.runBizActionDropdown = function (sel) {
+            const val = sel && sel.value;
+            if (sel) sel.value = "";
+            if (!val) return;
+            if (val === "add_business") openBusinessModal(null);
+            else if (val === "help") document.getElementById("beginners-guides")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            else if (val === "autofill") autoFillMissingDescriptions(selectedBizIds.size > 0);
+            else if (val === "import_url") window.location.href = "/staff/admin-approvals.html?view=import";
+            else if (val === "import_csv") openCsvImportModal();
+            else if (val === "sync_cats") syncBusinessesToCategories();
+            else if (val === "lead_hunter") window.location.href = "/staff/lead-hunter.html";
+            else if (val === "sync_scraper") syncAllDirectoryToScraper();
+            else if (val === "regen_sitemap") regenerateSitemap();
+            else if (val === "export_csv") exportBusinessesCsv();
+        };
+
         window.setReviewFilter = function (f) {
             reviewFilter = f;
             currentBizPage = 1;
+            const sel = document.getElementById("biz-review-filter-select");
+            if (sel) sel.value = f;
             ["all", "pending", "approved", "rejected", "review", "internal", "missing-addr", "missing-photo", "missing-desc", "desc-review", "claims", "edits"].forEach(k => {
                 const btn = document.getElementById("pill-" + k);
                 if (!btn) return;
@@ -784,11 +893,17 @@
             } catch (_) {}
         }
         window.clearDescConfidence = function (id, reRender) {
+            let remainingReviewCount = 0;
             try {
                 const map = getDescConfidenceMap();
                 delete map[String(id)];
                 localStorage.setItem(DESC_CONF_KEY, JSON.stringify(map));
+                remainingReviewCount = Object.keys(map).length;
             } catch (_) {}
+            if (remainingReviewCount === 0) {
+                const panel = document.getElementById("autofill-progress-panel");
+                if (panel) panel.style.display = "none";
+            }
             if (reRender) {
                 const cntEl = document.getElementById("cnt-desc-review");
                 if (cntEl) {
@@ -796,6 +911,70 @@
                     cntEl.textContent = allBusinesses.filter(b => m[String(b.id)]).length;
                 }
                 renderBusinesses();
+            }
+        };
+
+        window.openReviewDescModal = function (id) {
+            const b = allBusinesses.find(x => String(x.id) === String(id));
+            if (!b) return;
+            document.getElementById("rev-desc-biz-id").value = b.id;
+            document.getElementById("rev-desc-biz-name").textContent = b.name || "Business";
+            const dc = getDescConfidenceMap()[String(b.id)];
+            const metaParts = [];
+            if (dc) {
+                const isDraft = dc.tier === "draft";
+                const bg = isDraft ? "#f1f5f9" : (dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2"));
+                const fg = isDraft ? "#334155" : (dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c"));
+                const bd = isDraft ? "#cbd5e1" : (dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca"));
+                const lbl = isDraft ? "Draft" : (`AI: ${dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low")} ${dc.score}%`);
+                metaParts.push(`<span style="display:inline-block;padding:3px 10px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:14px;font-weight:800;">${lbl}</span>`);
+            }
+            if (b.link) {
+                metaParts.push(`<a href="${escapeHtml(b.link)}" target="_blank" rel="noopener" style="font-size:15px;color:#1d4ed8;text-decoration:underline;word-break:break-all;">${escapeHtml(b.link)} &#8599;</a>`);
+            }
+            document.getElementById("rev-desc-meta").innerHTML = metaParts.join("");
+            document.getElementById("rev-desc-text").value = b.notes || "";
+            const modal = document.getElementById("modal-review-desc");
+            if (modal) modal.classList.add("active");
+        };
+
+        window.closeReviewDescModal = function () {
+            const modal = document.getElementById("modal-review-desc");
+            if (modal) modal.classList.remove("active");
+        };
+
+        window.saveReviewDesc = async function (mode) {
+            const id = document.getElementById("rev-desc-biz-id").value;
+            const text = (document.getElementById("rev-desc-text").value || "").trim();
+            if ((mode === "approve" || mode === "draft") && !text) {
+                alert("Please enter a description before saving, or click Reject (Clear) to remove it.");
+                return;
+            }
+            const btnIds = ["btn-rev-desc-approve", "btn-rev-desc-draft", "btn-rev-desc-reject"];
+            btnIds.forEach(bid => { const el = document.getElementById(bid); if (el) el.disabled = true; });
+            try {
+                const newNotes = mode === "reject" ? null : text;
+                const { error } = await sbClient.from("directory_listings").update({ notes: newNotes }).eq("id", id);
+                if (error) {
+                    showAlert("Failed to update description: " + escapeHtml(error.message), "danger");
+                    return;
+                }
+                const b = allBusinesses.find(x => String(x.id) === String(id));
+                if (b) b.notes = newNotes;
+                if (mode === "draft") {
+                    const prev = getDescConfidenceMap()[String(id)] || {};
+                    setDescConfidence(id, { ...prev, tier: "draft", score: prev.score || 100, reason: "Saved as draft for further review" });
+                } else {
+                    clearDescConfidence(id, false);
+                }
+                closeReviewDescModal();
+                await loadBusinesses();
+                const bName = b ? escapeHtml(b.name) : "business";
+                if (mode === "approve") showAlert(`Description approved and published for <strong>${bName}</strong>.`, "success");
+                else if (mode === "draft") showAlert(`Description saved as draft for <strong>${bName}</strong> (kept in AI Descriptions to Review).`, "success");
+                else showAlert(`AI description rejected and cleared for <strong>${bName}</strong>.`, "success");
+            } finally {
+                btnIds.forEach(bid => { const el = document.getElementById(bid); if (el) el.disabled = false; });
             }
         };
         function scoreExtractedDescription(bizName, notes, pageNotes) {
@@ -829,10 +1008,15 @@
             };
         }
 
-        window.autoFillMissingDescriptions = async function () {
+        window.autoFillMissingDescriptions = async function (onlySelected = false) {
             if (!sbClient || !Array.isArray(allBusinesses)) return;
-            const candidates = allBusinesses.filter(b => {
+            const useSelected = Boolean(onlySelected || selectedBizIds.size > 0);
+            if (!window.__TRIED_AUTOFILL_IDS__) window.__TRIED_AUTOFILL_IDS__ = new Set();
+            const tried = window.__TRIED_AUTOFILL_IDS__;
+
+            let candidates = allBusinesses.filter(b => {
                 if (b.status === "rejected") return false;
+                if (useSelected && !selectedBizIds.has(String(b.id))) return false;
                 if (String(b.notes || "").trim()) return false;
                 const u = String(b.link || "").trim();
                 if (!/^https?:\/\//i.test(u)) return false;
@@ -840,13 +1024,26 @@
                 return true;
             });
             if (!candidates.length) {
-                showAlert("No businesses found with an external website and an empty description.", "info");
+                showAlert(useSelected ? "None of the selected businesses have an external website with an empty description." : "No businesses found with an external website and an empty description.", "info");
                 return;
             }
-            const batch = candidates.slice(0, 25);
-            if (!confirm(`Found ${candidates.length} business(es) missing descriptions with an external website.\n\nCrawl and auto-fill the first ${batch.length} now? (Existing descriptions will not be overwritten.)`)) {
+            if (!useSelected) {
+                const untried = candidates.filter(b => !tried.has(String(b.id)));
+                if (!untried.length && tried.size > 0) {
+                    if (!confirm(`All ${candidates.length} remaining businesses were already tried in this session.\n\nReset and start again from the top?`)) return;
+                    tried.clear();
+                } else {
+                    candidates = untried;
+                }
+            }
+            const batch = useSelected ? candidates : candidates.slice(0, 25);
+            const promptMsg = useSelected
+                ? `Crawl and auto-fill descriptions for the ${batch.length} selected business(es)? (Existing descriptions will not be overwritten.)`
+                : `Found ${candidates.length} untried business(es) missing descriptions with an external website.\n\nCrawl and auto-fill the next ${batch.length} now? (Existing descriptions will not be overwritten.)`;
+            if (!confirm(promptMsg)) {
                 return;
             }
+            batch.forEach(b => tried.add(String(b.id)));
             const btn = document.getElementById("btn-autofill-desc");
             if (btn) { btn.disabled = true; btn.textContent = "Auto-filling..."; }
             window.__STOP_AUTOFILL_DESC__ = false;
@@ -856,15 +1053,28 @@
             const pSub = document.getElementById("autofill-progress-sub");
             const pStats = document.getElementById("autofill-progress-stats");
             const stopBtn = document.getElementById("btn-autofill-stop");
-            if (panel) panel.style.display = "block";
-            if (stopBtn) { stopBtn.disabled = false; stopBtn.textContent = "Stop"; }
+            const doneBadge = document.getElementById("autofill-progress-done-badge");
+            const nextSteps = document.getElementById("autofill-next-steps");
+            if (nextSteps) { nextSteps.style.display = "none"; nextSteps.innerHTML = ""; }
+            if (doneBadge) doneBadge.style.display = "none";
+            if (panel) {
+                panel.style.display = "block";
+                panel.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            if (stopBtn) { stopBtn.style.display = "inline-block"; stopBtn.disabled = false; stopBtn.textContent = "Stop"; }
             const updateProgress = (done, total, currentLabel, u, s, h, m, l) => {
                 const pct = total ? Math.round((done / total) * 100) : 0;
+                const isDone = total > 0 && done >= total;
                 if (pBar) {
                     pBar.style.width = pct + "%";
-                    pBar.style.background = done >= total ? "#16a34a" : "linear-gradient(90deg,#0284c7,#2563eb)";
+                    pBar.style.background = isDone ? "#16a34a" : "linear-gradient(90deg,#0284c7,#2563eb)";
                 }
-                if (pPct) pPct.textContent = `${done} / ${total} (${pct}%)`;
+                if (pPct) {
+                    pPct.textContent = `${done} / ${total} (${pct}%)`;
+                    pPct.style.color = isDone ? "#15803d" : "#0284c7";
+                }
+                if (doneBadge) doneBadge.style.display = isDone ? "inline-block" : "none";
+                if (stopBtn && isDone) stopBtn.style.display = "none";
                 if (pSub) pSub.textContent = currentLabel;
                 if (pStats) pStats.innerHTML = `<span>Updated: ${u}</span><span>Skipped: ${s}</span><span style="color:#047857;">High: ${h}</span><span style="color:#b45309;">Medium: ${m}</span><span style="color:#b91c1c;">Low: ${l}</span>`;
             };
@@ -911,7 +1121,14 @@
             if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
             await loadBusinesses();
             const remaining = Math.max(0, candidates.length - batch.length);
-            showAlert(`Auto-fill complete: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}. Remaining: ${remaining}. Click "AI Descriptions to Review" to edit Low/Medium items first.`, updated > 0 ? "success" : "warning");
+            if (nextSteps) {
+                nextSteps.style.display = "flex";
+                nextSteps.innerHTML = `<strong style="font-size:18px;color:#0f172a;">Next:</strong>
+                    <button type="button" class="btn btn-primary btn-sm" style="font-size:18px;min-height:44px;" onclick="setReviewFilter('desc_review');document.getElementById('biz-table-wrap')?.scrollIntoView({behavior:'smooth',block:'start'});">&#128269; Review AI Descriptions (${updated})</button>
+                    ${remaining > 0 ? `<button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="autoFillMissingDescriptions(false)">&#10024; Run Next Batch (${remaining} left)</button>` : ""}
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`;
+            }
+            showAlert(`Auto-fill complete: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}. Remaining untried: ${remaining}.`, updated > 0 ? "success" : "warning");
         };
 
         window.syncBusinessesToCategories = async function () {
@@ -941,7 +1158,12 @@
             const stopBtn = document.getElementById("btn-autofill-stop");
             window.__STOP_AUTOFILL_DESC__ = false;
             if (btn) { btn.disabled = true; btn.textContent = "Syncing categories..."; }
-            if (panel) panel.style.display = "block";
+            const nextSteps = document.getElementById("autofill-next-steps");
+            if (nextSteps) { nextSteps.style.display = "none"; nextSteps.innerHTML = ""; }
+            if (panel) {
+                panel.style.display = "block";
+                panel.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
             if (pTitle) pTitle.innerHTML = "&#127869; Crawling &amp; Classifying Dining / Events / Sales";
             if (stopBtn) stopBtn.disabled = false;
 
@@ -1136,18 +1358,41 @@
                 if (cntEdits) cntEdits.textContent = pendingProfileEdits.length;
             }
 
-            document.getElementById("cnt-all").textContent = allBusinesses.length;
-            document.getElementById("cnt-pending").textContent = allBusinesses.filter(b => b.status === "pending").length;
-            document.getElementById("cnt-approved").textContent = allBusinesses.filter(b => (b.status || "approved") === "approved").length;
-            document.getElementById("cnt-rejected").textContent = allBusinesses.filter(b => b.status === "rejected").length;
-            document.getElementById("cnt-review").textContent = allBusinesses.filter(needsWebsiteReview).length;
-            document.getElementById("cnt-internal").textContent = allBusinesses.filter(b => isInternalWgLink(b.link)).length;
-            document.getElementById("cnt-missing-addr").textContent = allBusinesses.filter(b => !String(b.location || "").trim()).length;
-            document.getElementById("cnt-missing-photo").textContent = allBusinesses.filter(b => !String(b.image_url || "").trim()).length;
-            document.getElementById("cnt-missing-desc").textContent = allBusinesses.filter(b => (b.status || "approved") === "approved" && !String(b.notes || "").trim()).length;
             const descConfMap = getDescConfidenceMap();
-            const cntDescReview = document.getElementById("cnt-desc-review");
-            if (cntDescReview) cntDescReview.textContent = allBusinesses.filter(b => descConfMap[String(b.id)]).length;
+            const counts = {
+                all: allBusinesses.length,
+                pending: allBusinesses.filter(b => b.status === "pending").length,
+                approved: allBusinesses.filter(b => (b.status || "approved") === "approved").length,
+                rejected: allBusinesses.filter(b => b.status === "rejected").length,
+                needs_review: allBusinesses.filter(needsWebsiteReview).length,
+                internal_link: allBusinesses.filter(b => isInternalWgLink(b.link)).length,
+                missing_addr: allBusinesses.filter(b => !String(b.location || "").trim()).length,
+                missing_photo: allBusinesses.filter(b => !String(b.image_url || "").trim()).length,
+                missing_desc: allBusinesses.filter(b => (b.status || "approved") === "approved" && !String(b.notes || "").trim()).length,
+                desc_review: allBusinesses.filter(b => descConfMap[String(b.id)]).length,
+                claims: (pendingClaims || []).filter(c => c.status === "pending").length,
+                edits: (pendingProfileEdits || []).length
+            };
+            const filterSel = document.getElementById("biz-review-filter-select");
+            if (filterSel) {
+                const labels = {
+                    all: `All Businesses (${counts.all})`,
+                    pending: `\u23F3 Pending Approval (${counts.pending})`,
+                    approved: `\u2705 Approved (${counts.approved})`,
+                    rejected: `\u274C Rejected (${counts.rejected})`,
+                    needs_review: `\u26A0\uFE0F Needs Website Review (${counts.needs_review})`,
+                    internal_link: `\uD83D\uDEAB Internal WG Links (${counts.internal_link})`,
+                    missing_addr: `\uD83D\uDCCD Missing Address (${counts.missing_addr})`,
+                    missing_photo: `\uD83D\uDCF7 Missing Photo (${counts.missing_photo})`,
+                    missing_desc: `\uD83D\uDCDD Missing Description (${counts.missing_desc})`,
+                    desc_review: `\uD83D\uDD0D AI Descriptions to Review (${counts.desc_review})`,
+                    claims: `\uD83C\uDFF7\uFE0F Business Claims (${counts.claims})`,
+                    edits: `\u270F\uFE0F Profile Edits (${counts.edits})`
+                };
+                Array.from(filterSel.options).forEach((opt) => {
+                    if (labels[opt.value]) opt.textContent = labels[opt.value];
+                });
+            }
             renderBusinesses();
         };
 
@@ -1398,7 +1643,7 @@
                 <table class="data-table" style="width:100%;border-collapse:collapse;">
                     <thead>
                         <tr>
-                            <th style="width:32px;text-align:center;"><input type="checkbox" id="biz-select-all" title="Select all on this page" onchange="toggleAllBizRows(this.checked)"></th>
+                            <th style="width:40px;text-align:center;"><input type="checkbox" id="biz-select-all" title="Select all on this page" style="width:22px;height:22px;cursor:pointer;" onchange="toggleAllBizRows(this.checked)"></th>
                             <th>Business &amp; Slug</th>
                             <th>Address &amp; Community</th>
                             <th>Website URL</th>
@@ -1416,68 +1661,70 @@
                             const safeLink = safeHttpUrl(b.link);
                             const missing = !String(b.link || "").trim();
                             const webBadge = internal
-                                ? `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#991b1b;font-size:11px;font-weight:800;">&#9888; Internal WG Link</span><div style="font-size:11px;color:#b91c1c;word-break:break-all;margin-top:2px;">${escapeHtml(b.link)}</div>`
+                                ? `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#991b1b;font-size:16px;font-weight:800;">&#9888; Internal WG Link</span><div style="font-size:16px;color:#b91c1c;word-break:break-all;margin-top:2px;">${escapeHtml(b.link)}</div>`
                                 : missing
-                                ? `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;">No website provided</span>`
+                                ? `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:16px;font-weight:800;">No website provided</span>`
                                 : safeLink
-                                ? `<a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;word-break:break-all;color:#1d4ed8;">${escapeHtml(safeLink)} &#8599;</a>`
-                                : `<span style="font-size:11px;color:#b91c1c;">Invalid URL scheme</span>`;
+                                ? `<a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer" style="font-size:18px;word-break:break-all;color:#1d4ed8;">${escapeHtml(safeLink)} &#8599;</a>`
+                                : `<span style="font-size:16px;color:#b91c1c;">Invalid URL scheme</span>`;
                             const safeImg = safeImageUrl(b.image_url);
                             const photoCell = safeImg
-                                ? `<div style="display:inline-flex;align-items:center;gap:6px;"><a href="${escapeHtml(safeImg)}" target="_blank" rel="noopener noreferrer" title="View custom photo"><img src="${escapeHtml(safeImg)}" alt="" style="width:28px;height:28px;aspect-ratio:1/1;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;"></a><span style="font-size:11px;font-weight:800;color:#047857;">Yes</span></div>`
-                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:700;">No</span>`;
+                                ? `<div style="display:inline-flex;align-items:center;gap:6px;"><a href="${escapeHtml(safeImg)}" target="_blank" rel="noopener noreferrer" title="View custom photo"><img src="${escapeHtml(safeImg)}" alt="" style="width:28px;height:28px;aspect-ratio:1/1;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;"></a><span style="font-size:16px;font-weight:800;color:#047857;">Yes</span></div>`
+                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#64748b;font-size:16px;font-weight:700;">No</span>`;
                             const hasDesc = Boolean(String(b.notes || "").trim());
                             const dc = descConfMap[String(b.id)];
                             const isScrapedDesc = Boolean(dc || ["url_import", "scrape", "scraper", "auto_scrape"].includes(String(b.source || "").toLowerCase()));
                             const originBadge = isScrapedDesc
-                                ? `<span style="display:inline-block;padding:1px 7px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:10px;font-weight:800;">Scraped</span>`
-                                : `<span style="display:inline-block;padding:1px 7px;border-radius:99px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:10px;font-weight:800;">Manual</span>`;
+                                ? `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:15px;font-weight:800;">Scraped</span>`
+                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:15px;font-weight:800;">Manual</span>`;
                             const confBadge = dc ? (() => {
-                                const bg = dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2");
-                                const fg = dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c");
-                                const bd = dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca");
-                                const lbl = dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low");
-                                return `<div style="margin-top:4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;padding:1px 7px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:10px;font-weight:800;">${lbl} ${dc.score}%</span><button type="button" class="btn btn-secondary btn-sm" style="font-size:10px;padding:1px 6px;min-height:22px;" onclick="clearDescConfidence('${escapeHtml(b.id)}', true)">&#10003; Approve</button></div>`;
+                                const isDraft = dc.tier === "draft";
+                                const bg = isDraft ? "#f1f5f9" : (dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2"));
+                                const fg = isDraft ? "#334155" : (dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c"));
+                                const bd = isDraft ? "#cbd5e1" : (dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca"));
+                                const lbl = isDraft ? "Draft" : (`${dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low")} ${dc.score}%`);
+                                return `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;padding:2px 8px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:15px;font-weight:800;">${lbl}</span><button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;padding:6px 12px;min-height:44px;" onclick="openReviewDescModal('${escapeHtml(b.id)}')">&#128269; Review Description</button></div>`;
                             })() : "";
                             const descCell = hasDesc
-                                ? `<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><span style="display:inline-block;padding:2px 7px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:11px;font-weight:800;">Yes</span>${originBadge}</div>${confBadge}`
-                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:11px;font-weight:800;">Missing</span>`;
+                                ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:16px;font-weight:800;">Yes</span>${originBadge}</div>${confBadge}`
+                                : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:16px;font-weight:800;">Missing</span>`;
                             return `
                                 <tr>
-                                    <td style="text-align:center;"><input type="checkbox" class="biz-row-chk" value="${escapeHtml(b.id)}" ${selectedBizIds.has(String(b.id)) ? "checked" : ""} onchange="toggleBizRow('${escapeHtml(b.id)}', this.checked)"></td>
+                                    <td style="text-align:center;"><input type="checkbox" class="biz-row-chk" value="${escapeHtml(b.id)}" style="width:22px;height:22px;cursor:pointer;" ${selectedBizIds.has(String(b.id)) ? "checked" : ""} onchange="toggleBizRow('${escapeHtml(b.id)}', this.checked)"></td>
                                     <td>
-                                        <strong>${escapeHtml(b.name)}</strong>
-                                        ${adminNotesByBizId[b.id] ? `<span title="Has private admin note" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:#fef9c3;color:#854d0e;border:1px solid #fde047;font-size:10px;font-weight:800;">&#128274; Note</span>` : ""}
-                                        ${!String(b.notes || "").trim() ? `<span title="Missing public description" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:10px;font-weight:800;">No description</span>` : ""}
+                                        <strong style="font-size:18px;">${escapeHtml(b.name)}</strong>
+                                        ${adminNotesByBizId[b.id] ? `<span title="Has private admin note" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#fef9c3;color:#854d0e;border:1px solid #fde047;font-size:15px;font-weight:800;">&#128274; Note</span>` : ""}
+                                        ${!String(b.notes || "").trim() ? `<span title="Missing public description" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:15px;font-weight:800;">No description</span>` : ""}
                                         ${(() => {
                                             const dc = descConfMap[String(b.id)];
                                             if (!dc) return "";
-                                            const bg = dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2");
-                                            const fg = dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c");
-                                            const bd = dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca");
-                                            const lbl = dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low");
-                                            return `<span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:10px;font-weight:800;">AI: ${lbl} ${dc.score}%</span> <button type="button" class="btn btn-secondary btn-sm" style="font-size:10px;padding:1px 6px;min-height:22px;margin-left:2px;" onclick="clearDescConfidence('${escapeHtml(b.id)}', true)">&#10003; Approve Desc</button>`;
+                                            const isDraft = dc.tier === "draft";
+                                            const bg = isDraft ? "#f1f5f9" : (dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2"));
+                                            const fg = isDraft ? "#334155" : (dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c"));
+                                            const bd = isDraft ? "#cbd5e1" : (dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca"));
+                                            const lbl = isDraft ? "Draft" : (`AI: ${dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low")} ${dc.score}%`);
+                                            return `<span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:15px;font-weight:800;">${lbl}</span> <button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;padding:6px 12px;min-height:44px;margin-top:6px;display:inline-flex;align-items:center;" onclick="openReviewDescModal('${escapeHtml(b.id)}')">&#128269; Review Description</button>`;
                                         })()}
-                                        <div style="font-size:11px;color:#64748b;">
+                                        <div style="font-size:16px;color:#64748b;margin-top:4px;">
                                             <a href="/businesses/${encodeURIComponent(b.slug || slugify(b.name))}" target="_blank" rel="noopener">/businesses/${escapeHtml(b.slug || slugify(b.name))} &#8599;</a>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td style="font-size:18px;">
                                         <div>${escapeHtml(b.location || "—")}</div>
-                                        <div style="font-size:11px;color:#64748b;font-weight:700;">${escapeHtml(b.community || "East Gwillimbury")}</div>
+                                        <div style="font-size:16px;color:#64748b;font-weight:700;">${escapeHtml(b.community || "East Gwillimbury")}</div>
                                     </td>
                                     <td>${webBadge}</td>
                                     <td style="white-space:nowrap;">${photoCell}</td>
                                     <td>${descCell}</td>
-                                    <td>
-                                        <div style="font-size:12px;">${escapeHtml(b.phone || "—")}</div>
-                                        <div style="font-size:11px;color:#64748b;">${escapeHtml(b.category || "—")}</div>
-                                        <div style="font-size:11px;color:#1d4ed8;word-break:break-all;">${escapeHtml(b.contact_email || "—")}</div>
+                                    <td style="font-size:18px;">
+                                        <div>${escapeHtml(b.phone || "—")}</div>
+                                        <div style="font-size:16px;color:#64748b;">${escapeHtml(b.category || "—")}</div>
+                                        <div style="font-size:16px;color:#1d4ed8;word-break:break-all;">${escapeHtml(b.contact_email || "—")}</div>
                                     </td>
                                     <td style="white-space:nowrap;">
                                         <div style="display:flex;flex-direction:column;gap:4px;">
-                                            <button type="button" class="btn btn-sm ${b.weekly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'weekly', ${b.weekly_report_enabled !== true})">Weekly: ${b.weekly_report_enabled === true ? "ON" : "OFF"}</button>
-                                            <button type="button" class="btn btn-sm ${b.monthly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:11px;padding:3px 8px;" onclick="toggleBizReportPref('${b.id}', 'monthly', ${b.monthly_report_enabled !== true})">Monthly: ${b.monthly_report_enabled === true ? "ON" : "OFF"}</button>
+                                            <button type="button" class="btn btn-sm ${b.weekly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:15px;padding:6px 10px;min-height:38px;" onclick="toggleBizReportPref('${b.id}', 'weekly', ${b.weekly_report_enabled !== true})">Weekly: ${b.weekly_report_enabled === true ? "ON" : "OFF"}</button>
+                                            <button type="button" class="btn btn-sm ${b.monthly_report_enabled === true ? "btn-success" : "btn-secondary"}" style="font-size:15px;padding:6px 10px;min-height:38px;" onclick="toggleBizReportPref('${b.id}', 'monthly', ${b.monthly_report_enabled !== true})">Monthly: ${b.monthly_report_enabled === true ? "ON" : "OFF"}</button>
                                         </div>
                                     </td>
                                     <td><span class="badge">${escapeHtml(b.status || "approved")}</span></td>
@@ -2771,6 +3018,22 @@
             reader.readAsDataURL(file);
             e.target.value = "";
         };
+
+        (function initBizUrlSaveAsSync() {
+            const sel = document.getElementById("biz-url-save-as");
+            if (!sel) return;
+            try {
+                const saved = localStorage.getItem("wg_biz_url_save_as");
+                if (saved === "approved" || saved === "pending") sel.value = saved;
+            } catch (_) {}
+            sel.addEventListener("change", () => {
+                const next = sel.value === "approved" ? "approved" : "pending";
+                try { localStorage.setItem("wg_biz_url_save_as", next); } catch (_) {}
+                document.querySelectorAll('#biz-url-import-results [data-key="status"]').forEach((el) => {
+                    el.value = next;
+                });
+            });
+        })();
 
         function renderBizUrlDrafts() {
             const box = document.getElementById("biz-url-import-results");

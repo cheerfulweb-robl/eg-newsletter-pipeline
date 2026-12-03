@@ -479,9 +479,9 @@ main input[type="datetime-local"] {
 }
 
 .footer-logo {
-  height: 55px;
+  height: 30px;
   width: auto;
-  filter: brightness(0) invert(1);
+  filter: none;
   display: block;
 }
 
@@ -701,6 +701,50 @@ main input[type="datetime-local"] {
     font-size: max(16px, 1rem);
     line-height: 1.5;
   }
+}
+
+/* GLOBAL 18px MINIMUM TEXT & 44x44px TOUCH TARGET FLOOR (Approved 2026-12-03) */
+html, body {
+  font-size: max(18px, 1rem);
+}
+.text-xs,
+.text-sm,
+.text-base,
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\],
+.text-\[12px\],
+.text-\[13px\],
+.text-\[14px\],
+.text-\[15px\],
+.text-\[16px\] {
+  font-size: max(18px, 1rem) !important;
+  line-height: 1.5 !important;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  font-size: max(18px, 1rem) !important;
+}
+button:not(.no-min-touch),
+[role="button"],
+summary,
+a.btn,
+.wg-shimmer,
+.b-btn,
+.footer-weather-btn,
+.footer-accordion > summary.footer-heading,
+.footer-links li a,
+.footer-bottom-row a {
+  min-height: 44px !important;
+  min-width: 44px !important;
+}
+.footer-links li a,
+.footer-desc,
+.footer-bottom-row,
+.footer-bottom-row a {
+  font-size: max(18px, 1rem) !important;
+  line-height: 1.5 !important;
 }
 /* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. */
 html, body {

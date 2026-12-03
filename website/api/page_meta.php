@@ -119,6 +119,10 @@ if ($is_head) {
     $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $full_title = $meta['title'] . WG_TITLE_SUFFIX;
     $image = $meta['image'];
+    $img_path = parse_url($image, PHP_URL_PATH) ?: '';
+    if ($img_path === '' || !is_file(dirname(__DIR__) . $img_path)) {
+        $image = WG_DEFAULT_IMAGE;
+    }
     $url = WG_SITE . $meta['path'];
     $set = function (string $html, string $attr, string $name, string $value) use ($e): string {
         $pattern = '/(<meta\s+' . $attr . '="' . preg_quote($name, '/') . '"\s+content=")[^"]*(")/i';
@@ -131,8 +135,11 @@ if ($is_head) {
     $html = $set($html, 'name', 'twitter:title', $full_title);
     $html = $set($html, 'name', 'twitter:description', $meta['description']);
     $html = $set($html, 'name', 'twitter:image', $image);
+    if ($image !== WG_DEFAULT_IMAGE) {
+        $html = preg_replace('/\s*<meta\s+property="og:image:(width|height)"\s+content="[^"]*"\s*\/?>/i', '', $html) ?? $html;
+    }
     $page_title = $e($meta['title'] . ' | Welcome East Gwillimbury');
-    $html = preg_replace_callback('/<title>[^<]*<\/title>/i', fn($m) => '<title>' . $page_title . '</title>', $html, 1) ?? $html;
+    $html = preg_replace_callback('/<title[^>]*>[^<]*<\/title>/i', fn($m) => '<title>' . $page_title . '</title>', $html, 1) ?? $html;
     $head_schema = [
         '@context' => 'https://schema.org',
         '@type' => 'CollectionPage',
@@ -223,7 +230,7 @@ function wg_lookup(string $kind, string $slug): ?array {
             'datePublished' => $p['published_at'] ?? null,
             'dateModified' => $p['updated_at'] ?? ($p['published_at'] ?? null),
             'author' => ['@type' => 'Organization', 'name' => 'Welcome East Gwillimbury Editorial Desk', 'url' => WG_SITE],
-            'publisher' => ['@type' => 'Organization', 'name' => 'Welcome East Gwillimbury', 'logo' => ['@type' => 'ImageObject', 'url' => WG_SITE . '/welcome-eg-logo.png']],
+            'publisher' => ['@type' => 'Organization', 'name' => 'Welcome East Gwillimbury', 'logo' => ['@type' => 'ImageObject', 'url' => WG_SITE . '/welcomeeg-logo-header.png']],
             'about' => array_filter([
                 '@type' => 'LocalBusiness',
                 'name' => $bizName,
@@ -329,8 +336,12 @@ if (is_file($cache_file) && (time() - (int) @filemtime($cache_file)) < WG_CACHE_
     $meta = json_decode((string) @file_get_contents($cache_file), true);
 }
 if (!is_array($meta)) {
-    $meta = wg_lookup($kind, $slug) ?? ['none' => true];
-    @file_put_contents($cache_file, json_encode($meta), LOCK_EX);
+    $meta = wg_lookup($kind, $slug);
+    if (is_array($meta)) {
+        @file_put_contents($cache_file, json_encode($meta), LOCK_EX);
+    } else {
+        $meta = ['none' => true];
+    }
 }
 if (!empty($meta['none'])) {
     echo $html;
@@ -359,7 +370,7 @@ if ($image !== WG_DEFAULT_IMAGE) {
 }
 // Callbacks (not replacement strings) so "$1" or "\1" inside a title is never treated as a placeholder.
 $page_title = $e($meta['title'] . ' | Welcome East Gwillimbury');
-$html = preg_replace_callback('/<title>[^<]*<\/title>/i', fn($m) => '<title>' . $page_title . '</title>', $html, 1) ?? $html;
+$html = preg_replace_callback('/<title[^>]*>[^<]*<\/title>/i', fn($m) => '<title>' . $page_title . '</title>', $html, 1) ?? $html;
 if (stripos($html, 'rel="canonical"') === false) {
     $canonical = '<link rel="canonical" href="' . $e($url) . '" />';
     $html = preg_replace_callback('/(<meta\s+property="og:url"[^>]*>)/i', fn($m) => $m[1] . "\n    " . $canonical, $html, 1) ?? $html;

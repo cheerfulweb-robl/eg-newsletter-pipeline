@@ -8,6 +8,18 @@
     <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
     <script src="/shared/config.js?v=73.1"></script>
+    <style>
+        @media (max-width: 768px) {
+            .data-table thead { display: none; }
+            .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100% !important; box-sizing: border-box; }
+            .data-table tr { padding: 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+            .data-table td { padding: 6px 0 !important; border: 0 !important; }
+            .data-table input[type="text"], .data-table input[type="url"], .data-table select, .data-table textarea {
+                font-size: 18px !important; min-height: 46px; width: 100% !important; max-width: 100% !important; box-sizing: border-box;
+            }
+            .data-table input[type="checkbox"] { width: 22px; height: 22px; }
+        }
+    </style>
 </head>
 <body>
     <div class="site-announcement-bar">
@@ -20,13 +32,13 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                 </a>
             </div>
             <nav class="site-header-nav" id="unverified-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -78,7 +90,7 @@
             </div>
 
             <details class="wg-admin-guide">
-                <summary>&#128214; Beginner's Guide: Using Lead Hunter &amp; Batch Sweep Safely</summary>
+                <summary>&#128214; Help Guide: Using Lead Hunter &amp; Batch Sweep Safely</summary>
                 <div class="wg-admin-guide-body">
                     <ol>
                         <li><strong>Single Search (Neighbourhood or Sub-Category):</strong> Google returns up to 20 results per call. Search a specific street/plaza (e.g., <code>213 The Queensway S, Holland Landing</code>) or a narrow sub-category (<code>bakery</code>, <code>florist</code>, <code>barber</code>) so independent local shops aren't buried by chains.</li>
@@ -1180,7 +1192,7 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.style.display='none';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.

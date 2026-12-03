@@ -29,7 +29,7 @@ const SITE_OFFERINGS = [
   {
     icon: Utensils,
     title: 'Local Dining, Searchable Menus & Retail Sales',
-    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, collapsible menu accordions indexed by forgiving search (including dishes, typos, and everyday words like "food" or "brekkie"), and current local store sales and deals.',
+    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, collapsible menu accordions with one-tap Expand/Collapse All and Show full menu previews indexed by forgiving search (including dishes, typos, and everyday words like "food" or "brekkie"), and current local store sales and deals.',
     links: [
       { label: 'Local Dining', to: '/dining' },
       { label: 'Sales & Deals', to: '/sales' },
@@ -73,7 +73,7 @@ const SITE_OFFERINGS = [
   {
     icon: MapPin,
     title: 'York Region Lights — Holiday Map',
-    desc: 'Explore community-submitted holiday light displays and neighbourhood driving tours across All of York Region (or filter to your local town), or submit a display with homeowner privacy consent.',
+    desc: 'Explore community-submitted holiday light displays and neighbourhood driving tours across All of York Region (or filter to your local town), view display features, viewing hours, and photos, or submit a display with homeowner privacy controls (exact address with consent or street-only approximate pin).',
     links: [{ label: 'View Holiday Map', to: '/christmas-lights' }],
   },
 ];
@@ -242,7 +242,7 @@ export default function KnowledgeBase() {
               What Welcome East Gwillimbury Offers
             </h2>
             <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-              A complete local guide for East Gwillimbury residents, newcomers, and businesses across Holland Landing, Mount Albert, Jackson&apos;s Point, Queensville, Brown Hill, and surrounding hamlets.
+              A complete local guide for East Gwillimbury residents, newcomers, and businesses across Holland Landing, Mount Albert, Sharon, Queensville, River Drive Park, Holt, and surrounding hamlets.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -341,7 +341,7 @@ export default function KnowledgeBase() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
-                    <span><strong>Claim &amp; Update Your Free Business Page:</strong> Owners can search and claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile, copy/paste entire menu sections into collapsed accordions, post specials in seconds, and view live click analytics in the Business Portal (<code>/business/index.html</code>).</span>
+                    <span><strong>Claim &amp; Update Your Free Business Page:</strong> Owners can search and claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile, copy/paste entire menu sections into collapsed accordions, post specials in seconds, and view live click analytics in the Business Portal (<code>/business/index.html</code>). When signed in on mobile or tablet, open the top-right menu (&#9776;) for one-tap <strong>Log Out</strong> right at the top.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>

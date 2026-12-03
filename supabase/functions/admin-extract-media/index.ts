@@ -167,27 +167,45 @@ Return ONLY valid JSON:
   "special_notice_title": "Short title for the holiday hours / special notice (e.g. Christmas Eve & Holiday Hours) or null",
   "special_notice_start_date": "YYYY-MM-DD start date of the holiday/special notice if dates are shown (resolve year using today=${today}), or null",
   "special_notice_expires_at": "YYYY-MM-DD last active date of the holiday/special notice (when it should stop showing, e.g. 2026-12-24 for Christmas Eve only), or null",
+  "detected_kind": "One of: event | dining | sale | business_info (what this image actually is)",
+  "title": "Short event/special headline if this is an event/dining/sale flyer, or null",
+  "venue_name": "Venue name if this is an event at another venue, or null",
+  "date_label": "Human date/time line if this is an event/special flyer, or null",
+  "start_date": "YYYY-MM-DD start date if this is an event/special (resolve year using today=${today}), or null",
+  "end_date": "YYYY-MM-DD end date if multi-day (resolve year using today=${today}), or null",
   "additional_info": "Any other useful business details visible (contact person/title, email, reservations, social handles, parking, licensing, etc.) or null",
   "phone": "phone number or null",
   "website": "external URL or null",
   "address": "street address or null",
   "community": "town or community name if visible (e.g. Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, Franklin, Keswick, Sutton, Pefferlaw) or null",
+  "sections": [
+    { "name": "Section Name (e.g. Menu, Daily Specials, Services)", "items": [ { "name": "Item Name", "price": "$14.99 or null", "description": "Short legible description or null" } ] }
+  ],
   "warnings": ["any unclear or blurry details"]
 }
-Rules: Transcribe ONLY details actually visible in the image/PDF. Never invent phone numbers, addresses, hours, or dates.`;
+Rules: Transcribe ONLY details actually visible in the image/PDF. If the image is a menu, specials board, or price list, transcribe all legible sections/items into "sections" (otherwise use []). Never invent phone numbers, addresses, hours, prices, or dates.`;
   } else {
     instruction = `Today in Ontario is ${today}. Read this ${targetKind} flyer/poster/special${businessName ? ` for "${businessName}"` : ""}.
 Return ONLY valid JSON:
 {
   "title": "Short clear title (max 90 chars)",
+  "detected_kind": "One of: event | dining | sale | business_info (what this image actually is)",
   "business_name": "Host or business name",
+  "venue_name": "Venue or host location name if different from business_name, or null",
   "date_label": "Human date/time line shown on flyer",
-  "start_date": "YYYY-MM-DD or null",
-  "end_date": "YYYY-MM-DD or null (leave null for single-day events)",
+  "start_date": "YYYY-MM-DD start date (if no year is printed, resolve to the upcoming date on or after today=${today}) or null",
+  "end_date": "YYYY-MM-DD end date (resolve missing year using today=${today}; leave null for single-day events) or null",
   "location": "Venue and street address or null",
+  "community": "Town/community if visible (e.g. Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, East Gwillimbury) or null",
   "price_text": "Price/deal text or null",
+  "hours": "Operating hours if shown or null",
+  "phone": "Phone number if shown or null",
+  "website": "External URL if printed on the image or null",
   "summary": "1-3 plain sentences of what is offered (never add meta-commentary like 'no further details')",
   "category": "${targetKind === "dining" ? "dining" : targetKind === "sale" ? "special_sale" : "community_events"}",
+  "sections": [
+    { "name": "Section Name (e.g. Menu, Daily Specials)", "items": [ { "name": "Item Name", "price": "$14.99 or null", "description": "Short legible description or null" } ] }
+  ],
   "warnings": ["any missing or blurry details"]
 }`;
   }

@@ -217,15 +217,16 @@ function ProtectedRoute({ children, checkPermission, fallbackPath = '/login' }) 
 }
 
 function App() {
+  const isEmbed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === '1';
 
   return (
 
     <Router>
       <RouteMetaHandler />
-      <div className="min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip pb-16 lg:pb-0">
+      <div className={`min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip ${isEmbed ? 'pb-0' : 'pb-16 lg:pb-0'}`}>
 
-        <Navbar />
-        <HeroGallery />
+        {!isEmbed && <Navbar />}
+        {!isEmbed && <HeroGallery />}
 
         <main id="main-content" className="flex-1 w-full min-w-0 flex flex-col overflow-x-clip max-w-full">
 
@@ -353,10 +354,10 @@ function App() {
 
 
         {/* Sleek, Compact Footer with Mobile/Tablet Accordion */}
-        <Footer />
-        <MobileBottomNav />
-        <BugReportModal />
-        <AskWgWidget />
+        {!isEmbed && <Footer />}
+        {!isEmbed && <MobileBottomNav />}
+        {!isEmbed && <BugReportModal />}
+        {!isEmbed && <AskWgWidget />}
 
       </div>
 

@@ -1700,7 +1700,7 @@ table.data-table th {
 .footer-logo {
     height: 30px;
     width: auto;
-    filter: brightness(0) invert(1);
+    filter: none;
     display: block;
 }
 
@@ -2198,3 +2198,59 @@ main .btn, .biz-wrap .btn {
 
 .mobile-quick-logout-btn { display: none; background: #e11d48; color: #ffffff; border: none; border-radius: 9999px; font-weight: 800; font-size: max(16px, 1rem); min-height: 44px; padding: 0 12px; margin-left: 6px; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 1024px) { .mobile-quick-logout-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; } body.wg-staff-mobile-clean .site-header-auth { display: none !important; } }
+
+/* GLOBAL 18px MINIMUM TEXT & 44x44px TOUCH TARGET FLOOR (Approved 2026-12-03) */
+body,
+p,
+li,
+td,
+th,
+label,
+small,
+main span,
+main div,
+main a,
+section span,
+section div,
+section a,
+.card span,
+.card div,
+.card a,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+button,
+a.btn,
+summary,
+.btn,
+.form-control,
+.site-account-popover a,
+.site-account-popover summary,
+.site-account-popover button,
+.site-account-popover-group a,
+.wg-admin-bar-btn,
+.wg-admin-bar-link,
+.footer-links li a,
+.footer-desc,
+.footer-bottom-row,
+.footer-bottom-row a {
+    font-size: max(18px, 1rem) !important;
+}
+button:not(.no-min-touch),
+[role="button"],
+.btn,
+a.btn,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+summary,
+.footer-links li a,
+.footer-bottom-row a,
+.site-account-popover a,
+.site-account-popover button,
+.wg-admin-bar-btn,
+.wg-admin-bar-link,
+.mobile-nav-toggle-btn,
+.drawer-close-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+}

@@ -18,9 +18,18 @@
             border: 1px solid #cbd5e1;
             border-radius: 12px;
             padding: 10px 12px;
-            font-size: 15px;
+            font-size: 18px;
+            min-height: 44px;
             background: #ffffff;
             color: #0f172a;
+        }
+        main.wallet-main,
+        main.wallet-main p,
+        main.wallet-main label,
+        main.wallet-main button,
+        main.wallet-main span,
+        main.wallet-main div {
+            font-size: max(18px, 1em);
         }
         .hamper-input:focus { outline: 2px solid #00008b; outline-offset: 1px; border-color: #00008b; }
         fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -44,14 +53,14 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                 </a>
             </div>
 
             <nav class="site-header-nav" id="hamper-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -76,7 +85,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
     </header>
     <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
 
-    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main class="wallet-main max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-8">
         <!-- Hero Header — Design B East Gwillimbury Atmospheric Sunset -->
         <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0c2340] via-[#133a6b] to-[#1e1b4b] text-white p-8 sm:p-10 md:p-12 shadow-xl border border-blue-900/40">
             <div style="position: absolute; right: 0; top: 0; width: 24rem; height: 24rem; background: rgba(251, 191, 36, 0.1); border-radius: 9999px; filter: blur(48px); pointer-events: none;"></div>
@@ -139,7 +148,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-footer.png';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.

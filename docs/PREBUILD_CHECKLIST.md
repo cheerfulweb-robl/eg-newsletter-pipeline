@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v3.02`)
+# Community Platform — Pre-Build Setup Checklist (`v3.11`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -15,7 +15,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
 2. **Brand, Geographic & Visual Assets (`site.config.json`)**
    - [ ] Site name, tagline, default municipality (e.g., `Town, ON`), and communities/hamlets list
    - [ ] Weather communities (3–5 spots with `lat`, `lon` for OpenWeather)
-   - [ ] `favicon.ico`, `1200x630` default OG share image, transparent watermark PNG (`_work/wg-watermark.png`), and white-background SVG header/email logo (`350x70`)
+   - [ ] `favicon.ico`, `1200x630` default OG share image, transparent watermark PNG (`_work/wg-watermark.png`), and high-DPI 32-bit transparent PNG header & footer logos (`1400x280`, e.g. `*-logo-header.png` dark text for light header + `*-logo-footer.png` white text for dark footer, avoiding SVG `<mask>`/`<clipPath>` iPadOS Safari rendering glitches)
    - [ ] Lead Hunter regional areas & initial Batch Sweep config (`newsletter_settings` key `lead_hunter_sweep_config`) + Google Places API key in `api/lead_hunter_config.php`
 
 ---
@@ -31,6 +31,8 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
      - `20270127_scan_image_expiry_and_default_image.sql` (scan photo expiry + business Custom Default Image fallback)
      - `20270128_business_notices_and_hours.sql` (regular hours + expirable Special Hours / Holiday Notices)
      - `20270129_unmatched_search_log.sql` (Phase 2 zero-result search log + admin Top Unmatched Searches RPC)
+     - `20270131_community_maps_full_admin_edit.sql` (Community Maps full-field admin editing, coordinate & privacy validation, and hidden-display photo promotion)
+     - `20270201_community_maps_owner_magic_edit.sql` (Community Maps owner magic-link edit & photo management RPCs)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Super Admin user in Supabase Auth and promote in `user_profiles` (`role = 'super_admin'`; only Super Admins use password sign-in on `/staff/login.html` while 2nd Admin, Content Admin, and Viewer roles use Email Magic Link)
 4. **Edge Function Secrets & Deployment**
@@ -55,14 +57,14 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Copy `site-src/.env.example` → `site-src/.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEFAULT_MUNICIPALITY`, `VITE_OPENWEATHER_API_KEY`, `VITE_TURNSTILE_SITE_KEY`)
    - [ ] Update `website/shared/config.js`, `website/staff/assets/config.js`, `website/news/assets/config.js`, and `website/api/page_meta.php` (keep `WG_STAFF_MENU` & `staffMenu.js` in parity)
    - [ ] Customize local community synonyms & abbreviations in `site-src/src/utils/fuzzySearch.js` for the target municipality
-   - [ ] Verify locked `>= 16px` minimum font size, `>= 44px` touch targets, and `19px` desktop top navigation text (`site-src/tests/mobile_sizing_lock.test.js` must pass)
+   - [ ] Verify locked `>= 16px` minimum font size, `>= 44px` touch targets, `19px` desktop top navigation text, and locked forms (`site-src/tests/mobile_sizing_lock.test.js` and `site-src/tests/form_lock.test.js` must pass)
    - [ ] Confirm zero automatic scroll-to-top behavior across routes and tabs
 7. **Build & Release Guardrails**
    - [ ] **Never** create or build production `.zip` files (`_work/build_production.py`) until explicitly told to build the files
-   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.02`)
+   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.11`; next build must be `3.12`)
    - [ ] **Always** provide the full Windows path to any file the owner needs to work with so there is never confusion across multiple sites
    - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change
-   - [ ] Run `cd site-src && pnpm install --frozen-lockfile && npx vitest run tests/fuzzySearch.test.js tests/listingImage.test.js tests/business_match_and_past_filter.test.js tests/mobile_sizing_lock.test.js`
+   - [ ] Run `cd site-src && pnpm install --frozen-lockfile && npx vitest run tests/form_lock.test.js tests/mobile_sizing_lock.test.js tests/submission_form.test.jsx tests/v291_changes.test.jsx tests/fuzzySearch.test.js tests/ssrf_security.test.js tests/smoke.test.js`
    - [ ] Run `python _work/build_production.py` (when explicitly instructed) and upload the generated `.zip` to `public_html/`
 
 ---

@@ -185,7 +185,7 @@ $html_message = '<!DOCTYPE html><html><body style="font-family:-apple-system,Bli
     . '<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">'
     . '<div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;">'
     . '<a href="https://welcomeeg.ca/" style="text-decoration:none;display:inline-block;">'
-    . '<img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />'
+    . '<img src="https://welcomeeg.ca/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" />'
     . '</a></div>'
     . '<pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.6;color:#1e293b;margin:0;">' . $safe_body . '</pre>'
     . '</div></body></html>';

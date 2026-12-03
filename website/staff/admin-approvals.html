@@ -73,7 +73,16 @@
             border-bottom: none;
         }
     
-/* Listing queue rows: compact layout */
+/* Listing queue rows: compact layout + 20px light-yellow gutters between listing rows */
+#admin-events-tbody tr,
+#admin-dining-tbody tr,
+#admin-sales-tbody tr { background: #ffffff; }
+#admin-events-tbody tr td,
+#admin-dining-tbody tr td,
+#admin-sales-tbody tr td { padding: 10px 8px; vertical-align: top; }
+#admin-events-tbody tr:not(:last-child) td,
+#admin-dining-tbody tr:not(:last-child) td,
+#admin-sales-tbody tr:not(:last-child) td { border-bottom: 20px solid #fef9c3 !important; }
 .wg-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; display: block; margin: 0 auto; }
 .wg-thumb-pending { outline: 3px solid #f59e0b; outline-offset: 1px; }
 .wg-thumb-empty { display: inline-block; width: 56px; text-align: center; color: #94a3b8; }
@@ -278,7 +287,7 @@
         border-left: none !important;
         border-radius: 0 12px 12px 0 !important;
         padding: 9px 14px !important;
-        font-size: 13px !important;
+        font-size: 18px !important;
         font-weight: 800 !important;
         box-shadow: 3px 4px 12px rgba(0, 0, 0, 0.3) !important;
         cursor: pointer !important;
@@ -478,7 +487,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
     margin: 0 !important; border-radius: 10px; box-shadow: none; }
 .wg-metrics .stat-label { order: 2; font-size: 12px; margin: 0; }
 .wg-metrics .stat-value { order: 1; font-size: 22px !important; line-height: 1.1; margin: 0; }
-.wg-metrics #stat-pending-breakdown { order: 3; flex-basis: 100%; margin-top: 0 !important; font-size: 11px !important; }
+.wg-metrics #stat-pending-breakdown { order: 3; flex-basis: 100%; margin-top: 0 !important; font-size: 18px !important; }
 
 #url-import-panel:not([open]) { display: none; }
 body.wg-import-mode .view-tabs-container, body.wg-import-mode .approvals-view-pane { display: none !important; }
@@ -514,7 +523,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 .wg-conf-medium { background: #fffbeb; color: #92400e; border-color: #fde68a; }
 .wg-conf-low { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
 .wg-bulk-count { font-size: 12px; font-weight: 800; color: #9f1239; white-space: nowrap; }
-.wg-bulk-select { width: auto !important; max-width: 100%; min-width: 0; margin: 0 !important; font-size: 12.5px !important; padding: 5px 8px !important; }
+.wg-bulk-select { width: auto !important; max-width: 100%; min-width: 0; margin: 0 !important; font-size: 18px !important; padding: 5px 8px !important; }
 @media (max-width: 700px) {
     .admin-nav-bar { flex-wrap: wrap; }
     .admin-nav-group-primary { flex-basis: 100%; }
@@ -539,14 +548,14 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                 </a>
             </div>
 
             <nav class="site-header-nav" id="admin-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -642,6 +651,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         <option value="event">An event</option>
                         <option value="sale">A sale</option>
                         <option value="dining">A dining special</option>
+                        <option value="business">A business page</option>
                         <option value="news">A news story</option>
                     </select>
                 </label>
@@ -658,6 +668,23 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         </details>
 
         <!-- CATEGORY QUEUE SWITCHER TABS -->
+        <style>
+            #approvals-mobile-nav-wrap { display: none; margin-bottom: 14px; }
+            @media (max-width: 1024px) {
+                .view-tabs-container, .wg-guide-bookmark-wrap { display: none !important; }
+                #approvals-mobile-nav-wrap { display: block; }
+            }
+        </style>
+        <div id="approvals-mobile-nav-wrap">
+            <select id="approvals-mobile-nav-select" aria-label="Approvals queue navigation" class="form-control" style="font-size:18px;min-height:48px;font-weight:700;width:100%;" onchange="var v=this.value;this.value='';if(v==='help'){var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}else if(v){switchApprovalsView(v);}">
+                <option value="">&#9881;&#65039; Switch Queue / Tools&hellip;</option>
+                <option value="events">&#128197; Events Queue</option>
+                <option value="dining">&#127869;&#65039; Dining Queue</option>
+                <option value="sales">&#127991;&#65039; Sales Queue</option>
+                <option value="crawlers">&#128375;&#65039; Crawlers</option>
+                <option value="help">&#10067; Help</option>
+            </select>
+        </div>
         <div class="view-tabs-container">
             <button type="button" class="view-tab-btn active" id="tab-btn-events" onclick="switchApprovalsView('events')">
                 <span>Events</span>
@@ -675,16 +702,10 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 <span>Crawlers</span>
                 <span class="badge" id="tab-badge-crawlers">0</span>
             </button>
-            <a href="subscribers.html" class="view-tab-btn" style="text-decoration: none; display: inline-flex; align-items: center;">
-                <span>📧 Subscribers</span>
-            </a>
-            <a href="corrections.html" class="view-tab-btn" style="text-decoration: none; display: inline-flex; align-items: center;">
-                <span>⚖️ Corrections</span>
-            </a>
         </div>
 
         <div class="wg-guide-bookmark-wrap">
-            <a href="#beginners-guides" class="wg-guide-bookmark-link" onclick="event.preventDefault();var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});">&#128214; Beginner&rsquo;s Guide: How to Approve &amp; Manage Listings &darr;</a>
+            <a href="#beginners-guides" class="wg-guide-bookmark-link" onclick="event.preventDefault();var el=document.getElementById('beginners-guides');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});">&#10067; Help: How to Approve &amp; Manage Listings &darr;</a>
         </div>
 
 <div id="view-container-crawlers" class="approvals-view-pane">
@@ -780,13 +801,11 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </p>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <a href="/submit-event" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="background:#b45309; border-color:#b45309; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">&#10133; Submit Event Listing Free &#8599;</a>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="openAddEventModal()">&#10133; Quick Add Event (Admin)</button>
                     <button type="button" class="btn btn-secondary btn-sm wg-import-btn" onclick="wgOpenImport('event')">&#10024; Import from URL</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-cal-events" onclick="syncScrapedEventsToCalendar()" title="Imports verified events from approved crawl sources into the public event calendar">&#128259; Sync Scraped Events to Calendar</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="exportEventsCsv()">&#11015; Export Events (CSV)</button>
                     <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" onclick="openFacebookCopyModal('events')">&#128203; Facebook Post</button>
-                    <a href="/events" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="color:#b45309; font-weight:700;">View Live Events Calendar &#8599;</a>
                 </div>
             </div>
 
@@ -1858,21 +1877,22 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             </div>
         </div>
         <section id="beginners-guides" class="wg-beginners-guides-bottom">
-            <h3 class="wg-beginners-guides-heading">&#128214; Beginner&rsquo;s Guide</h3>
+            <h3 class="wg-beginners-guides-heading">&#10067; Help</h3>
             <details class="wg-admin-guide">
-                <summary><span>&#128214; Beginner&rsquo;s Guide: How to Approve &amp; Manage Listings</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <summary><span>&#128214; Help Guide: How to Approve &amp; Manage Listings</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
                 <ol>
-                    <li><strong>Check New Submissions First:</strong> Click <strong>Waiting for Approval</strong> to review new listings sent in by the public. Click <strong>Go</strong> next to a row to Preview, Edit, Approve, or Reject it. Use the centered <strong>Admin Operations Bar</strong> below the main header (visible only when staff are signed in; on mobile/tablet, use the horizontal bar and the <strong>Logout</strong> button beside the menu icon) to jump between admin tools.</li>
+                    <li><strong>Check New Submissions First:</strong> This page always opens directly on <strong>Waiting for Approval (Pending)</strong> so new submissions are immediately in view, separated by 20px light-yellow gutters for easy scanning. Click <strong>Go</strong> next to a row to Preview, Edit, Approve, or Reject it. Use the centered <strong>Admin Operations Bar</strong> below the main header (visible only when staff are signed in; on mobile/tablet, tap <strong>Admin Menu &#9662;</strong> for staff tools and open the top-right hamburger menu where <strong>Log Out</strong> sits first in the top row whenever you are signed in).</li>
                     <li><strong>Find Newest Crawled or Approved Items:</strong> Click <strong>Approved &amp; Live</strong>, then click the <strong>Submitted / Scraped</strong> column heading (or use the <strong>Source</strong> filter) to see the newest items at the top. Recurring events automatically display their next upcoming occurrence date on business pages.</li>
                     <li><strong>Add from a Web Link or Share on Facebook:</strong> Click <strong>Import from URL</strong> to pull an event straight from any webpage, or click <strong>Facebook Post</strong> to copy ready-to-paste text for social media.</li>
                     <li><strong>Snap &amp; Read Menus / Flyers (AI OCR &amp; Email Inbox):</strong> Open <strong>Snap &amp; Read Menu / Flyer</strong> in the admin bar to snap/upload any JPG, PNG, WebP, or PDF (auto-compressed &lt;150 KB, including iPhone/iPad photos), or review flyers/menus emailed to <code>submission@welcomeeg.ca</code> in the <strong>Extraction Inbox</strong> (polled every 15 minutes with Brevo email alerts). Publishing a listing shows a direct <strong>View Published Listing &rarr;</strong> link. Events support <strong>Schedule Type</strong> (Single Date, Date Range, Multiple Specific Dates, or Recurring), and new businesses have a <strong>Category</strong> dropdown.</li>
                     <li><strong>Search, Social &amp; Accessibility:</strong> Public search automatically hides past events and news older than 30 days (no past-listings toggle), Facebook autoposting excludes all <strong>News</strong> categories and links directly to the live Facebook post, and all site/admin text is locked at a minimum of <strong>16px</strong> with automated Playwright responsive &amp; accessibility checks.</li>
-                    <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or inline-edit <strong>York Region Lights</strong> displays (title, public address label, viewing hours, description) via <em>York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
+                    <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or edit <strong>all submitted fields</strong> on <strong>York Region Lights</strong> displays (submission type, community, title, private &amp; public address, precision, consent, status, exact lat/lon pin, viewing hours, description, features, and individual/bulk photo approval) via <em>Review &amp; Approvals &rarr; York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
                     <li><strong>Photo Gallery Slider, Views &amp; Email Reports:</strong> Add unlimited photos/ads in <em>Photo Gallery</em> (newly uploaded photo cards open immediately below the upload area) and link each to a business to track impressions, clicks, and CTR; view daily page views and gallery performance in <em>Click Stats</em> and the Business Portal; set a business's destination reporting email and approve owner-submitted <strong>Profile Edits</strong> (info, photos, gallery, menus) in <em>Business Directory Editor</em>; and toggle <strong>Daily / Weekly (Wed) / Monthly (3rd)</strong> reports ON/OFF per business or Press Release.</li>
-                    <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Beginner's Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
+                    <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Help Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
                     <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>) and ServeByte StackCP backup trigger (<code>trigger_newsletter.php</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
                     <li><strong>Unified Events / Dining / Sales Queues &amp; Past-Listing Archiving (<code>v2.92</code>–<code>v2.94</code>):</strong> Events, Dining, and Sales queues share an identical amber-accented layout with pending header badges, <code>Queue:</code> segmented status pills, search/dates/confidence/sort filters, and a bulk-actions bar. Concluded events, dining specials, and sales are automatically hidden from public feeds (while remaining archived &amp; Google-indexable at direct permalinks), and claimed business owners see their full past-listings archive paginated at 10 per page. All newsletter editions and notification emails feature the new white-background SVG header logo, and desktop top navigation text is set to <code>19px</code>.</li>
-                    <li><strong>Forgiving Search, Zero-Result Rescue, Public Snap &amp; Read &amp; Easy Business Page Updates (<code>v2.99</code>–<code>v3.02</code>):</strong> Site search now handles 2-edit typos, phonetic/double-letter misspellings, conversational filler words, local synonyms, and pasted restaurant menus; displays playful AI thinking status messages instead of flashing <code>0 records</code> while loading; and shows clickable <strong>Did you mean&hellip;?</strong> pills plus a 1-tap pre-filled <strong>Ask WEG</strong> button on zero-result screens (while logging unmatched queries to <em>Click Stats &rarr; Top Unmatched Searches</em>). Public Events, Dining, and Sales submission forms include <strong>Snap &amp; Read</strong> auto-fill (<code>public-extract-media</code>); staff and business owners can copy/paste entire menu sections into collapsed accordions, set temporary scan photo expiry dates with a saved <strong>Custom Default Image</strong> fallback, post expirable <strong>Special Hours / Holiday Notices</strong>, and search existing businesses live on <code>/claim-benefits</code>. On mobile/tablet, the signed-in admin bar collapses cleanly into a single non-overflowing row (<code>Approvals | Admin Menu &#9662; | Logout</code>).</li>
+                    <li><strong>Forgiving Search, Zero-Result Rescue, Public Snap &amp; Read &amp; Easy Business Page Updates (<code>v2.99</code>–<code>v3.02</code>):</strong> Site search handles 2-edit typos, phonetic/double-letter misspellings, conversational filler words, local synonyms, and pasted restaurant menus; displays playful AI thinking status messages instead of flashing <code>0 records</code> while loading; and shows clickable <strong>Did you mean&hellip;?</strong> pills plus a 1-tap pre-filled <strong>Ask WEG</strong> button on zero-result screens (while logging unmatched queries to <em>Click Stats &rarr; Top Unmatched Searches</em>). Public Events, Dining, and Sales submission forms include <strong>Snap &amp; Read</strong> auto-fill (<code>public-extract-media</code>); staff and business owners can copy/paste entire menu sections into collapsed accordions, set temporary scan photo expiry dates with a saved <strong>Custom Default Image</strong> fallback, post expirable <strong>Special Hours / Holiday Notices</strong>, and search existing businesses live on <code>/claim-benefits</code>.</li>
+                    <li><strong>Streamlined Admin Navigation, Pending-First Queue, Full Lights Editing &amp; Transparent PNG Logos (<code>v3.03</code>–<code>v3.04</code>):</strong> For simplicity, the <em>Shortcuts</em> dropdown, yellow <em>Approvals</em> admin-bar button, top-bar <em>APPROVALS</em> pill, <em>Submit / Add Event</em> under <em>Review &amp; Approvals</em>, and <em>Newsletter Ad Inserts</em> / <em>Advertise &amp; Ad Intake</em> under <em>Advertising Management</em> have been removed; <em>Pressroom Releases</em> now lives under <em>Directory &amp; Newsroom</em>, and <em>Lead Hunter (Google Import)</em> now lives under <em>Reports &amp; Tools</em>. Whenever signed in on mobile/tablet, <strong>Log Out</strong> sits first in the top row of the hamburger menu. The Events tab of Approvals Queue opens strictly on <strong>Waiting for Approval</strong> with 20px light-yellow row gutters and without redundant submission/calendar links. <em>York Region Lights</em> exposes all submitted fields for admin editing with automatic street-only privacy scrubbing, and all site headers &amp; footers now use crisp 32-bit transparent PNG logos that stay transparent on iPadOS/Safari and visible on dark footers.</li>
                 </ol>
             </details>
         </section>
@@ -1921,7 +1941,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.style.display='none';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -2250,8 +2270,16 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         // ---- Listing queue rows (events, dining, sales): one compact layout ----------------
         // Checkbox | Business + submitter email | Photo | Title + category pill | Date + location | Actions.
         // Everything else sits in a "Click to reveal details" dropdown.
-        function wgBizCell(name, email) {
-            return `<strong>${escapeHtml(name || "")}</strong>${email ? `<br><span style="font-size:11px;color:var(--muted);word-break:break-all;">${escapeHtml(email)}</span>` : ""}`;
+        function wgBizCell(name, email, item) {
+            let meta = "";
+            if (item && (item.confirmer_role === "guest_host" || (item.venue_name && item.venue_name !== item.business_name))) {
+                const venueTxt = item.venue_name ? `Hosted at ${escapeHtml(item.venue_name)}` : "Guest host (different venue)";
+                meta += `<br><span style="display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;">${venueTxt}</span>`;
+                if (item.venue_directory_listing_id) {
+                    meta += ` <span style="display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;">+ Venue Page</span>`;
+                }
+            }
+            return `<strong>${escapeHtml(name || "")}</strong>${email ? `<br><span style="font-size:11px;color:var(--muted);word-break:break-all;">${escapeHtml(email)}</span>` : ""}${meta}`;
         }
         function wgThumb(rawImg) {
             const raw = String(rawImg || "");
@@ -2786,16 +2814,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             const sHdr = document.getElementById("sales-header-badge");
             if (sHdr) sHdr.textContent = pendingSales;
 
-            // When no submissions are waiting in pending queue, default to showing All so live events are immediately visible
-            if (pendingEvents === 0 && (cachedEvents || []).length > 0 && currentEventStatusFilter === 'pending') {
-                currentEventStatusFilter = '';
-                const pPending = document.getElementById('filter-events-pill-pending');
-                const pAll = document.getElementById('filter-events-pill-all');
-                if (pPending) pPending.classList.remove('active');
-                if (pAll) pAll.classList.add('active');
-                const sel = document.getElementById('filter-events-status');
-                if (sel) sel.value = '';
-            }
+            // Keep default view on "pending" (Waiting for Approval) on load; never auto-switch to All/Approved.
 
             renderGroupedScrapes();
             renderEventsTable();
@@ -3370,7 +3389,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
                 return `<tr id="admin-event-row-${ev.id}">
                 <td style="text-align: center;"><input type="checkbox" class="event-bulk-cb" value="${ev.id}" onchange="updateEventBulkCount()"></td>
-                <td>${wgBizCell(ev.business_name, ev.submitter_email)}</td>
+                <td>${wgBizCell(ev.business_name, ev.submitter_email, ev)}</td>
                 <td style="text-align: center;">${wgThumb(ev.image_url)}</td>
                 <td>
                     <strong>${escapeHtml(ev.title)}</strong>
@@ -3628,7 +3647,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 const approvalHtml = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
   <div style="text-align: center; margin-bottom: 24px;">
-    <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+    <img src="https://welcomeeg.ca/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
   </div>
   <div style="text-align: center; margin-bottom: 20px;">
     <span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #a7f3d0;">
@@ -4166,7 +4185,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         const approvalHtml = `
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 30px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
   <div style="text-align: center; margin-bottom: 24px;">
-    <img src="https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
+    <img src="https://welcomeeg.ca/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="max-width: 240px; height: auto;" />
   </div>
   <div style="text-align: center; margin-bottom: 20px;">
     <span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 9999px; border: 1px solid #a7f3d0;">
@@ -6120,7 +6139,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
                 return `<tr>
                     <td style="text-align: center;"><input type="checkbox" class="dining-bulk-cb" value="${item.id}" onchange="updateDiningBulkCount()"></td>
-                    <td>${wgBizCell(item.business_name || "Restaurant", item.submitter_email)}</td>
+                    <td>${wgBizCell(item.business_name || "Restaurant", item.submitter_email, item)}</td>
                     <td style="text-align: center;">${wgThumb(item.image_url)}</td>
                     <td>
                         <strong style="color:#0f172a;">${escapeHtml(cleanTitle)}</strong>
@@ -6553,7 +6572,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
                 return `<tr>
                     <td style="text-align: center;"><input type="checkbox" class="sale-bulk-cb" value="${sale.id}" onchange="updateSaleBulkCount()"></td>
-                    <td>${wgBizCell(sale.business_name || "Merchant", sale.submitter_email)}</td>
+                    <td>${wgBizCell(sale.business_name || "Merchant", sale.submitter_email, sale)}</td>
                     <td style="text-align: center;">${wgThumb(sale.image_url)}</td>
                     <td>
                         <strong>${escapeHtml(sale.title || "")}</strong>
@@ -7693,27 +7712,41 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     return `
                     <form class="url-import-draft" data-index="${i}" style="border:1px solid #ddd6fe; background:#faf5ff; border-radius:12px; padding:14px;">
                         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
-                            <strong style="color:#5b21b6;">Draft ${i + 1} of ${drafts.length}: ${escapeHtml(d.kind === "sale" ? "Sale" : d.kind === "dining" ? "Dining special" : d.kind === "news" ? "News story" : "Event")}</strong>
+                            <strong style="color:#5b21b6;">Draft ${i + 1} of ${drafts.length}: ${escapeHtml(d._isBusiness ? "Business Page" : d.kind === "sale" ? "Sale" : d.kind === "dining" ? "Dining special" : d.kind === "news" ? "News story" : "Event")}</strong>
                             ${d.image_url ? `<img src="${escapeHtml(d.image_url)}" alt="Image found on the page" style="width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1;">` : ""}
                         </div>
+                        ${d._alreadyOnSite ? `<div style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; border-radius:8px; padding:8px 10px; font-size:13px; font-weight:700; margin-bottom:10px;">&#9888;&#65039; Already on site: ${escapeHtml(d._alreadyOnSite)} (Discard to skip, or edit &amp; save anyway)</div>` : ""}
                         ${typeof d.confidence === "number" ? `<div class="wg-conf wg-conf-${wgConfidenceLevel(d.confidence)}" style="display:inline-block; margin-bottom:8px;">AI confidence ${Math.round(d.confidence)}/100${d.confidence_reason ? " — " + escapeHtml(d.confidence_reason) : ""}</div>` : ""}
                         ${(d.warnings || []).length ? `<div style="background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:8px; padding:8px 10px; font-size:12px; margin-bottom:10px;"><strong>Check:</strong> ${d.warnings.map(escapeHtml).join(" &middot; ")}</div>` : ""}
                         <div style="display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-                            ${field(i, "title", "Title *", d.title, { required: true })}
-                            ${field(i, "business_name", "Business / host *", d.business_name, { required: true })}
-                            ${field(i, "category", "Category", d.category === "eventbrite_meetup" ? "business_event" : d.category, { select: CATS })}
-                            ${field(i, "event_date_label", "Date line shown on the site *", d.date_label, { required: true })}
-                            ${field(i, "event_start_date", "Start date", d.start_date || "", { type: "date", clearable: true })}
-                            ${field(i, "expires_after", "Last day / ends (optional — auto-archives next day for single-day)", initialExpires, { type: "date", clearable: true })}
-                            ${field(i, "location", "Location *", d.location, { required: true })}
-                            ${field(i, "link", "Link (official page)", d.link || sourceUrl)}
-                            ${field(i, "image_url", "Image address (optional)", d.image_url || "")}
-                            ${field(i, "submitter_email", "Submitter email *", "crawler@welcomeeg.ca", { type: "email", required: true })}
-                            ${field(i, "status", "Save as", importSaveAs(), { select: [["pending", "Pending (review, then approve)"], ["approved", "Approved (live now)"]] })}
-                            ${field(i, "community", "Community Area", wgCommunityFromAddress(d.location) || "East Gwillimbury", { select: [["East Gwillimbury", "All East Gwillimbury"]].concat(WG_COMMUNITIES.map(c => [c, c]), [["Out of Area", "Out of Area"]]) })}
-                            ${field(i, "price_text", "Price / deal text", d.price_text || "")}
-                            ${field(i, "contact_phone", "Contact phone", d.contact_phone || "")}
-                            ${field(i, "summary", "Summary *", cleanSummary, { textarea: true, wide: true })}
+                            ${d._isBusiness ? `
+                                ${field(i, "name", "Business Name *", d.name || d.business_name, { required: true })}
+                                ${field(i, "category", "Business Category *", d.category || "Local Business", { required: true })}
+                                ${field(i, "location", "Street Address *", d.location || "East Gwillimbury, ON", { required: true })}
+                                ${field(i, "community", "Community Area", wgCommunityFromAddress(d.location) || d.community || "East Gwillimbury", { select: [["East Gwillimbury", "All East Gwillimbury"]].concat(WG_COMMUNITIES.map(c => [c, c]), [["Out of Area", "Out of Area"]]) })}
+                                ${field(i, "phone", "Phone", d.phone || "")}
+                                ${field(i, "hours", "Hours", d.hours || "")}
+                                ${field(i, "link", "Website Link", d.link || sourceUrl)}
+                                ${field(i, "image_url", "Image address (optional)", d.image_url || "")}
+                                ${field(i, "status", "Save as", importSaveAs(), { select: [["pending", "Pending (review, then approve)"], ["approved", "Approved (live now)"]] })}
+                                ${field(i, "notes", "Business Description *", d.notes || d.summary || "", { textarea: true, wide: true, required: true })}
+                            ` : `
+                                ${field(i, "title", "Title *", d.title, { required: true })}
+                                ${field(i, "business_name", "Business / host *", d.business_name, { required: true })}
+                                ${field(i, "category", "Category", d.category === "eventbrite_meetup" ? "business_event" : d.category, { select: CATS })}
+                                ${field(i, "event_date_label", "Date line shown on the site *", d.date_label, { required: true })}
+                                ${field(i, "event_start_date", "Start date", d.start_date || "", { type: "date", clearable: true })}
+                                ${field(i, "expires_after", "Last day / ends (optional — auto-archives next day for single-day)", initialExpires, { type: "date", clearable: true })}
+                                ${field(i, "location", "Location *", d.location, { required: true })}
+                                ${field(i, "link", "Link (official page)", d.link || sourceUrl)}
+                                ${field(i, "image_url", "Image address (optional)", d.image_url || "")}
+                                ${field(i, "submitter_email", "Submitter email *", "crawler@welcomeeg.ca", { type: "email", required: true })}
+                                ${field(i, "status", "Save as", importSaveAs(), { select: [["pending", "Pending (review, then approve)"], ["approved", "Approved (live now)"]] })}
+                                ${field(i, "community", "Community Area", wgCommunityFromAddress(d.location) || "East Gwillimbury", { select: [["East Gwillimbury", "All East Gwillimbury"]].concat(WG_COMMUNITIES.map(c => [c, c]), [["Out of Area", "Out of Area"]]) })}
+                                ${field(i, "price_text", "Price / deal text", d.price_text || "")}
+                                ${field(i, "contact_phone", "Contact phone", d.contact_phone || "")}
+                                ${field(i, "summary", "Summary *", cleanSummary, { textarea: true, wide: true })}
+                            `}
                         </div>
                         <div class="draft-error-box" style="display:none; margin-top:12px; padding:10px 12px; border-radius:8px; background:#dc2626; color:#ffffff; font-size:13px; font-weight:700;"></div>
                         <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
@@ -7737,7 +7770,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                 render();
                 status("Reading the page and drafting the listing. This usually takes 10 to 40 seconds...");
                 try {
-                    const { data, error } = await client.functions.invoke("admin-extract-listing", { body: { url, hint: $("url-import-hint").value } });
+                    const hintVal = $("url-import-hint").value;
+                    const { data, error } = await client.functions.invoke("admin-extract-listing", { body: { url, hint: hintVal, mode: hintVal === "business" ? "business" : undefined } });
                     if (error) {
                         let msg = error.message || "The import failed.";
                         try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
@@ -7746,9 +7780,40 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                         status(msg, "bad");
                         return;
                     }
-                    drafts = (data && data.listings) || [];
+                    const normKey = (u) => String(u || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+                    const rawList = hintVal === "business"
+                        ? ((data && data.businesses) || []).map((b) => ({ ...b, _isBusiness: true }))
+                        : ((data && data.listings) || []);
+                    const seenDrafts = new Set();
+                    drafts = [];
+                    for (const item of rawList) {
+                        const dk = item._isBusiness
+                            ? `${normKey(item.link || url)}|${String(item.name || "").trim().toLowerCase()}`
+                            : `${normKey(item.link || url)}|${String(item.title || "").trim().toLowerCase()}|${String(item.start_date || item.event_start_date || "").trim()}`;
+                        if (seenDrafts.has(dk)) continue;
+                        seenDrafts.add(dk);
+                        drafts.push(item);
+                    }
                     if (!drafts.length) { status(`No listing found on that page. ${data && data.page_notes ? data.page_notes : ""}`, "bad"); return; }
-                    status(`Found ${drafts.length} listing${drafts.length === 1 ? "" : "s"}. Check each draft, then save the ones you want.${data.truncated ? " (Long page: only the first part was read.)" : ""}`, "ok");
+                    try {
+                        const normSrc = normKey(data.source_url || url);
+                        if (hintVal === "business") {
+                            const { data: exBiz } = await client.from("directory_listings").select("name, link").limit(500);
+                            for (const d of drafts) {
+                                const hit = (exBiz || []).find((b) => (normKey(b.link) && (normKey(b.link) === normKey(d.link) || normKey(b.link) === normSrc)) || (b.name && d.name && b.name.trim().toLowerCase() === d.name.trim().toLowerCase()));
+                                if (hit) d._alreadyOnSite = hit.name || hit.link;
+                            }
+                        } else {
+                            const { data: exEv } = await client.from("vendor_events").select("title, business_name, link, event_start_date").order("created_at", { ascending: false }).limit(500);
+                            for (const d of drafts) {
+                                const dLink = normKey(d.link || url);
+                                const dTitle = String(d.title || "").trim().toLowerCase();
+                                const hit = (exEv || []).find((r) => (dLink && normKey(r.link) === dLink && String(r.title || "").trim().toLowerCase() === dTitle) || (dTitle && String(r.title || "").trim().toLowerCase() === dTitle && String(r.business_name || "").trim().toLowerCase() === String(d.business_name || "").trim().toLowerCase()));
+                                if (hit) d._alreadyOnSite = `${hit.title} (${hit.business_name || ""})`;
+                            }
+                        }
+                    } catch (_) {}
+                    status(`Found ${drafts.length} ${hintVal === "business" ? "business" : "listing"}${drafts.length === 1 ? "" : "s"}. Check each draft, then save the ones you want.${data.truncated ? " (Long page: only the first part was read.)" : ""}`, "ok");
                     render(data.source_url, data.page_notes);
                 } catch (err) {
                     status("The import failed: " + friendlyImportError(err && err.message ? err.message : err, url), "bad");
@@ -7806,8 +7871,42 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     status(msg, "bad");
                 };
                 if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+                const draft = drafts[Number(form.dataset.index)] || {};
                 const rec = {};
                 form.querySelectorAll("[data-key]").forEach((el) => { rec[el.dataset.key] = el.value.trim(); });
+                if (draft._isBusiness) {
+                    if (!rec.name || !rec.location || !rec.notes) { showDraftErr(`Draft ${Number(form.dataset.index) + 1}: fill in Business Name, Street Address, and Description.`, ["name", "location", "notes"]); return false; }
+                    const bizLink = wgNormalizeLink(rec.link);
+                    if (bizLink === null) { showDraftErr("Flag: Link — Please check the link, for example https://yourbusiness.ca", ["link"]); return false; }
+                    if (rec.image_url && !/^https:\/\//i.test(rec.image_url)) { showDraftErr("Flag: Image address — Must start with https://", ["image_url"]); return false; }
+                    const slugBase = String(rec.name || "business").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 70) || "business";
+                    const bizRecord = {
+                        name: rec.name,
+                        slug: `${slugBase}-${Date.now().toString(36).slice(-4)}`,
+                        category: rec.category || "Local Business",
+                        community: rec.community || "East Gwillimbury",
+                        location: wgNormalizeAddress(rec.location, rec.community),
+                        phone: rec.phone || null,
+                        hours: rec.hours || null,
+                        link: bizLink || null,
+                        notes: rec.notes,
+                        image_url: rec.image_url || null,
+                        listing_type: "business",
+                        status: (rec.status === "pending" || rec.status === "approved") ? rec.status : importSaveAs()
+                    };
+                    const client = window.GeorginaStore.getClient();
+                    const saveBtn = form.querySelector('button[type="submit"]');
+                    saveBtn.disabled = true;
+                    const { error: bizErr } = await client.from("directory_listings").insert([bizRecord]);
+                    saveBtn.disabled = false;
+                    if (bizErr) { showDraftErr("Could not save business: " + bizErr.message); return false; }
+                    const draftIdx = Number(form.dataset.index);
+                    if (!isNaN(draftIdx) && draftIdx >= 0 && draftIdx < drafts.length) drafts.splice(draftIdx, 1);
+                    if (doRender) render();
+                    if (reload && typeof loadAdminData === "function") await loadAdminData();
+                    status(`Saved business "${bizRecord.name}".`, "ok");
+                    return true;
+                }
                 for (const k of ["title", "business_name", "event_date_label", "location", "summary", "submitter_email"]) {
                     if (!rec[k]) { showDraftErr(`Flag: ${k} — Fill in every field marked *.`, [k]); return false; }
                 }
@@ -7871,6 +7970,8 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     const msg = String(error.message || "");
                     if (/uq_vendor_events_biz_date_title/i.test(msg)) {
                         showDraftErr("Flag: Title, Business / host & Start date — A listing with this exact business, date, and title already exists.", ["title", "business_name", "event_start_date"]);
+                    } else if (/vendor_events_image_url_check/i.test(msg)) {
+                        showDraftErr("Flag: Image address — Must be a valid https:// URL or uploaded photo.", ["image_url"]);
                     } else {
                         showDraftErr("Could not save: " + msg);
                     }

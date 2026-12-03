@@ -523,15 +523,31 @@ Deno.serve(async (req) => {
     const out = (validated.success ? validated.data : rawOut) as any;
     if (!out) return json({ error: "The AI reply could not be read. Try again." }, 502, req);
     const allowedImages = new Set(d.images);
+    const normUrlKey = (u: string) => String(u || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    const seenListings = new Set<string>();
+    const dedupedListings: any[] = [];
     for (const l of (out.listings || [])) {
       // Never pass along an image address the page did not contain
       if (l.image_url && !allowedImages.has(l.image_url) && !d.jsonLd.includes(l.image_url) && !Object.values(d.meta).includes(l.image_url)) l.image_url = null;
       if (!/^https?:\/\//i.test(l.link)) l.link = page.finalUrl;
+      const key = `${normUrlKey(l.link)}|${String(l.title || "").trim().toLowerCase()}|${String(l.event_start_date || "").trim()}`;
+      if (seenListings.has(key)) continue;
+      seenListings.add(key);
+      dedupedListings.push(l);
     }
+    out.listings = dedupedListings;
+
+    const seenBusinesses = new Set<string>();
+    const dedupedBusinesses: any[] = [];
     for (const b of (out.businesses || [])) {
       if (b.image_url && !allowedImages.has(b.image_url) && !d.jsonLd.includes(b.image_url) && !Object.values(d.meta).includes(b.image_url)) b.image_url = null;
       if (!/^https?:\/\//i.test(b.link)) b.link = page.finalUrl;
+      const key = `${normUrlKey(b.link)}|${String(b.name || "").trim().toLowerCase()}`;
+      if (seenBusinesses.has(key)) continue;
+      seenBusinesses.add(key);
+      dedupedBusinesses.push(b);
     }
+    out.businesses = dedupedBusinesses;
     return json({ source_url: page.finalUrl, truncated: d.truncated, mode, ...out }, 200, req);
   } catch (e) {
     console.error("admin-extract-listing:", e);

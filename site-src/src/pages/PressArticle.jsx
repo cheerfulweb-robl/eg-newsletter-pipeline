@@ -163,7 +163,7 @@ export default function PressArticle() {
       "name": "Welcome East Gwillimbury",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://welcomeeg.ca/welcome-eg-logo.png"
+        "url": "https://welcomeeg.ca/welcomeeg-logo-header.png"
       }
     },
     "about": {

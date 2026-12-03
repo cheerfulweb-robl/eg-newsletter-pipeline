@@ -44,13 +44,13 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcomeeg-logo-header.png';">
                 </a>
             </div>
             <nav class="site-header-nav" id="unverified-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -99,6 +99,7 @@
                             <option value="pending_email">Pending Email Verification</option>
                             <option value="approved">Approved</option>
                             <option value="rejected">Rejected</option>
+                            <option value="hidden">Hidden</option>
                             <option value="">All Submissions</option>
                         </select>
                         <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; margin:0;">
@@ -120,6 +121,15 @@
             <div id="panel-reps" class="card" style="display:none;">
                 <div id="reps-list"><p style="color:#64748b;">Loading reports...</p></div>
             </div>
+
+            <details class="wg-admin-guide" style="margin-top:20px;">
+                <summary><span>&#128214; Help Guide: York Region Lights Moderation</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>View &amp; Edit Every Submitted Field:</strong> Both <strong>Submissions</strong> (pending, approved, rejected, or hidden) and <strong>Published / Hidden</strong> cards display all submitted details—type, community, title, private &amp; public address, exact coordinates (with Google Maps pin link), viewing hours, features, description, consent, and photos. Click <strong>Edit All Fields</strong> or <strong>Edit</strong> to update any field inline.</li>
+                    <li><strong>Automatic Privacy Protection:</strong> Switching <strong>Public Address Precision</strong> to <em>Street Only</em> automatically strips house numbers from the public label and rounds the public map pin to ~100 m while keeping the exact private pin intact for staff.</li>
+                    <li><strong>Photo &amp; Bulk Moderation:</strong> Approve or reject photos individually or in bulk per listing (approved photos promote automatically to public storage even if a display is currently hidden), or use the submission checkboxes to bulk-approve or reject queued displays.</li>
+                </ol>
+            </details>
         </main>
     </div>
 
@@ -130,7 +140,7 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-footer.png';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -223,6 +233,25 @@
         var cachedSubs = [];
         var cachedDisps = [];
         var cachedReps = [];
+        var cachedCommunities = [
+            { slug: "keswick", name: "Keswick", municipality: "Georgina" },
+            { slug: "sutton", name: "Sutton", municipality: "Georgina" },
+            { slug: "jacksons-point", name: "Jackson's Point", municipality: "Georgina" },
+            { slug: "pefferlaw", name: "Pefferlaw", municipality: "Georgina" },
+            { slug: "willow-beach", name: "Willow Beach", municipality: "Georgina" },
+            { slug: "holland-landing", name: "Holland Landing", municipality: "East Gwillimbury" },
+            { slug: "sharon", name: "Sharon", municipality: "East Gwillimbury" },
+            { slug: "queensville", name: "Queensville", municipality: "East Gwillimbury" },
+            { slug: "mount-albert", name: "Mount Albert", municipality: "East Gwillimbury" }
+        ];
+        var FEATURE_OPTIONS = [
+            { id: "music", label: "Synced to Music" },
+            { id: "animated", label: "Animated Lights" },
+            { id: "traditional", label: "Traditional / Classic" },
+            { id: "inflatables", label: "Inflatables" },
+            { id: "accessible", label: "Accessible Viewing" }
+        ];
+        var editingSubId = null;
 
         function esc(v) {
             return String(v == null ? "" : v)
@@ -231,6 +260,69 @@
         }
         function formatPillText(v) {
             return String(v == null ? "" : v).replace(/_/g, " ").trim().toUpperCase();
+        }
+        function normFeatures(raw) {
+            return Array.isArray(raw) ? raw.map(function (x) { return String(x || "").trim().toLowerCase(); }).filter(Boolean) : [];
+        }
+        function formatFeatureLabels(raw) {
+            var arr = normFeatures(raw);
+            if (!arr.length) return "None selected";
+            return arr.map(function (id) {
+                var hit = FEATURE_OPTIONS.find(function (f) { return f.id === id; });
+                return hit ? hit.label : id;
+            }).join(", ");
+        }
+        function buildCommunityOptions(selectedSlug) {
+            var sel = String(selectedSlug || "").trim();
+            var list = cachedCommunities.slice();
+            if (sel && !list.some(function (c) { return c.slug === sel; })) {
+                list.unshift({ slug: sel, name: sel, municipality: "" });
+            }
+            return list.map(function (c) {
+                var lbl = c.municipality ? (c.name + " (" + c.municipality + ")") : c.name;
+                return '<option value="' + esc(c.slug) + '"' + (c.slug === sel ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+            }).join("");
+        }
+        function buildFeatureCheckboxes(prefix, itemId, rawFeatures) {
+            var active = normFeatures(rawFeatures);
+            return '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">' +
+                FEATURE_OPTIONS.map(function (f) {
+                    var chk = active.indexOf(f.id) !== -1 ? " checked" : "";
+                    return '<label style="display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; font-size:16px; font-weight:600; cursor:pointer;">' +
+                        '<input type="checkbox" class="' + prefix + '-feat" data-item-id="' + esc(itemId) + '" value="' + esc(f.id) + '"' + chk + '> ' + esc(f.label) + '</label>';
+                }).join("") + '</div>';
+        }
+        function renderPhotoGallery(photos, subId, fallbackAlt) {
+            var list = Array.isArray(photos) ? photos : [];
+            if (!list.length) return "";
+            var toolbarSubId = subId || (list[0] && list[0].submission_id) || "";
+            var cards = list.map(function (p) {
+                var rawSrc = p.public_url || p.signed_url || "";
+                var src = /^https?:\/\//i.test(String(rawSrc)) ? String(rawSrc) : "";
+                var pStatus = String(p.status || "pending").toLowerCase();
+                var pPillCls = pStatus === "approved" ? "cm-pill-approved" : ((pStatus === "rejected" || pStatus === "removed") ? "cm-pill-hidden" : "cm-pill-pending");
+                var cardCls = pStatus === "approved" ? " is-approved" : ((pStatus === "rejected" || pStatus === "removed") ? " is-rejected" : "");
+                var effSubId = subId || p.submission_id || "";
+                return '<div class="cm-photo-card' + cardCls + '">' +
+                    '<div class="cm-photo-head">' +
+                    (effSubId ? '<label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; cursor:pointer; margin:0;"><input type="checkbox" class="cm-photo-chk" data-sub-id="' + esc(effSubId) + '" data-photo-id="' + esc(p.id) + '"> Select</label>' : '<span></span>') +
+                    '<span class="cm-photo-pill ' + pPillCls + '">' + esc(formatPillText(pStatus)) + '</span>' +
+                    '</div>' +
+                    (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(src) + '" alt="' + esc(p.alt_text || fallbackAlt) + '"></a>' : '<div style="height:104px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; border-radius:6px; font-size:12px; color:#64748b;">No preview</div>') +
+                    (effSubId ? '<div class="cm-photo-actions">' +
+                    '<button type="button" class="btn btn-primary btn-sm" data-action="approve-photo" data-sub-id="' + esc(effSubId) + '" data-photo-id="' + esc(p.id) + '">Approve</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" data-action="reject-photo" data-sub-id="' + esc(effSubId) + '" data-photo-id="' + esc(p.id) + '">Reject</button>' +
+                    '</div>' : '') + '</div>';
+            }).join("");
+            var toolbar = toolbarSubId ? (
+                '<div class="cm-photo-toolbar">' +
+                '<label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; margin:0;">' +
+                '<input type="checkbox" class="cm-photo-select-all" data-sub-id="' + esc(toolbarSubId) + '"> Select All Images (' + list.length + ')</label>' +
+                '<button type="button" class="btn btn-primary btn-sm" data-action="bulk-approve-photos" data-sub-id="' + esc(toolbarSubId) + '" disabled>Approve Selected (0)</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-action="bulk-reject-photos" data-sub-id="' + esc(toolbarSubId) + '" disabled>Reject Selected (0)</button>' +
+                '</div>'
+            ) : '<div style="font-size:13px; font-weight:700; color:#334155; margin-top:8px;">Submitted Photos (' + list.length + ')</div>';
+            return toolbar + '<div class="cm-thumbs">' + cards + '</div>';
         }
 
         function showAlert(msg, type) {
@@ -270,6 +362,9 @@
             }
             try {
                 var data = await callAdmin({ action: "list" });
+                if (Array.isArray(data.communities) && data.communities.length) {
+                    cachedCommunities = data.communities;
+                }
                 cachedSubs = data.submissions || [];
                 cachedDisps = data.displays || [];
                 cachedReps = data.reports || [];
@@ -317,13 +412,14 @@
             }
         }
 
-        function updateBulkPhotoButtons(subId) {
-            var chks = Array.prototype.slice.call(document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]'));
+        function updateBulkPhotoButtons(containerId, subId) {
+            var root = document.getElementById(containerId) || document;
+            var chks = Array.prototype.slice.call(root.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]'));
             var checked = chks.filter(function (c) { return c.checked; });
             var n = checked.length;
-            var btnApp = document.querySelector('button[data-action="bulk-approve-photos"][data-sub-id="' + subId + '"]');
-            var btnRej = document.querySelector('button[data-action="bulk-reject-photos"][data-sub-id="' + subId + '"]');
-            var chkAll = document.querySelector('.cm-photo-select-all[data-sub-id="' + subId + '"]');
+            var btnApp = root.querySelector('button[data-action="bulk-approve-photos"][data-sub-id="' + subId + '"]');
+            var btnRej = root.querySelector('button[data-action="bulk-reject-photos"][data-sub-id="' + subId + '"]');
+            var chkAll = root.querySelector('.cm-photo-select-all[data-sub-id="' + subId + '"]');
             if (btnApp) {
                 btnApp.disabled = n === 0;
                 btnApp.textContent = "Approve Selected (" + n + ")";
@@ -348,36 +444,50 @@
                 return;
             }
             el.innerHTML = list.map(function (s) {
-                var subPhotos = Array.isArray(s.photos) ? s.photos : [];
-                var photosHtml = subPhotos.map(function (p) {
-                    var src = p.public_url || p.signed_url;
-                    var pStatus = String(p.status || "pending").toLowerCase();
-                    var pPillCls = pStatus === "approved" ? "cm-pill-approved" : ((pStatus === "rejected" || pStatus === "removed") ? "cm-pill-hidden" : "cm-pill-pending");
-                    var cardCls = pStatus === "approved" ? " is-approved" : ((pStatus === "rejected" || pStatus === "removed") ? " is-rejected" : "");
-                    return '<div class="cm-photo-card' + cardCls + '">' +
-                        '<div class="cm-photo-head">' +
-                        '<label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; cursor:pointer; margin:0;">' +
-                        '<input type="checkbox" class="cm-photo-chk" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '"> Select</label>' +
-                        '<span class="cm-photo-pill ' + pPillCls + '">' + esc(formatPillText(pStatus)) + '</span>' +
-                        '</div>' +
-                        (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(src) + '" alt="' + esc(p.alt_text || s.title) + '"></a>' : '<div style="height:104px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; border-radius:6px; font-size:12px; color:#64748b;">No preview</div>') +
-                        '<div class="cm-photo-actions">' +
-                        '<button type="button" class="btn btn-primary btn-sm" data-action="approve-photo" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '">Approve</button>' +
-                        '<button type="button" class="btn btn-secondary btn-sm" data-action="reject-photo" data-sub-id="' + esc(s.id) + '" data-photo-id="' + esc(p.id) + '">Reject</button>' +
-                        '</div></div>';
-                }).join("");
-
-                var photoSection = "";
-                if (subPhotos.length) {
-                    photoSection = '<div class="cm-photo-toolbar">' +
-                        '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; margin:0;">' +
-                        '<input type="checkbox" class="cm-photo-select-all" data-sub-id="' + esc(s.id) + '"> Select All Images (' + subPhotos.length + ')</label>' +
-                        '<button type="button" class="btn btn-primary btn-sm" data-action="bulk-approve-photos" data-sub-id="' + esc(s.id) + '" disabled>Approve Selected (0)</button>' +
-                        '<button type="button" class="btn btn-secondary btn-sm" data-action="bulk-reject-photos" data-sub-id="' + esc(s.id) + '" disabled>Reject Selected (0)</button>' +
-                        '</div><div class="cm-thumbs">' + photosHtml + '</div>';
-                }
-
+                var photoSection = renderPhotoGallery(s.photos, s.id, s.title);
                 var pill = s.status === "approved" ? "cm-pill-approved" : (s.status === "rejected" ? "cm-pill-hidden" : "cm-pill-pending");
+                var isEditing = editingSubId === s.id;
+                var latStr = s.lat != null && isFinite(Number(s.lat)) ? Number(s.lat).toFixed(6) : "";
+                var lonStr = s.lon != null && isFinite(Number(s.lon)) ? Number(s.lon).toFixed(6) : "";
+                var mapLink = (latStr && lonStr) ? ' &bull; <a href="https://www.google.com/maps?q=' + esc(latStr) + ',' + esc(lonStr) + '" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:700;">View Pin &nearr;</a>' : '';
+                var editForm = isEditing ? (
+                    '<div style="width:100%; margin-top:12px; padding:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; display:grid; gap:10px;">' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Submission Type<select class="form-control cm-sub-edit-kind" data-sub-id="' + esc(s.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="homeowner"' + (s.nomination_kind === "homeowner" ? ' selected' : '') + '>My Own Home (Homeowner)</option>' +
+                            '<option value="community"' + (s.nomination_kind === "community" ? ' selected' : '') + '>Neighbour / Street Nomination</option>' +
+                            '<option value="business"' + (s.nomination_kind === "business" ? ' selected' : '') + '>Participating Business</option>' +
+                        '</select></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Community<select class="form-control cm-sub-edit-comm" data-sub-id="' + esc(s.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' + buildCommunityOptions(s.community_slug) + '</select></label>' +
+                    '</div>' +
+                    '<label style="font-size:16px; font-weight:700;">Display Title<input type="text" class="form-control cm-sub-edit-title" data-sub-id="' + esc(s.id) + '" value="' + esc(s.title || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '<label style="font-size:16px; font-weight:700;">Street Address (Private)<input type="text" class="form-control cm-sub-edit-addr" data-sub-id="' + esc(s.id) + '" value="' + esc(s.private_address || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Map Pin Latitude<input type="text" inputmode="decimal" class="form-control cm-sub-edit-lat" data-sub-id="' + esc(s.id) + '" value="' + esc(latStr) + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Map Pin Longitude<input type="text" inputmode="decimal" class="form-control cm-sub-edit-lon" data-sub-id="' + esc(s.id) + '" value="' + esc(lonStr) + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Viewing Hours<input type="text" class="form-control cm-sub-edit-hours" data-sub-id="' + esc(s.id) + '" value="' + esc(s.viewing_hours || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Homeowner Consent<select class="form-control cm-sub-edit-consent" data-sub-id="' + esc(s.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="exact_address"' + (s.consent_scope === "exact_address" ? ' selected' : '') + '>Exact Address Consented</option>' +
+                            '<option value="street_only"' + (s.consent_scope !== "exact_address" ? ' selected' : '') + '>Street Only (No Exact Consent)</option>' +
+                        '</select></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Submission Status<select class="form-control cm-sub-edit-status" data-sub-id="' + esc(s.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="pending_review"' + (s.status === "pending_review" ? ' selected' : '') + '>Pending Review</option>' +
+                            '<option value="pending_consent"' + (s.status === "pending_consent" ? ' selected' : '') + '>Pending Consent</option>' +
+                            '<option value="pending_email"' + (s.status === "pending_email" ? ' selected' : '') + '>Pending Email</option>' +
+                            '<option value="approved"' + (s.status === "approved" ? ' selected' : '') + '>Approved</option>' +
+                            '<option value="rejected"' + (s.status === "rejected" ? ' selected' : '') + '>Rejected</option>' +
+                            '<option value="hidden"' + (s.status === "hidden" ? ' selected' : '') + '>Hidden</option>' +
+                        '</select></label>' +
+                    '</div>' +
+                    '<label style="font-size:16px; font-weight:700;">Description<textarea class="form-control cm-sub-edit-desc" data-sub-id="' + esc(s.id) + '" rows="3" style="margin-top:4px; font-size:16px;">' + esc(s.description || "") + '</textarea></label>' +
+                    '<div><div style="font-size:16px; font-weight:700;">Features</div>' + buildFeatureCheckboxes("cm-sub-edit", s.id, s.features) + '</div>' +
+                    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">' +
+                        '<button type="button" class="btn btn-primary btn-sm" style="min-height:44px; font-size:16px;" data-action="save-sub-edit" data-sub-id="' + esc(s.id) + '">Save Submission Changes</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="cancel-sub-edit" data-sub-id="' + esc(s.id) + '">Cancel</button>' +
+                    '</div></div>'
+                ) : "";
                 return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; background:#fff;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">' +
                     '<div style="display:flex; align-items:center; gap:8px;">' +
@@ -386,14 +496,16 @@
                     '</div>' +
                     '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><span class="cm-pill ' + pill + '">' + esc(formatPillText(s.status)) + '</span> <span class="cm-pill cm-pill-consent">CONSENT: ' + esc(formatPillText(s.consent_scope)) + '</span></div>' +
                     '</div>' +
-                    '<p style="margin:6px 0; font-size:12px; color:#334155;"><strong>Private Address:</strong> ' + esc(s.private_address) + ' (' + esc(Number(s.lat).toFixed(5)) + ', ' + esc(Number(s.lon).toFixed(5)) + ') &bull; <strong>Kind:</strong> ' + esc(s.nomination_kind) + ' &bull; <strong>Site:</strong> ' + esc(s.source_site_id) + '</p>' +
-                    (s.description ? '<p style="margin:4px 0; font-size:13px; color:#1e293b;">' + esc(s.description) + '</p>' : '') +
+                    '<p style="margin:6px 0; font-size:16px; color:#334155;"><strong>Street Address:</strong> ' + esc(s.private_address || "—") + ' (' + esc(latStr || "—") + ', ' + esc(lonStr || "—") + ')' + mapLink + ' &bull; <strong>Type:</strong> ' + esc(s.nomination_kind || "—") + ' &bull; <strong>Site:</strong> ' + esc(s.source_site_id || "—") + '</p>' +
+                    '<p style="margin:4px 0; font-size:16px; color:#334155;"><strong>Viewing Hours:</strong> ' + esc(s.viewing_hours || "Not specified") + ' &bull; <strong>Features:</strong> ' + esc(formatFeatureLabels(s.features)) + '</p>' +
+                    (s.description ? '<p style="margin:4px 0; font-size:16px; color:#1e293b;"><strong>Description:</strong> ' + esc(s.description) + '</p>' : '') +
                     photoSection +
                     '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
-                    '<button type="button" class="btn btn-primary btn-sm" data-action="approve" data-sub-id="' + esc(s.id) + '">Approve &amp; Publish</button>' +
-                    '<button type="button" class="btn btn-secondary btn-sm" data-action="reject" data-sub-id="' + esc(s.id) + '">Reject</button>' +
-                    '<button type="button" class="btn btn-danger btn-sm" style="background:#dc2626; color:#fff;" data-action="block_address" data-sub-id="' + esc(s.id) + '">Reject &amp; Block Address</button>' +
-                    '</div></div>';
+                    '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="edit-sub" data-sub-id="' + esc(s.id) + '">' + (isEditing ? 'Editing...' : 'Edit All Fields') + '</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" style="min-height:44px; font-size:16px;" data-action="approve" data-sub-id="' + esc(s.id) + '">Approve &amp; Publish</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="reject" data-sub-id="' + esc(s.id) + '">Reject</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" style="min-height:44px; font-size:16px; background:#dc2626; color:#fff;" data-action="block_address" data-sub-id="' + esc(s.id) + '">Reject &amp; Block Address</button>' +
+                    '</div>' + editForm + '</div>';
             }).join("");
             updateBulkSubButtons();
         };
@@ -405,26 +517,71 @@
             el.innerHTML = cachedDisps.map(function (d) {
                 var pill = d.status === "approved" ? "cm-pill-approved" : "cm-pill-hidden";
                 var isEditing = editingDispId === d.id;
+                var latVal = d.lat != null ? d.lat : d.public_lat;
+                var lonVal = d.lon != null ? d.lon : d.public_lon;
+                var latStr = latVal != null && isFinite(Number(latVal)) ? Number(latVal).toFixed(6) : "";
+                var lonStr = lonVal != null && isFinite(Number(lonVal)) ? Number(lonVal).toFixed(6) : "";
+                var mapLink = (latStr && lonStr) ? ' &bull; <a href="https://www.google.com/maps?q=' + esc(latStr) + ',' + esc(lonStr) + '" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:700;">View Pin &nearr;</a>' : '';
+                var photoSection = renderPhotoGallery(d.photos, d.submission_id || "", d.title);
                 var editForm = isEditing ? (
-                    '<div style="width:100%; margin-top:10px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; display:grid; gap:8px;">' +
-                    '<label style="font-size:12px; font-weight:700;">Title<input type="text" class="form-control cm-edit-title" data-disp-id="' + esc(d.id) + '" value="' + esc(d.title || "") + '" style="margin-top:4px;"></label>' +
-                    '<label style="font-size:12px; font-weight:700;">Public Address Label<input type="text" class="form-control cm-edit-addr" data-disp-id="' + esc(d.id) + '" value="' + esc(d.public_address_label || "") + '" style="margin-top:4px;"></label>' +
-                    '<label style="font-size:12px; font-weight:700;">Viewing Hours<input type="text" class="form-control cm-edit-hours" data-disp-id="' + esc(d.id) + '" value="' + esc(d.viewing_hours || "") + '" style="margin-top:4px;"></label>' +
-                    '<label style="font-size:12px; font-weight:700;">Description<textarea class="form-control cm-edit-desc" data-disp-id="' + esc(d.id) + '" rows="2" style="margin-top:4px;">' + esc(d.description || "") + '</textarea></label>' +
-                    '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-                    '<button type="button" class="btn btn-primary btn-sm" data-action="save-edit" data-disp-id="' + esc(d.id) + '">Save Changes</button>' +
-                    '<button type="button" class="btn btn-secondary btn-sm" data-action="cancel-edit" data-disp-id="' + esc(d.id) + '">Cancel</button>' +
+                    '<div style="width:100%; margin-top:12px; padding:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; display:grid; gap:10px;">' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Submission Type<select class="form-control cm-edit-kind" data-disp-id="' + esc(d.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="homeowner"' + (d.nomination_kind === "homeowner" ? ' selected' : '') + '>My Own Home (Homeowner)</option>' +
+                            '<option value="community"' + (d.nomination_kind === "community" ? ' selected' : '') + '>Neighbour / Street Nomination</option>' +
+                            '<option value="business"' + (d.nomination_kind === "business" ? ' selected' : '') + '>Participating Business</option>' +
+                        '</select></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Community<select class="form-control cm-edit-comm" data-disp-id="' + esc(d.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' + buildCommunityOptions(d.community_slug) + '</select></label>' +
+                    '</div>' +
+                    '<label style="font-size:16px; font-weight:700;">Display Title<input type="text" class="form-control cm-edit-title" data-disp-id="' + esc(d.id) + '" value="' + esc(d.title || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Full Street Address (Private)<input type="text" class="form-control cm-edit-priv-addr" data-disp-id="' + esc(d.id) + '" value="' + esc(d.private_address || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Public Address Label (Shown on Map)<input type="text" class="form-control cm-edit-addr" data-disp-id="' + esc(d.id) + '" value="' + esc(d.public_address_label || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Public Address Precision<select class="form-control cm-edit-prec" data-disp-id="' + esc(d.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="exact"' + (d.public_precision === "exact" ? ' selected' : '') + '>Exact Address</option>' +
+                            '<option value="street"' + (d.public_precision !== "exact" ? ' selected' : '') + '>Street Only</option>' +
+                        '</select></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Homeowner Consent<select class="form-control cm-edit-consent" data-disp-id="' + esc(d.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="exact_address"' + (d.consent_scope === "exact_address" ? ' selected' : '') + '>Exact Address Consented</option>' +
+                            '<option value="street_only"' + (d.consent_scope !== "exact_address" ? ' selected' : '') + '>Street Only</option>' +
+                        '</select></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Listing Status<select class="form-control cm-edit-status" data-disp-id="' + esc(d.id) + '" style="margin-top:4px; font-size:16px; min-height:44px;">' +
+                            '<option value="approved"' + (d.status === "approved" ? ' selected' : '') + '>Approved (Published)</option>' +
+                            '<option value="hidden"' + (d.status !== "approved" ? ' selected' : '') + '>Hidden</option>' +
+                        '</select></label>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">' +
+                        '<label style="font-size:16px; font-weight:700;">Map Pin Latitude<input type="text" inputmode="decimal" class="form-control cm-edit-lat" data-disp-id="' + esc(d.id) + '" value="' + esc(latStr) + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Map Pin Longitude<input type="text" inputmode="decimal" class="form-control cm-edit-lon" data-disp-id="' + esc(d.id) + '" value="' + esc(lonStr) + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                        '<label style="font-size:16px; font-weight:700;">Viewing Hours<input type="text" class="form-control cm-edit-hours" data-disp-id="' + esc(d.id) + '" value="' + esc(d.viewing_hours || "") + '" style="margin-top:4px; font-size:16px; min-height:44px;"></label>' +
+                    '</div>' +
+                    '<label style="font-size:16px; font-weight:700;">Description<textarea class="form-control cm-edit-desc" data-disp-id="' + esc(d.id) + '" rows="3" style="margin-top:4px; font-size:16px;">' + esc(d.description || "") + '</textarea></label>' +
+                    '<div><div style="font-size:16px; font-weight:700;">Features</div>' + buildFeatureCheckboxes("cm-edit", d.id, d.features) + '</div>' +
+                    photoSection +
+                    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">' +
+                    '<button type="button" class="btn btn-primary btn-sm" style="min-height:44px; font-size:16px;" data-action="save-edit" data-disp-id="' + esc(d.id) + '">Save Changes</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="cancel-edit" data-disp-id="' + esc(d.id) + '">Cancel</button>' +
                     '</div></div>'
                 ) : "";
-                return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px;">' +
+                return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; background:#fff;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-                    '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><strong>' + esc(d.title) + '</strong> &bull; ' + esc(d.public_address_label) + ' <span class="cm-pill ' + pill + '">' + esc(formatPillText(d.status)) + '</span> <span class="cm-pill cm-pill-consent">' + esc(formatPillText(d.public_precision)) + '</span></div>' +
+                    '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><strong>' + esc(d.title) + '</strong> &bull; ' + esc(d.public_address_label) + ' &bull; ' + esc(d.community_name || "") + (d.municipality ? ' (' + esc(d.municipality) + ')' : '') + ' <span class="cm-pill ' + pill + '">' + esc(formatPillText(d.status)) + '</span> <span class="cm-pill cm-pill-consent">' + esc(formatPillText(d.public_precision)) + '</span></div>' +
                     '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-                    '<button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-disp-id="' + esc(d.id) + '">' + (isEditing ? 'Editing...' : 'Edit') + '</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="edit" data-disp-id="' + esc(d.id) + '">' + (isEditing ? 'Editing...' : 'Edit') + '</button>' +
                     (d.status === "approved"
-                        ? '<button type="button" class="btn btn-secondary btn-sm" data-action="hide" data-disp-id="' + esc(d.id) + '">Hide</button>'
-                        : '<button type="button" class="btn btn-primary btn-sm" data-action="unhide" data-disp-id="' + esc(d.id) + '">Unhide</button>') +
-                    '</div></div>' + editForm + '</div>';
+                        ? '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="hide" data-disp-id="' + esc(d.id) + '">Hide</button>'
+                        : '<button type="button" class="btn btn-primary btn-sm" style="min-height:44px; font-size:16px;" data-action="unhide" data-disp-id="' + esc(d.id) + '">Unhide</button>') +
+                    '</div></div>' +
+                    '<div style="margin-top:8px; font-size:16px; color:#334155; display:grid; gap:4px;">' +
+                        '<div><strong>Private Address:</strong> ' + esc(d.private_address || "—") + ' (' + esc(latStr || "—") + ', ' + esc(lonStr || "—") + ')' + mapLink + '</div>' +
+                        '<div><strong>Type:</strong> ' + esc(d.nomination_kind || "homeowner") + ' &bull; <strong>Consent:</strong> ' + esc(formatPillText(d.consent_scope || "street_only")) + (d.source_site_id ? ' &bull; <strong>Site:</strong> ' + esc(d.source_site_id) : '') + ' &bull; <strong>Still Lit Confirmations:</strong> ' + esc(d.confirm_count || 0) + '</div>' +
+                        '<div><strong>Viewing Hours:</strong> ' + esc(d.viewing_hours || "Not specified") + ' &bull; <strong>Features:</strong> ' + esc(formatFeatureLabels(d.features)) + '</div>' +
+                        (d.description ? '<div><strong>Description:</strong> ' + esc(d.description) + '</div>' : '') +
+                    '</div>' +
+                    (!isEditing && Array.isArray(d.photos) && d.photos.length ? photoSection : '') +
+                    editForm + '</div>';
             }).join("");
         };
 
@@ -434,7 +591,7 @@
             el.innerHTML = cachedReps.map(function (r) {
                 return '<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px;">' +
                     '<div><strong>' + esc(r.display_title) + '</strong> (' + esc(r.public_address_label) + ') &bull; Reason: <strong>' + esc(r.reason) + '</strong></div>' +
-                    (r.private_details ? '<p style="margin:6px 0; font-size:12px; color:#475569;">' + esc(r.private_details) + '</p>' : '') +
+                    (r.private_details ? '<p style="margin:6px 0; font-size:16px; color:#475569;">' + esc(r.private_details) + '</p>' : '') +
                     '<div style="display:flex; gap:8px; margin-top:8px;">' +
                     '<button type="button" class="btn btn-secondary btn-sm" data-action="hide" data-disp-id="' + esc(r.display_id) + '">Hide Display</button>' +
                     '<button type="button" class="btn btn-primary btn-sm" data-action="resolve_report" data-rep-id="' + esc(r.id) + '">Mark Resolved</button>' +
@@ -523,32 +680,75 @@
                 if (t.classList.contains("cm-sub-chk")) {
                     updateBulkSubButtons();
                 } else if (t.classList.contains("cm-photo-chk")) {
-                    updateBulkPhotoButtons(t.getAttribute("data-sub-id"));
+                    updateBulkPhotoButtons("subs-list", t.getAttribute("data-sub-id"));
                 } else if (t.classList.contains("cm-photo-select-all")) {
                     var subId = t.getAttribute("data-sub-id");
                     var checked = t.checked;
-                    document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]').forEach(function (c) { c.checked = checked; });
-                    updateBulkPhotoButtons(subId);
+                    document.getElementById("subs-list").querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]').forEach(function (c) { c.checked = checked; });
+                    updateBulkPhotoButtons("subs-list", subId);
                 }
             });
 
-            document.getElementById("subs-list").addEventListener("click", function (e) {
+            document.getElementById("subs-list").addEventListener("click", async function (e) {
                 var btn = e.target.closest("button[data-action]");
                 if (!btn) return;
                 var action = btn.getAttribute("data-action");
                 var subId = btn.getAttribute("data-sub-id");
                 var photoId = btn.getAttribute("data-photo-id");
-                if (action === "approve" || action === "reject" || action === "block_address") {
+                if (action === "edit-sub") {
+                    editingSubId = (editingSubId === subId) ? null : subId;
+                    renderSubs();
+                } else if (action === "cancel-sub-edit") {
+                    editingSubId = null;
+                    renderSubs();
+                } else if (action === "save-sub-edit") {
+                    var q = function (cls) { return document.querySelector('.' + cls + '[data-sub-id="' + subId + '"]'); };
+                    var feats = Array.prototype.slice.call(document.querySelectorAll('.cm-sub-edit-feat[data-item-id="' + subId + '"]:checked')).map(function (c) { return c.value; });
+                    try {
+                        await callAdmin({
+                            action: "edit_submission",
+                            submission_id: subId,
+                            nomination_kind: q("cm-sub-edit-kind") ? q("cm-sub-edit-kind").value : undefined,
+                            community_slug: q("cm-sub-edit-comm") ? q("cm-sub-edit-comm").value : undefined,
+                            title: q("cm-sub-edit-title") ? q("cm-sub-edit-title").value : "",
+                            private_address: q("cm-sub-edit-addr") ? q("cm-sub-edit-addr").value : "",
+                            lat: q("cm-sub-edit-lat") ? q("cm-sub-edit-lat").value : "",
+                            lon: q("cm-sub-edit-lon") ? q("cm-sub-edit-lon").value : "",
+                            viewing_hours: q("cm-sub-edit-hours") ? q("cm-sub-edit-hours").value : "",
+                            consent_scope: q("cm-sub-edit-consent") ? q("cm-sub-edit-consent").value : undefined,
+                            status: q("cm-sub-edit-status") ? q("cm-sub-edit-status").value : undefined,
+                            description: q("cm-sub-edit-desc") ? q("cm-sub-edit-desc").value : "",
+                            features: feats
+                        });
+                        editingSubId = null;
+                        showAlert("Submission updated.", "success");
+                        reloadAll();
+                    } catch (err) {
+                        showAlert(err.message || "Failed to update submission.", "error");
+                    }
+                } else if (action === "approve" || action === "reject" || action === "block_address") {
                     moderateSub(subId, action);
                 } else if (action === "approve-photo") {
                     moderatePhotos(subId, [photoId], "approve_photos");
                 } else if (action === "reject-photo") {
                     moderatePhotos(subId, [photoId], "reject_photos");
                 } else if (action === "bulk-approve-photos" || action === "bulk-reject-photos") {
-                    var ids = Array.prototype.slice.call(document.querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]:checked'))
+                    var ids = Array.prototype.slice.call(document.getElementById("subs-list").querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]:checked'))
                         .map(function (c) { return c.getAttribute("data-photo-id"); })
                         .filter(Boolean);
                     moderatePhotos(subId, ids, action === "bulk-approve-photos" ? "approve_photos" : "reject_photos");
+                }
+            });
+
+            document.getElementById("disps-list").addEventListener("change", function (e) {
+                var t = e.target;
+                if (t.classList.contains("cm-photo-chk")) {
+                    updateBulkPhotoButtons("disps-list", t.getAttribute("data-sub-id"));
+                } else if (t.classList.contains("cm-photo-select-all")) {
+                    var subId = t.getAttribute("data-sub-id");
+                    var checked = t.checked;
+                    document.getElementById("disps-list").querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]').forEach(function (c) { c.checked = checked; });
+                    updateBulkPhotoButtons("disps-list", subId);
                 }
             });
 
@@ -557,25 +757,43 @@
                 if (!btn) return;
                 var action = btn.getAttribute("data-action");
                 var dispId = btn.getAttribute("data-disp-id");
-                if (action === "edit") {
+                var subId = btn.getAttribute("data-sub-id");
+                var photoId = btn.getAttribute("data-photo-id");
+                if (action === "approve-photo") {
+                    moderatePhotos(subId, [photoId], "approve_photos");
+                } else if (action === "reject-photo") {
+                    moderatePhotos(subId, [photoId], "reject_photos");
+                } else if (action === "bulk-approve-photos" || action === "bulk-reject-photos") {
+                    var ids = Array.prototype.slice.call(document.getElementById("disps-list").querySelectorAll('.cm-photo-chk[data-sub-id="' + subId + '"]:checked'))
+                        .map(function (c) { return c.getAttribute("data-photo-id"); })
+                        .filter(Boolean);
+                    moderatePhotos(subId, ids, action === "bulk-approve-photos" ? "approve_photos" : "reject_photos");
+                } else if (action === "edit") {
                     editingDispId = (editingDispId === dispId) ? null : dispId;
                     renderDisps();
                 } else if (action === "cancel-edit") {
                     editingDispId = null;
                     renderDisps();
                 } else if (action === "save-edit") {
-                    var titleEl = document.querySelector('.cm-edit-title[data-disp-id="' + dispId + '"]');
-                    var addrEl = document.querySelector('.cm-edit-addr[data-disp-id="' + dispId + '"]');
-                    var hoursEl = document.querySelector('.cm-edit-hours[data-disp-id="' + dispId + '"]');
-                    var descEl = document.querySelector('.cm-edit-desc[data-disp-id="' + dispId + '"]');
+                    var q = function (cls) { return document.querySelector('.' + cls + '[data-disp-id="' + dispId + '"]'); };
+                    var feats = Array.prototype.slice.call(document.querySelectorAll('.cm-edit-feat[data-item-id="' + dispId + '"]:checked')).map(function (c) { return c.value; });
                     try {
                         await callAdmin({
                             action: "edit_display",
                             display_id: dispId,
-                            title: titleEl ? titleEl.value : "",
-                            public_address_label: addrEl ? addrEl.value : "",
-                            viewing_hours: hoursEl ? hoursEl.value : "",
-                            description: descEl ? descEl.value : ""
+                            nomination_kind: q("cm-edit-kind") ? q("cm-edit-kind").value : undefined,
+                            community_slug: q("cm-edit-comm") ? q("cm-edit-comm").value : undefined,
+                            title: q("cm-edit-title") ? q("cm-edit-title").value : "",
+                            private_address: q("cm-edit-priv-addr") ? q("cm-edit-priv-addr").value : "",
+                            public_address_label: q("cm-edit-addr") ? q("cm-edit-addr").value : "",
+                            public_precision: q("cm-edit-prec") ? q("cm-edit-prec").value : undefined,
+                            consent_scope: q("cm-edit-consent") ? q("cm-edit-consent").value : undefined,
+                            status: q("cm-edit-status") ? q("cm-edit-status").value : undefined,
+                            lat: q("cm-edit-lat") ? q("cm-edit-lat").value : "",
+                            lon: q("cm-edit-lon") ? q("cm-edit-lon").value : "",
+                            viewing_hours: q("cm-edit-hours") ? q("cm-edit-hours").value : "",
+                            description: q("cm-edit-desc") ? q("cm-edit-desc").value : "",
+                            features: feats
                         });
                         editingDispId = null;
                         showAlert("Display updated.", "success");

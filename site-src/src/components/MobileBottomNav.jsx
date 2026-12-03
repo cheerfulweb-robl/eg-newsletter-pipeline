@@ -3,26 +3,17 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bug, Calendar as CalendarIcon, Sparkles, Mail, Plus, MessageSquare } from 'lucide-react';
 
 /**
- * Sticky mobile/tablet bottom navigation dock shown on all public pages (hidden on desktop and admin/staff routes).
+ * Sticky mobile/tablet bottom navigation dock shown on all public and admin/staff pages (hidden on desktop).
  * Order: Bugs | Events | Weekend | News | Submit | Ask
  */
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
   const lower = (pathname || '').toLowerCase();
-  const isHidden = lower.startsWith('/admin') || lower.startsWith('/staff');
 
   useEffect(() => {
-    if (isHidden) {
-      document.documentElement.classList.remove('wg-has-bottom-bar');
-      return undefined;
-    }
     document.documentElement.classList.add('wg-has-bottom-bar');
     return () => document.documentElement.classList.remove('wg-has-bottom-bar');
-  }, [isHidden]);
-
-  if (isHidden) {
-    return null;
-  }
+  }, []);
 
   return (
     <nav

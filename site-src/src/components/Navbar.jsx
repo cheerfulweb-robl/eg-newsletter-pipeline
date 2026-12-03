@@ -220,7 +220,10 @@ export default function Navbar() {
     }
     setSession(null);
     setUserRole(null);
+    setPortalRole(null);
     setWalletEmail('');
+    setAccountMenuOpen(false);
+    setExpandedAdminGroup(null);
     try {
       localStorage.removeItem('wg_wallet_email');
       localStorage.removeItem('wg_user_email');
@@ -302,7 +305,7 @@ export default function Navbar() {
             className="flex items-center min-w-0 max-w-full shrink min-[1025px]:shrink-0 overflow-hidden"
           >
             <img
-              src="/welcomeeg.ca-TRANS350x70-1.svg"
+              src="/welcomeeg-logo-header.png"
               alt="Welcome East Gwillimbury"
               className="h-auto max-h-[46px] sm:max-h-[55px] md:h-[70px] max-w-full w-auto object-contain"
               onError={(e) => {
@@ -684,7 +687,7 @@ export default function Navbar() {
         )}
         </div>
 
-        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (Staff Logout lives in Row 2 Admin Bar) */}
+        {/* TABLET & MOBILE RIGHT CONTROLS (<= 1024px): HAMBURGER TOGGLE (Log Out lives first inside the hamburger drawer) */}
         <div className="flex min-[1025px]:hidden items-center justify-end gap-2 shrink-0">
           <Link
             to="/subscribe"
@@ -725,7 +728,7 @@ export default function Navbar() {
               <div className="p-4 border-b-4 border-coral-500 flex items-center justify-between bg-lake-50">
                 <Link to="/" onClick={() => setMobileMenuOpen(false)} className="inline-block hover:opacity-90 transition-opacity">
                   <img
-                    src="/welcomeeg.ca-TRANS350x70-1.svg"
+                    src="/welcomeeg-logo-header.png"
                     alt="Welcome East Gwillimbury"
                     className="h-[50px] w-auto"
                     onError={(e) => {
@@ -744,12 +747,21 @@ export default function Navbar() {
                 </button>
               </div>
 
-              {/* FIRST LINK IN MENU STACK: Login / Log Out + Account Pill (hidden for staff on mobile/tablet; staff use Row 2 + Logout beside hamburger) */}
-              {!isStaff && (
+              {/* FIRST LINK IN MENU STACK: Log Out (top row, first position when signed in) or Login */}
               <div className="px-4 pt-4 pb-2">
                 {(!isLoggedOut || session || walletEmail) ? (
                   <div className="space-y-2">
-                    {loginEmail && roleInfo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="block w-full text-center min-h-[44px] p-3 rounded-xl font-black text-base uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
+                    >
+                      Log Out
+                    </button>
+                    {!isStaff && loginEmail && roleInfo && (
                       <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border ${roleInfo.badgeClass}`}>
@@ -765,7 +777,7 @@ export default function Navbar() {
                           >
                             My Submissions &rarr;
                           </Link>
-                          {(userRole || isStaff) && (
+                          {isStaff && (
                             <a
                               href="/staff/admin-approvals.html"
                               onClick={() => setMobileMenuOpen(false)}
@@ -777,28 +789,17 @@ export default function Navbar() {
                         </div>
                       </div>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleLogout();
-                      }}
-                      className="block w-full text-center p-3 rounded-xl font-black text-xs uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
-                    >
-                      Log Out
-                    </button>
                   </div>
                 ) : (
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block w-full text-center p-3.5 rounded-full font-black text-sm uppercase tracking-wider bg-lake-800 text-white hover:bg-lake-700 transition-colors"
+                    className="block w-full text-center min-h-[44px] p-3.5 rounded-full font-black text-sm uppercase tracking-wider bg-lake-800 text-white hover:bg-lake-700 transition-colors"
                   >
                     Login
                   </Link>
                 )}
               </div>
-              )}
 
               {/* Submit link, shown to everyone (signed in or not) */}
               <div className="px-4 pb-2">
@@ -982,20 +983,13 @@ export default function Navbar() {
             <div className="fixed inset-0 z-30" onClick={() => setExpandedAdminGroup(null)} />
           )}
 
-          {/* Mobile & Tablet (<= 1024px): Single clean non-overflowing row (Approvals | Admin Menu | Logout) */}
-          <div className="flex min-[1025px]:hidden items-center justify-between gap-1.5 w-full max-w-full px-3 py-1.5 min-h-[48px]">
-            <a
-              href="/staff/admin-approvals.html"
-              className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-amber-300 text-[#051b2e] font-black text-sm hover:bg-amber-200 transition-colors whitespace-nowrap"
-            >
-              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Approvals</span>
-            </a>
+          {/* Mobile & Tablet (<= 1024px): Single clean centered Admin Menu trigger (Log Out lives first in hamburger menu) */}
+          <div className="flex min-[1025px]:hidden items-center justify-center gap-1.5 w-full max-w-full px-3 py-1.5 min-h-[48px]">
             <button
               type="button"
               onClick={() => setExpandedAdminGroup(expandedAdminGroup === '__mobile_all__' ? null : '__mobile_all__')}
               aria-expanded={expandedAdminGroup === '__mobile_all__'}
-              className={`relative z-40 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-1.5 rounded-full text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`relative z-40 inline-flex items-center justify-center gap-1 min-h-[44px] px-4 py-1.5 rounded-full text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 expandedAdminGroup === '__mobile_all__'
                   ? 'bg-white text-[#0b3b5c]'
                   : 'bg-white/15 text-white hover:bg-white/25'
@@ -1004,24 +998,10 @@ export default function Navbar() {
               <span>Admin Menu</span>
               <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expandedAdminGroup === '__mobile_all__' ? 'rotate-180' : ''}`} />
             </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="shrink-0 inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer"
-            >
-              Logout
-            </button>
           </div>
 
           {/* Desktop (>= 1025px): Full horizontal admin group bar */}
           <div className="hidden min-[1025px]:flex max-w-[1440px] w-full mx-auto px-3 md:px-6 lg:px-6 xl:px-10 2xl:px-12 py-1.5 items-center justify-center gap-1.5 min-h-[44px]">
-            <a
-              href="/staff/admin-approvals.html"
-              className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full bg-amber-300 text-[#051b2e] font-black text-base hover:bg-amber-200 transition-colors whitespace-nowrap"
-            >
-              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Approvals</span>
-            </a>
             {staffMenuFor(currentRole).map((group) => {
               const isGroupOpen = expandedAdminGroup === group.title;
               return (

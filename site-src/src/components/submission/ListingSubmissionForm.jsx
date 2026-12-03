@@ -24,7 +24,8 @@ import {
   Trash2,
   Inbox,
   CheckCircle2,
-  Clock
+  Clock,
+  Link2
 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { hasMerchantLink, normalizeLink } from '../../utils/links';
@@ -199,7 +200,9 @@ function emptyFields(initialRow = null) {
       eventCategory: initialRow.category && initialRow.category !== 'dining' && initialRow.category !== 'special_sale' ? initialRow.category : 'community_events',
       saleCategory: initialRow.sale_category || '',
       businessCategory: initialRow.category || '',
-      serviceOptions: Array.isArray(initialRow.service_options) ? initialRow.service_options : [],
+      serviceOptions: Array.isArray(initialRow.service_options)
+        ? initialRow.service_options
+        : (Array.isArray(initialRow.menu_items?.service_options) ? initialRow.menu_items.service_options : []),
       priceText: initialRow.price_text || '',
       hours: initialRow.hours || '',
       specialNotice: initialRow.special_notice || '',
@@ -224,7 +227,12 @@ function emptyFields(initialRow = null) {
       adminStatus: initialRow.status || 'approved',
       isSpotlight: Boolean(initialRow.is_spotlight),
       listingType: initialRow.listing_type || 'business',
-      adminNotes: ''
+      adminNotes: '',
+      confirmerRole: initialRow.confirmer_role || 'owner',
+      confirmedByName: initialRow.confirmed_by_name || '',
+      venueName: initialRow.venue_name || '',
+      venueDirectoryListingId: initialRow.venue_directory_listing_id || null,
+      associateVenuePage: Boolean(initialRow.venue_directory_listing_id),
     };
   }
   return {
@@ -258,7 +266,12 @@ function emptyFields(initialRow = null) {
     adminStatus: 'approved',
     isSpotlight: false,
     listingType: 'business',
-    adminNotes: ''
+    adminNotes: '',
+    confirmerRole: 'owner',
+    confirmedByName: '',
+    venueName: '',
+    venueDirectoryListingId: null,
+    associateVenuePage: false,
   };
 }
 
@@ -298,7 +311,9 @@ export default function ListingSubmissionForm({
   mode = 'create',
   initialRow = null,
   isAdminOverride,
+  embedRole = '',
   onSaved,
+  onDeleted,
   onCancel,
 }) {
   const navigate = useNavigate();
@@ -312,6 +327,33 @@ export default function ListingSubmissionForm({
   const isEdit = mode === 'edit' && Boolean(initialRow);
 
   const [f, setF] = useState(() => emptyFields(initialRow));
+  useEffect(() => {
+    if (initialRow || typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('rerun') !== '1') return;
+      const raw = sessionStorage.getItem('wg_rerun_draft');
+      if (!raw) return;
+      sessionStorage.removeItem('wg_rerun_draft');
+      const d = JSON.parse(raw);
+      if (d && typeof d === 'object') {
+        setF((prev) => ({
+          ...prev,
+          title: d.title || prev.title,
+          businessName: d.businessName || prev.businessName,
+          summary: d.summary || prev.summary,
+          priceText: d.priceText || prev.priceText,
+          location: d.location || prev.location,
+          community: d.community || prev.community,
+          link: d.link || prev.link,
+          imageUrl: d.imageUrl || prev.imageUrl,
+          galleryUrls: Array.isArray(d.galleryUrls) ? d.galleryUrls : prev.galleryUrls,
+          serviceOptions: Array.isArray(d.serviceOptions) ? d.serviceOptions : prev.serviceOptions,
+        }));
+        if (d.imageUrl || (Array.isArray(d.galleryUrls) && d.galleryUrls.length)) setPhotosOpen(true);
+      }
+    } catch (_) {}
+  }, [initialRow]);
   const [schedule, setSchedule] = useState(() => (initialRow ? scheduleFromRow(initialRow, activeKind) : emptySchedule(activeKind)));
   const [submitting, setSubmitting] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
@@ -324,6 +366,14 @@ export default function ListingSubmissionForm({
     score: 0,
     pendingPayload: null
   });
+  const [inlineDupWarning, setInlineDupWarning] = useState(null);
+  const [photoLocked, setPhotoLocked] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoSavedMsg, setPhotoSavedMsg] = useState('');
+  const [autoFillMode, setAutoFillMode] = useState('photo');
+  const [importUrl, setImportUrl] = useState('');
+  const [importingUrl, setImportingUrl] = useState(false);
+  const [showDefaultUrlInput, setShowDefaultUrlInput] = useState(false);
 
   // Detect verified Admin/Staff session unless explicitly overridden
   const [detectedAdmin, setDetectedAdmin] = useState(Boolean(isAdminOverride));
@@ -433,9 +483,25 @@ export default function ListingSubmissionForm({
   const applyExtractedData = (ex, rawImageDataUrl = '') => {
     if (!ex || typeof ex !== 'object') return;
     const touched = new Set();
+    const rawDet = String(ex.detected_kind || '').trim().toLowerCase();
+    const detectedKind = (rawDet === 'business_info' || rawDet === 'business')
+      ? 'business'
+      : rawDet === 'dining'
+      ? 'dining'
+      : rawDet === 'sale'
+      ? 'sale'
+      : rawDet === 'event'
+      ? 'event'
+      : null;
+    const mismatchKind = !isEdit && detectedKind && detectedKind !== activeKind ? detectedKind : null;
     const exBizName = String(ex.business_name || '').trim();
     const matchedBiz = exBizName
       ? directoryBusinesses.find((b) => businessesMatch(exBizName, b.name))
+      : null;
+    const exVenueName = String(ex.venue_name || '').trim();
+    const venueDiffers = exVenueName && (!exBizName || !businessesMatch(exVenueName, exBizName));
+    const matchedVenueBiz = venueDiffers
+      ? directoryBusinesses.find((b) => businessesMatch(exVenueName, b.name))
       : null;
     const exComm = String(ex.community || '').trim();
     const matchedComm = exComm
@@ -461,6 +527,12 @@ export default function ListingSubmissionForm({
       if (ex.title) { next.title = cleanTitle(ex.title); touched.add('title'); }
       if (matchedBiz) { next.businessName = matchedBiz.name; touched.add('businessName'); }
       else if (exBizName) { next.businessName = exBizName; touched.add('businessName'); }
+      if (venueDiffers) {
+        next.venueName = matchedVenueBiz?.name || exVenueName;
+        next.venueDirectoryListingId = null;
+        next.associateVenuePage = false;
+        next.confirmerRole = 'guest_host';
+      }
 
       const locVal = String(ex.location || ex.address || '').trim() || matchedBiz?.location || '';
       if (locVal) { next.location = locVal; touched.add('location'); }
@@ -495,7 +567,18 @@ export default function ListingSubmissionForm({
       }
 
       if (extractedSections.length) {
-        next.menuSections = [...(prev.menuSections || []), ...extractedSections];
+        const merged = (prev.menuSections || []).map((s) => ({ ...s, items: Array.isArray(s.items) ? [...s.items] : [] }));
+        for (const inc of extractedSections) {
+          const key = String(inc.name || '').trim().toLowerCase();
+          const hit = key ? merged.find((m) => String(m.name || '').trim().toLowerCase() === key) : null;
+          if (hit) {
+            hit.items = [...hit.items, ...(Array.isArray(inc.items) ? inc.items : [])];
+            hit.raw_text = [hit.raw_text, inc.raw_text].filter(Boolean).join('\n');
+          } else {
+            merged.push(inc);
+          }
+        }
+        next.menuSections = merged;
       }
       if (rawImageDataUrl) {
         next.imageUrl = rawImageDataUrl;
@@ -507,24 +590,77 @@ export default function ListingSubmissionForm({
     if (extractedSections.length) setMenuOpen(true);
     if (rawImageDataUrl) setPhotosOpen(true);
 
-    const startYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.start_date || '').trim()) ? String(ex.start_date).trim() : '';
-    const endYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.end_date || '').trim()) ? String(ex.end_date).trim() : '';
+    const rawStartYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.start_date || '').trim()) ? String(ex.start_date).trim() : '';
+    const rawEndYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.end_date || '').trim()) ? String(ex.end_date).trim() : '';
+    const todayYmd = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    const bumpToFutureYmd = (ymd) => {
+      if (!ymd || ymd >= todayYmd) return ymd;
+      const [yStr, mStr, dStr] = ymd.split('-');
+      let y = parseInt(yStr, 10);
+      const m = parseInt(mStr, 10);
+      const d = parseInt(dStr, 10);
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return ymd;
+      let candidate = ymd;
+      for (let i = 0; i < 5 && candidate < todayYmd; i += 1) {
+        y += 1;
+        const safeDay = (m === 2 && d === 29 && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) ? 28 : d;
+        candidate = `${y}-${String(m).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+      }
+      return candidate;
+    };
+    const startYmd = bumpToFutureYmd(rawStartYmd);
+    const endYmd = bumpToFutureYmd(rawEndYmd);
+    const dateWasBumped = Boolean((rawStartYmd && startYmd !== rawStartYmd) || (rawEndYmd && endYmd !== rawEndYmd));
     if (startYmd) {
       touched.add('schedule');
       if (endYmd && endYmd !== startYmd) {
-        setSchedule((prev) => ({ ...prev, dateType: 'date_range', rangeStartDate: startYmd, rangeEndDate: endYmd }));
+        setSchedule((prev) => ({ ...prev, dateType: 'date_range', rangeStartDate: startYmd, rangeEndDate: endYmd >= startYmd ? endYmd : startYmd }));
       } else {
         setSchedule((prev) => ({ ...prev, dateType: 'one_time', singleDate: startYmd }));
       }
     }
 
     setAiFilledKeys(touched);
-    setSnapFeedback({
-      ok: true,
-      text: matchedBiz
-        ? `Auto-filled from your upload and matched "${matchedBiz.name}". Follow the blue Next highlight for any remaining required fields.`
-        : 'Auto-filled from your upload! Follow the blue Next highlight to complete any remaining required fields.',
-    });
+    const hasContent = touched.size > 0 || extractedSections.length > 0;
+    const dateConfirmNote = dateWasBumped
+      ? `The flyer date (${rawStartYmd || rawEndYmd}) was in the past, so we defaulted it to ${startYmd || endYmd} — please confirm this date is correct before saving.`
+      : '';
+    const mismatchLabel = mismatchKind
+      ? (GOAL_TABS.find((t) => t.id === mismatchKind)?.label || mismatchKind)
+      : '';
+    const currentLabel = GOAL_TABS.find((t) => t.id === activeKind)?.label || activeKind;
+    setSnapFeedback(
+      hasContent
+        ? dateWasBumped
+          ? {
+              ok: false,
+              dateConfirmNote,
+              suggestedKind: mismatchKind || null,
+              text: `${dateConfirmNote}${mismatchLabel ? ` Also, you selected "${currentLabel}", but this looks like a "${mismatchLabel}". Is your category correct?` : ''}`,
+            }
+          : mismatchLabel
+          ? {
+              ok: false,
+              dateConfirmNote: '',
+              suggestedKind: mismatchKind,
+              text: `Auto-filled! You selected "${currentLabel}", but this upload looks like a "${mismatchLabel}". Is your category correct?`,
+            }
+          : {
+              ok: true,
+              dateConfirmNote: '',
+              text: matchedBiz
+                ? `Auto-filled from your upload and matched "${matchedBiz.name}". Follow the blue Next highlight for any remaining required fields.`
+                : 'Auto-filled from your upload! Follow the blue Next highlight to complete any remaining required fields.',
+            }
+        : {
+            ok: false,
+            dateConfirmNote: '',
+            suggestedKind: mismatchKind || null,
+            text: rawImageDataUrl
+              ? 'Photo attached in Section 4, but AI could not read any text fields from this image. Try a sharper photo or fill in the fields below.'
+              : 'AI could not read any text fields from that upload. Try a clearer image or fill in the fields below.',
+          }
+    );
   };
 
   const runSnapRead = async (dataUrl, { storagePath = '', mimeOverride = '' } = {}) => {
@@ -750,7 +886,116 @@ export default function ListingSubmissionForm({
     }));
   };
 
-  const fail = (message, field = null) => setError({ message, field });
+  const cleanImageForDb = (raw, stripPending = false) => {
+    let val = String(raw || '').trim();
+    if (!val || val.endsWith('/placeholder-500x500.jpg')) return null;
+    if (stripPending && val.startsWith('pending:')) val = val.slice(8).trim();
+    const check = val.startsWith('pending:') ? val.slice(8).trim() : val;
+    if (!/^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(check)) return null;
+    return val;
+  };
+
+  const friendlyDbError = (rawErr, fallbackMsg = 'Could not save listing. Please check your details and try again.') => {
+    const msg = typeof rawErr === 'string' ? rawErr : (rawErr?.message || '');
+    if (/vendor_events_image_url_check/i.test(msg)) {
+      return 'The image must be an uploaded photo or a valid https:// image link.';
+    }
+    if (/uq_vendor_events_biz_date_title|duplicate key value violates unique constraint/i.test(msg)) {
+      return 'A listing with this same business, date, and title already exists. Edit the existing listing or change the title or date.';
+    }
+    return msg || fallbackMsg;
+  };
+
+  const fail = (message, field = null) => setError({ message: friendlyDbError(message), field });
+
+  const handleAdminSavePhoto = async () => {
+    if (!isAdmin) return;
+    const cleanImg = cleanImageForDb(f.imageUrl, true);
+    if (!cleanImg) {
+      setPhotoSavedMsg('Upload or select a valid photo first.');
+      return;
+    }
+    setF((prev) => ({ ...prev, imageUrl: cleanImg }));
+    if (!isEdit || !initialRow?.id) {
+      setPhotoSavedMsg('✓ Photo approved and ready — submit the form to create this listing.');
+      return;
+    }
+    setSavingPhoto(true);
+    setPhotoSavedMsg('');
+    try {
+      const table = activeKind === 'business' ? 'directory_listings' : 'vendor_events';
+      const patch = { image_url: cleanImg };
+      if (activeKind === 'business' && f.defaultImageUrl) {
+        const cleanDef = cleanImageForDb(f.defaultImageUrl, true);
+        if (cleanDef) patch.default_image_url = cleanDef;
+      }
+      const { error: pErr } = await supabase.from(table).update(patch).eq('id', initialRow.id);
+      if (pErr) throw pErr;
+      setPhotoSavedMsg('✓ Photo approved & saved.');
+    } catch (err) {
+      setPhotoSavedMsg(friendlyDbError(err, 'Could not save photo.'));
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const runUrlImport = async () => {
+    let url = String(importUrl || '').trim();
+    if (!url) return setSnapBanner({ tone: 'error', text: 'Paste a web page link (https://...) first.' });
+    if (/^www\./i.test(url)) url = `https://${url}`;
+    try {
+      const u = new URL(url);
+      if (!/^https?:$/.test(u.protocol)) throw new Error('bad');
+    } catch (_) {
+      return setSnapBanner({ tone: 'error', text: 'Enter a valid web address starting with https://' });
+    }
+    setImportingUrl(true);
+    setSnapBanner(null);
+    try {
+      const fn = isAdmin ? 'admin-extract-listing' : 'public-extract-media';
+      const body = isAdmin
+        ? { url, hint: activeKind, mode: activeKind === 'business' ? 'business' : undefined }
+        : { url, expectedCategory: activeKind };
+      const { data, error: fnErr } = await supabase.functions.invoke(fn, { body });
+      if (fnErr || !data) throw new Error(fnErr?.message || 'Could not read that web page.');
+      const bizMatch = Array.isArray(data.businesses) && data.businesses[0];
+      const listMatch = Array.isArray(data.listings) && data.listings[0];
+      const extracted = data.extracted || (bizMatch ? {
+        detected_category: 'business',
+        business_name: bizMatch.name,
+        title: bizMatch.name,
+        business_category: bizMatch.category,
+        summary: bizMatch.notes,
+        location: bizMatch.location,
+        community: bizMatch.community,
+        phone: bizMatch.phone,
+        link: bizMatch.link || url,
+        hours: bizMatch.hours,
+      } : listMatch ? {
+        detected_category: activeKind,
+        title: listMatch.title,
+        business_name: listMatch.business_name,
+        summary: listMatch.summary,
+        location: listMatch.location,
+        community: listMatch.community,
+        price_text: listMatch.price_text,
+        phone: listMatch.contact_phone,
+        link: listMatch.link || url,
+        event_start_date: listMatch.event_start_date,
+        expires_after: listMatch.expires_after,
+      } : null);
+      if (!extracted) {
+        return setSnapBanner({ tone: 'warn', text: 'No listing details were found on that page. Please fill in the fields below.' });
+      }
+      applyExtractedData(extracted, '');
+      if (!f.link && url) setF((prev) => ({ ...prev, link: prev.link || url }));
+      setSnapBanner({ tone: 'ok', text: 'Web page details auto-filled below — review and edit before saving.' });
+    } catch (err) {
+      setSnapBanner({ tone: 'error', text: err?.message || 'Could not read that web page.' });
+    } finally {
+      setImportingUrl(false);
+    }
+  };
 
   // Compute live guided highlighting states across all 5 sections
   const guided = useMemo(() => {
@@ -815,8 +1060,17 @@ export default function ListingSubmissionForm({
     try {
       let insertPayload = { ...payload };
       let { error: insertError } = await supabase.from('vendor_events').insert([insertPayload]);
-      if (insertError && /(gallery_urls|directory_listing_id|image_expires_at)/.test(insertError.message || '')) {
-        const { gallery_urls: _g, directory_listing_id: _d, image_expires_at: _e, ...fallbackPayload } = insertPayload;
+      if (insertError && /(gallery_urls|directory_listing_id|image_expires_at|venue_name|venue_directory_listing_id|confirmer_role|confirmed_by_name)/.test(insertError.message || '')) {
+        const {
+          gallery_urls: _g,
+          directory_listing_id: _d,
+          image_expires_at: _e,
+          venue_name: _vn,
+          venue_directory_listing_id: _vd,
+          confirmer_role: _cr,
+          confirmed_by_name: _cb,
+          ...fallbackPayload
+        } = insertPayload;
         ({ error: insertError } = await supabase.from('vendor_events').insert([fallbackPayload]));
       }
       if (insertError) throw insertError;
@@ -852,7 +1106,11 @@ export default function ListingSubmissionForm({
 
       setSubmittedData(payload);
       if (onSaved) {
-        onSaved(payload);
+        onSaved(payload, {
+          goal: activeKind,
+          approvedNow: payload.status === 'approved',
+          cleanImg: f.imageUrl || null,
+        });
         return;
       }
       if (!isAdmin) {
@@ -900,8 +1158,94 @@ export default function ListingSubmissionForm({
 
     const todayStr = getTorontoTodayMidnight().toISOString().split('T')[0];
 
-    // 1. Edit existing submission (My Submissions)
+    // 1. Edit existing submission / business / admin record
     if (isEdit && initialRow) {
+      if (activeKind === 'business') {
+        setSubmitting(true);
+        try {
+          const cleanLink = f.link.trim() ? normalizeLink(f.link.trim()) : '';
+          if (!isAdmin && f.link.trim() && cleanLink === null) {
+            setSubmitting(false);
+            return fail('Please check the website link, for example https://yourbusiness.ca', 'link');
+          }
+          const cleanComm = (!f.community || f.community === 'All East Gwillimbury') ? 'East Gwillimbury' : f.community.trim();
+          const menuObj = cleanMenuObject();
+          if (embedRole === 'owner') {
+            const changes = {
+              location: String(f.location || '').trim(),
+              community: cleanComm,
+              phone: String(f.phone || '').trim(),
+              link: cleanLink || '',
+              contact_email: String(f.email || '').trim().toLowerCase(),
+              notes: String(f.summary || '').trim(),
+              hours: String(f.hours || '').trim(),
+              special_notice: String(f.specialNotice || '').trim(),
+              special_notice_expires_at: f.specialNotice.trim() ? (f.specialNoticeExpires || null) : null,
+              image_url: f.imageUrl || '',
+              image_expires_at: f.imageExpiresAt || null,
+              default_image_url: f.defaultImageUrl || '',
+              gallery_urls: Array.isArray(f.galleryUrls) ? f.galleryUrls.slice(0, 6) : [],
+              menu_items: menuObj,
+            };
+            const { data: rpcRes, error: rpcErr } = await supabase.rpc('wg_submit_business_edit', {
+              changes_input: changes,
+              business_id_input: initialRow.id || null,
+            });
+            if (rpcErr || !rpcRes || !rpcRes.ok) {
+              throw new Error((rpcRes && rpcRes.error) || (rpcErr && rpcErr.message) || 'Could not submit update.');
+            }
+            if (onSaved) onSaved(changes, { ownerPending: true });
+            return;
+          }
+          if (isAdmin && initialRow.id) {
+            const bizUpdates = {
+              name: String(f.businessName || '').trim() || initialRow.name || 'Untitled Business',
+              category: String(f.businessCategory || '').trim() || initialRow.category || 'Local Business',
+              community: cleanComm,
+              location: String(f.location || '').trim(),
+              phone: String(f.phone || '').trim() || null,
+              link: cleanLink || null,
+              contact_email: String(f.email || '').trim().toLowerCase() || null,
+              notes: String(f.summary || '').trim() || null,
+              hours: String(f.hours || '').trim() || null,
+              special_notice: String(f.specialNotice || '').trim() || null,
+              special_notice_expires_at: f.specialNotice.trim() ? (f.specialNoticeExpires || null) : null,
+              image_url: f.imageUrl || null,
+              image_expires_at: f.imageExpiresAt || null,
+              default_image_url: f.defaultImageUrl || null,
+              gallery_urls: Array.isArray(f.galleryUrls) ? f.galleryUrls.slice(0, 6) : [],
+              menu_items: menuObj,
+              listing_type: f.listingType || initialRow.listing_type || 'business',
+              status: f.adminStatus || initialRow.status || 'approved',
+            };
+            let { data: updated, error: updErr } = await supabase
+              .from('directory_listings')
+              .update(bizUpdates)
+              .eq('id', initialRow.id)
+              .select('*')
+              .single();
+            if (updErr && /(hours|special_notice|default_image_url|image_expires_at|menu_items|gallery_urls)/.test(updErr.message || '')) {
+              const { hours: _h, special_notice: _sn, special_notice_expires_at: _sne, default_image_url: _di, image_expires_at: _ie, ...safeBiz } = bizUpdates;
+              ({ data: updated, error: updErr } = await supabase.from('directory_listings').update(safeBiz).eq('id', initialRow.id).select('*').single());
+            }
+            if (updErr) throw updErr;
+            if (onSaved) {
+              onSaved(updated, {
+                goal: 'business',
+                approvedNow: Boolean(bizUpdates.status === 'approved' && initialRow.status !== 'approved'),
+              });
+            }
+            return;
+          }
+        } catch (err) {
+          console.error('Business edit error:', err);
+          fail(err.message || k.errorFallback);
+          return;
+        } finally {
+          setSubmitting(false);
+        }
+      }
+
       const sched = computeSchedule(activeKind, schedule, todayStr);
       if (!isAdmin) {
         if (!cleanTitle(f.title)) return fail('Please enter a title.', 'title');
@@ -935,6 +1279,10 @@ export default function ListingSubmissionForm({
           expires_after: sched.expiresAfter !== undefined ? sched.expiresAfter : initialRow.expires_after,
           date_type: sched.dateType || initialRow.date_type,
           recurrence_rule: sched.recurrenceRule !== undefined ? sched.recurrenceRule : initialRow.recurrence_rule,
+          confirmer_role: f.confirmerRole || null,
+          confirmed_by_name: fullContactName || initialRow.confirmed_by_name || null,
+          venue_name: String(f.venueName || '').trim() || null,
+          venue_directory_listing_id: f.associateVenuePage ? (f.venueDirectoryListingId || null) : null,
         };
         if (activeKind === 'dining') updates.service_options = f.serviceOptions;
         if (activeKind === 'sale') {
@@ -942,7 +1290,43 @@ export default function ListingSubmissionForm({
           updates.sale_category = f.saleCategory;
         }
         if ((f.imageUrl || '') !== origCleanImg) {
-          updates.image_url = f.imageUrl || '';
+          updates.image_url = cleanImageForDb(f.imageUrl, isAdmin) || null;
+        }
+        if (isAdmin) {
+          updates.category = activeKind === 'dining' ? 'dining' : activeKind === 'sale' ? 'special_sale' : f.eventCategory;
+          updates.status = f.adminStatus || initialRow.status || 'approved';
+          if (activeKind === 'event') updates.is_spotlight = Boolean(f.isSpotlight);
+          if (matchedDirectoryBiz?.id) updates.directory_listing_id = matchedDirectoryBiz.id;
+          if (Array.isArray(f.galleryUrls)) updates.gallery_urls = f.galleryUrls.slice(0, 6);
+          updates.image_expires_at = f.imageExpiresAt || null;
+          let { data: updated, error: updErr } = await supabase
+            .from('vendor_events')
+            .update(updates)
+            .eq('id', initialRow.id)
+            .select('*')
+            .single();
+          if (updErr && /(gallery_urls|directory_listing_id|image_expires_at|venue_name|venue_directory_listing_id|confirmer_role|confirmed_by_name)/.test(updErr.message || '')) {
+            const {
+              gallery_urls: _g,
+              directory_listing_id: _d,
+              image_expires_at: _e,
+              venue_name: _vn,
+              venue_directory_listing_id: _vd,
+              confirmer_role: _cr,
+              confirmed_by_name: _cb,
+              ...safeUpdates
+            } = updates;
+            ({ data: updated, error: updErr } = await supabase.from('vendor_events').update(safeUpdates).eq('id', initialRow.id).select('*').single());
+          }
+          if (updErr) throw updErr;
+          if (onSaved) {
+            onSaved(updated, {
+              goal: activeKind,
+              approvedNow: Boolean(updates.status === 'approved' && initialRow.status !== 'approved'),
+              cleanImg: f.imageUrl || null,
+            });
+          }
+          return;
         }
         const { data: sessData } = await supabase.auth.getSession();
         const sessionEmail = String(sessData?.session?.user?.email || initialRow.submitter_email || '').trim().toLowerCase();
@@ -1028,7 +1412,7 @@ export default function ListingSubmissionForm({
             try { await supabase.from('extraction_inbox').update({ status: 'published' }).eq('id', activeInboxId); } catch (_) {}
           }
           setSubmittedData({ id: created?.id, title: cleanName, business_name: cleanName, slug: created?.slug, community: cleanComm, location: cleanLoc, status: bizPayload.status, isBusiness: true });
-          if (onSaved) onSaved(created);
+          if (onSaved) onSaved(created, { goal: 'business', approvedNow: bizPayload.status === 'approved', cleanImg: f.imageUrl || null });
         } else {
           const extraLines = [String(f.summary || '').trim()];
           if (String(f.hours || '').trim()) extraLines.push(`Hours: ${String(f.hours).trim()}`);
@@ -1129,9 +1513,7 @@ export default function ListingSubmissionForm({
           }
         : f;
       const payload = buildPayload({ kind: activeKind, id, status, slug, fields: safeFields, schedule: sched });
-      if (isAdmin && f.imageUrl) {
-        payload.image_url = f.imageUrl;
-      }
+      payload.image_url = cleanImageForDb(f.imageUrl, isAdmin);
       if (f.imageExpiresAt) payload.image_expires_at = f.imageExpiresAt;
       if (isAdmin && activeKind === 'event' && f.isSpotlight) payload.is_spotlight = true;
       if (matchedDirectoryBiz && matchedDirectoryBiz.id) {
@@ -1145,23 +1527,21 @@ export default function ListingSubmissionForm({
         try {
           const checkParams = buildDuplicateCheckParams(activeKind, f, sched);
           const { data: dupData, error: dupErr } = await supabase.rpc('wg_check_listing_duplicate', checkParams);
-          if (!dupErr && dupData && dupData.has_duplicate) {
-            if (dupData.confidence === 'high') {
-              setSubmitting(false);
-              setDuplicateWarning({
-                isOpen: true,
-                matchedListing: dupData.matched_listing,
-                matchReasons: dupData.reasons || [],
-                score: dupData.score || 0,
-                pendingPayload: payload
-              });
-              return;
-            } else if (dupData.confidence === 'medium') {
-              payload.is_suspected_duplicate = true;
-              payload.duplicate_match_id = dupData.matched_listing?.id || null;
-              payload.duplicate_score = dupData.score || null;
-              payload.duplicate_notes = (dupData.reasons || []).join('; ');
-            }
+          if (!dupErr && dupData && dupData.has_duplicate && Number(dupData.score || 0) > 20) {
+            setInlineDupWarning({
+              matchedListing: dupData.matched_listing,
+              reasons: dupData.reasons || [],
+              score: Number(dupData.score || 0),
+            });
+            setSubmitting(false);
+            setDuplicateWarning({
+              isOpen: true,
+              matchedListing: dupData.matched_listing,
+              matchReasons: dupData.reasons || [],
+              score: Number(dupData.score || 0),
+              pendingPayload: payload
+            });
+            return;
           }
         } catch (dupCheckErr) {
           console.warn('Duplicate pre-check notice:', dupCheckErr);
@@ -1247,7 +1627,7 @@ export default function ListingSubmissionForm({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
         {submittedData.isBusiness && submittedData.slug ? (
           <Link
             to={`/businesses/${submittedData.slug}`}
@@ -1256,12 +1636,22 @@ export default function ListingSubmissionForm({
             View Business Page &rarr;
           </Link>
         ) : (
-          <a
-            href={isAdmin ? '/staff/admin-approvals.html' : `https://welcomeeg.ca/my-submissions?email=${encodeURIComponent(submittedData.submitter_email || '')}`}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#00008b] text-white text-sm font-black hover:bg-blue-900 transition-colors shadow-md"
-          >
-            {isAdmin ? 'Open Approvals Queue →' : 'Open Submitter Dashboard →'}
-          </a>
+          <>
+            {(submittedData.slug || submittedData.id) && (
+              <Link
+                to={`/${activeKind === 'dining' ? 'dining' : activeKind === 'sale' ? 'sales' : 'events'}/${submittedData.slug || submittedData.id}`}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-emerald-700 text-white text-sm font-black hover:bg-emerald-800 transition-colors shadow-md"
+              >
+                {submittedData.status === 'approved' ? 'View Live Post →' : 'Preview Public Link →'}
+              </Link>
+            )}
+            <a
+              href={isAdmin ? '/staff/admin-approvals.html' : `/my-submissions?email=${encodeURIComponent(submittedData.submitter_email || '')}`}
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#00008b] text-white text-sm font-black hover:bg-blue-900 transition-colors shadow-md"
+            >
+              {isAdmin ? 'Open Approvals Queue →' : 'Open Submitter Dashboard →'}
+            </a>
+          </>
         )}
         <button
           type="button"
@@ -1291,10 +1681,39 @@ export default function ListingSubmissionForm({
               <span>Snap &amp; Read Auto-Fill (Optional)</span>
             </p>
             <p className="text-sm text-slate-700 font-medium mt-0.5 leading-snug">
-              Take a photo or upload a flyer, menu, poster, or business card{isAdmin ? ' (or PDF)' : ''} and we&apos;ll pre-fill the form below in seconds.
+              Pick what you are posting, then snap a photo/flyer{isAdmin ? '/PDF' : ''} or paste a web page link to pre-fill the form.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="inline-flex rounded-xl bg-white border border-blue-200 p-1 gap-1 shrink-0 self-start sm:self-auto" role="tablist" aria-label="Auto-fill method">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={autoFillMode === 'photo'}
+              onClick={() => setAutoFillMode('photo')}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                autoFillMode === 'photo' ? 'bg-[#00008b] text-white' : 'text-slate-700 hover:bg-blue-50'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Photo / Flyer</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={autoFillMode === 'url'}
+              onClick={() => setAutoFillMode('url')}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                autoFillMode === 'url' ? 'bg-[#00008b] text-white' : 'text-slate-700 hover:bg-blue-50'
+              }`}
+            >
+              <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add by URL</span>
+            </button>
+          </div>
+        </div>
+
+        {autoFillMode === 'photo' ? (
+          <div className="flex flex-wrap gap-2">
             <input
               ref={snapFileRef}
               type="file"
@@ -1324,7 +1743,60 @@ export default function ListingSubmissionForm({
               </button>
             )}
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="url"
+              inputMode="url"
+              value={importUrl}
+              onChange={(e) => setImportUrl(e.target.value)}
+              placeholder="https://example.com/event-or-business-page"
+              aria-label="Web page URL to import"
+              className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-blue-300 bg-white text-base text-slate-900 focus:outline-none focus:border-[#00008b]"
+            />
+            <button
+              type="button"
+              onClick={runUrlImport}
+              disabled={submitting || importingUrl}
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-60 text-white text-sm font-black inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+            >
+              {importingUrl ? <RefreshCw className="w-4 h-4 animate-spin shrink-0" /> : <Link2 className="w-4 h-4 shrink-0" />}
+              <span>{importingUrl ? 'Reading Page...' : 'Read URL & Auto-Fill'}</span>
+            </button>
+          </div>
+        )}
+
+        {!isEdit && (
+          <div>
+            <span className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
+              Before uploading, what is this?
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Expected upload category">
+              {GOAL_TABS.map(({ id, label, Icon }) => {
+                const active = activeKind === id;
+                return (
+                  <button
+                    key={`snap-kind-${id}`}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveKind(id);
+                      setError(null);
+                    }}
+                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-black inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#00008b] border-[#00008b] text-white shadow-sm'
+                        : 'bg-white border-blue-200 text-slate-800 hover:bg-blue-100/60'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {isAdmin && inboxOpen && (
           <div className="p-3 rounded-xl bg-white border border-blue-200 space-y-2">
@@ -1364,13 +1836,54 @@ export default function ListingSubmissionForm({
           <div
             role="status"
             aria-live="polite"
-            className={`p-3 rounded-xl text-sm font-bold border ${
+            className={`p-3 rounded-xl text-sm font-bold border space-y-2 ${
               snapFeedback.ok
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                 : 'bg-amber-50 border-amber-300 text-amber-950'
             }`}
           >
-            {snapFeedback.text}
+            <p>{snapFeedback.text}</p>
+            {snapFeedback.suggestedKind && !isEdit && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextKind = snapFeedback.suggestedKind;
+                    setActiveKind(nextKind);
+                    setError(null);
+                    setSnapFeedback((prev) => {
+                      if (!prev) return null;
+                      const note = prev.dateConfirmNote ? ` ${prev.dateConfirmNote}` : '';
+                      return {
+                        ...prev,
+                        ok: !prev.dateConfirmNote,
+                        suggestedKind: null,
+                        text: `Switched category to ${GOAL_TABS.find((t) => t.id === nextKind)?.label || nextKind}.${note}`,
+                      };
+                    });
+                  }}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs sm:text-sm font-black cursor-pointer"
+                >
+                  Switch to {GOAL_TABS.find((t) => t.id === snapFeedback.suggestedKind)?.label || snapFeedback.suggestedKind}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSnapFeedback((prev) => {
+                    if (!prev) return null;
+                    const note = prev.dateConfirmNote ? ` ${prev.dateConfirmNote}` : '';
+                    return {
+                      ...prev,
+                      ok: !prev.dateConfirmNote,
+                      suggestedKind: null,
+                      text: `Keeping ${GOAL_TABS.find((t) => t.id === activeKind)?.label || activeKind}.${note}`,
+                    };
+                  })}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-amber-400 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Keep {GOAL_TABS.find((t) => t.id === activeKind)?.label || activeKind}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1445,12 +1958,16 @@ export default function ListingSubmissionForm({
           isAdmin={isAdmin}
           error={errField === 'businessName' ? error?.message : null}
         >
-          <div className="mb-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <p className="leading-snug">
-              <strong>Duplicate Warning:</strong> Start typing and pick your existing business from the directory so this attaches directly to your existing business page.
-            </p>
-          </div>
+          {inlineDupWarning && inlineDupWarning.score > 20 && (
+            <div className="mb-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <p className="leading-snug">
+                <strong>Possible Duplicate ({inlineDupWarning.score}% match):</strong>{' '}
+                {inlineDupWarning.matchedListing?.title || inlineDupWarning.matchedListing?.name || 'An existing listing'} may already cover this.{' '}
+                {(inlineDupWarning.reasons || []).join(' ')}
+              </p>
+            </div>
+          )}
           <div className="relative">
             <BusinessIcon className={ICON} />
             <input
@@ -1867,6 +2384,7 @@ export default function ListingSubmissionForm({
           value={f.imageUrl}
           onChange={(v) => {
             set('imageUrl')(v);
+            setPhotoSavedMsg('');
             if (v) setPhotosOpen(true);
           }}
           label={`Photos — ${k.photoLabel}`}
@@ -1875,6 +2393,19 @@ export default function ListingSubmissionForm({
           maxGallery={6}
           onSnapRead={(url) => runSnapRead(url)}
           snapReading={snapReading}
+          isAdmin={isAdmin}
+          isLocked={photoLocked}
+          onToggleLock={() => setPhotoLocked((p) => !p)}
+          isDefaultImage={Boolean(f.imageUrl && f.defaultImageUrl && f.imageUrl === f.defaultImageUrl)}
+          onSetDefaultImage={() => {
+            if (f.imageUrl) {
+              set('defaultImageUrl')(f.imageUrl);
+              setPhotoSavedMsg('Selected as Default Image — tap "Approve & Save Photo" to save.');
+            }
+          }}
+          onAdminApproveSave={handleAdminSavePhoto}
+          savingPhoto={savingPhoto}
+          photoSavedMsg={photoSavedMsg}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <div>
@@ -1889,21 +2420,63 @@ export default function ListingSubmissionForm({
               className={INPUT}
             />
           </div>
-          {activeKind === 'business' && (
-            <div>
-              <label htmlFor="business-default-img" className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
-                Custom Default Image URL <span className="text-gray-500 font-normal normal-case">(Optional fallback)</span>
-              </label>
-              <input
-                id="business-default-img"
-                type="text"
-                value={f.defaultImageUrl}
-                onChange={onInput('defaultImageUrl')}
-                placeholder="https://... saved fallback when promo photo expires"
-                className={INPUT}
-              />
-            </div>
-          )}
+          {activeKind === 'business' && (() => {
+            const availablePhotos = [f.imageUrl, ...(Array.isArray(f.galleryUrls) ? f.galleryUrls : [])].filter(Boolean);
+            return (
+              <div className="space-y-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700">
+                  Custom Default Image <span className="text-gray-500 font-normal normal-case">(Optional fallback)</span>
+                </label>
+                {availablePhotos.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-slate-600 font-medium">Pick from uploaded photos:</p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {availablePhotos.map((src, idx) => {
+                        const selected = f.defaultImageUrl === src;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => set('defaultImageUrl')(selected ? '' : src)}
+                            className={`relative aspect-square rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                              selected ? 'border-[#00008b] ring-2 ring-[#00008b]/30' : 'border-gray-200 hover:border-gray-400'
+                            }`}
+                            title={selected ? 'Selected as Custom Default Image' : 'Use as Custom Default Image'}
+                          >
+                            <img src={src} alt={`Default option ${idx + 1}`} className="w-full h-full object-cover" />
+                            {selected && (
+                              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#00008b] text-white text-[10px] font-black">
+                                Default
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">Upload a main or gallery photo above to pick it as your default image.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowDefaultUrlInput((v) => !v)}
+                  className="text-xs font-bold text-[#00008b] hover:underline cursor-pointer"
+                >
+                  {showDefaultUrlInput ? 'Hide image link input' : 'Or paste an image link'}
+                </button>
+                {showDefaultUrlInput && (
+                  <input
+                    id="business-default-img"
+                    type="text"
+                    value={f.defaultImageUrl}
+                    onChange={onInput('defaultImageUrl')}
+                    placeholder="https://... saved fallback when promo photo expires"
+                    className={INPUT}
+                  />
+                )}
+              </div>
+            );
+          })()}
         </div>
       </GuidedSection>
 
@@ -1951,6 +2524,126 @@ export default function ListingSubmissionForm({
             <ShieldCheck className="w-5 h-5 text-[#00008b] shrink-0" />
             <h3 className="text-sm font-black uppercase tracking-wider text-[#00008b]">Contact Verification Details</h3>
           </div>
+
+          {activeKind !== 'business' && (
+            <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+              <div>
+                <span className="block text-xs font-black uppercase tracking-wider text-slate-800">
+                  Who is confirming this {activeKind === 'dining' ? 'dining special' : activeKind === 'sale' ? 'sale' : 'event'}?
+                </span>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Tell us whether you represent the business/venue, or if you are hosting at a venue that isn&apos;t yours.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Who is confirming this listing">
+                {[
+                  { id: 'owner', label: 'I represent this business / venue' },
+                  { id: 'guest_host', label: 'Hosting at a venue that isn’t mine' },
+                  { id: 'staff', label: isAdmin ? 'Staff / Admin entry' : 'Community / Volunteer' },
+                ].map((opt) => {
+                  const active = (f.confirmerRole || 'owner') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        if (opt.id === 'guest_host') {
+                          set('confirmerRole')(opt.id);
+                        } else {
+                          setF((prev) => ({
+                            ...prev,
+                            confirmerRole: opt.id,
+                            venueName: '',
+                            venueDirectoryListingId: null,
+                            associateVenuePage: false,
+                          }));
+                        }
+                      }}
+                      className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#00008b] border-[#00008b] text-white shadow-xs'
+                          : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {f.confirmerRole === 'guest_host' && (
+                <div className="pt-2 space-y-3 border-t border-slate-200">
+                  <div>
+                    <span className="block text-xs font-black uppercase tracking-wider text-slate-800 mb-1.5">
+                      Should we post only the {activeKind === 'dining' ? 'dining special' : activeKind === 'sale' ? 'sale' : 'event'}, or also associate and add it to the venue&apos;s business page?
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Venue business page association">
+                      <button
+                        type="button"
+                        aria-pressed={!f.associateVenuePage}
+                        onClick={() => setF((prev) => ({ ...prev, associateVenuePage: false, venueDirectoryListingId: null }))}
+                        className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold text-left transition-colors cursor-pointer ${
+                          !f.associateVenuePage
+                            ? 'bg-[#00008b] border-[#00008b] text-white shadow-xs'
+                            : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                        }`}
+                      >
+                        Post only the {activeKind === 'dining' ? 'dining special' : activeKind === 'sale' ? 'sale' : 'event'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={Boolean(f.associateVenuePage)}
+                        onClick={() => {
+                          const match = f.venueName ? directoryBusinesses.find((b) => businessesMatch(f.venueName, b.name)) : null;
+                          setF((prev) => ({ ...prev, associateVenuePage: true, venueDirectoryListingId: match ? match.id : prev.venueDirectoryListingId }));
+                        }}
+                        className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold text-left transition-colors cursor-pointer ${
+                          f.associateVenuePage
+                            ? 'bg-[#00008b] border-[#00008b] text-white shadow-xs'
+                            : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                        }`}
+                      >
+                        Associate &amp; add to venue&apos;s business page
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor={`${activeKind}-venue-name`} className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
+                      Host Venue Name (Where it&apos;s happening{f.associateVenuePage ? ' — pick from directory to link' : ' — optional'})
+                    </label>
+                    <input
+                      id={`${activeKind}-venue-name`}
+                      type="text"
+                      list={`${activeKind}-directory-businesses`}
+                      value={f.venueName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const match = directoryBusinesses.find((b) => businessesMatch(val, b.name));
+                        setF((prev) => ({
+                          ...prev,
+                          venueName: val,
+                          venueDirectoryListingId: prev.associateVenuePage && match ? match.id : null,
+                          location: (!prev.location && match?.location) ? match.location : prev.location,
+                        }));
+                      }}
+                      placeholder="e.g. The Link, Briars Resort, or host restaurant name"
+                      className={INPUT}
+                    />
+                    {f.associateVenuePage && f.venueDirectoryListingId && (
+                      <p className="mt-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                        &#10003; Connected to venue&apos;s Business Directory page ({f.venueName}).
+                      </p>
+                    )}
+                    {f.associateVenuePage && f.venueName.trim() && !f.venueDirectoryListingId && (
+                      <p className="mt-1.5 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                        Pick a business from the dropdown list to link its Business Directory page.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <GuidedField
@@ -2142,6 +2835,32 @@ export default function ListingSubmissionForm({
           <Link to={k.crumbTo} className="min-h-[44px] inline-flex items-center text-sm font-bold text-gray-600 hover:text-gray-900">
             Cancel
           </Link>
+        )}
+
+        {isEdit && isAdmin && onDeleted && initialRow?.id && (
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={async () => {
+              const label = f.title || f.businessName || 'this item';
+              if (!window.confirm(`Delete "${label}" permanently?`)) return;
+              setSubmitting(true);
+              try {
+                const table = activeKind === 'business' ? 'directory_listings' : 'vendor_events';
+                const { error: delErr } = await supabase.from(table).delete().eq('id', initialRow.id);
+                if (delErr) throw delErr;
+                onDeleted();
+              } catch (err) {
+                fail(err?.message || 'Delete failed.');
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4 shrink-0" />
+            <span>Delete</span>
+          </button>
         )}
 
         <button

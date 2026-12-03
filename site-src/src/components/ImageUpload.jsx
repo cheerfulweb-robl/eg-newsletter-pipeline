@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink, Sparkles } from 'lucide-react';
+import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink, Sparkles, Lock, Unlock, Check, Star } from 'lucide-react';
 import { compressImageToWebP } from '../utils/imageCompress';
 
 export default function ImageUpload({
@@ -12,6 +12,14 @@ export default function ImageUpload({
   maxGallery = 5,
   onSnapRead = null,
   snapReading = false,
+  isAdmin = false,
+  isLocked = false,
+  onToggleLock = null,
+  isDefaultImage = false,
+  onSetDefaultImage = null,
+  onAdminApproveSave = null,
+  savingPhoto = false,
+  photoSavedMsg = '',
 }) {
   const fileInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -133,16 +141,84 @@ export default function ImageUpload({
 
           <div className="w-full space-y-2 text-left">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold">
-                Pending Admin Approval
-              </span>
+              {isAdmin ? (
+                <span className={`px-2.5 py-0.5 rounded-md border text-[11px] font-bold ${
+                  String(value).startsWith('pending:')
+                    ? 'bg-amber-100 text-amber-900 border-amber-200'
+                    : 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                }`}>
+                  {String(value).startsWith('pending:') ? 'Pending Admin Approval' : 'Approved Photo'}
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold">
+                  Pending Admin Approval
+                </span>
+              )}
+              {isAdmin && isLocked && (
+                <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" /> Locked
+                </span>
+              )}
+              {isAdmin && isDefaultImage && (
+                <span className="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-bold inline-flex items-center gap-1">
+                  <Star className="w-3 h-3" /> Default Image
+                </span>
+              )}
               <span className="text-[11px] text-gray-500">
-                Size: 400px wide × 100% height • Display activated once approved
+                Size: 400px wide × 100% height • {isAdmin ? 'Admin controls below' : 'Display activated once approved'}
               </span>
             </div>
             <p className="text-xs text-gray-600 leading-snug">
               This image will be displayed on the full event/sale page and details modal using this exact 400px wide × 100% height presentation.
             </p>
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {onAdminApproveSave && (
+                  <button
+                    type="button"
+                    onClick={onAdminApproveSave}
+                    disabled={disabled || loading || savingPhoto}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {savingPhoto ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>{savingPhoto ? 'Saving Photo...' : 'Approve & Save Photo'}</span>
+                  </button>
+                )}
+                {onToggleLock && (
+                  <button
+                    type="button"
+                    onClick={onToggleLock}
+                    disabled={disabled || loading}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      isLocked
+                        ? 'bg-slate-800 border-slate-800 text-white hover:bg-slate-900'
+                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                    <span>{isLocked ? 'Unlock Image' : 'Lock Image'}</span>
+                  </button>
+                )}
+                {onSetDefaultImage && (
+                  <button
+                    type="button"
+                    onClick={onSetDefaultImage}
+                    disabled={disabled || loading || isDefaultImage}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      isDefaultImage
+                        ? 'bg-blue-50 border-blue-300 text-blue-900'
+                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Star className="w-3.5 h-3.5" />
+                    <span>{isDefaultImage ? 'Default Image' : 'Set as Default'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {isAdmin && photoSavedMsg && (
+              <p className="text-xs font-bold text-emerald-700">{photoSavedMsg}</p>
+            )}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {onSnapRead && (
                 <button
@@ -158,8 +234,8 @@ export default function ImageUpload({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={disabled || loading}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs font-bold hover:bg-gray-100 transition-colors flex items-center gap-1.5"
+                disabled={disabled || loading || (isAdmin && isLocked)}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 text-xs font-bold hover:bg-gray-100 disabled:opacity-50 transition-colors flex items-center gap-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Replace Photo</span>
@@ -167,8 +243,8 @@ export default function ImageUpload({
               <button
                 type="button"
                 onClick={handleRemove}
-                disabled={disabled || loading}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors flex items-center gap-1"
+                disabled={disabled || loading || (isAdmin && isLocked)}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 disabled:opacity-50 transition-colors flex items-center gap-1"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Remove</span>

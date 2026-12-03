@@ -157,35 +157,89 @@ serve(async (req: Request) => {
 
   const action = String(body.action || "list").trim().toLowerCase();
 
-  if (action === "list") {
-    const data = await sbRpc("cm_rpc_admin_list", {
-      p_season_slug: String(body.season_slug || "light-up-york-region-2026"),
-    });
-    const submissions = Array.isArray(data?.submissions) ? data.submissions : [];
-    await Promise.all(
-      submissions.flatMap((sub: any) =>
-        (Array.isArray(sub.photos) ? sub.photos : [])
-          .filter((ph: any) => ph.private_key && !ph.public_url)
-          .map(async (ph: any) => {
-            ph.signed_url = await signPendingPhotoUrl(String(ph.private_key));
-          })
-      )
-    );
-    return json(data, 200, req);
-  }
+  try {
+    if (action === "list") {
+      const data = await sbRpc("cm_rpc_admin_list", {
+        p_season_slug: String(body.season_slug || "light-up-york-region-2026"),
+      });
+      const submissions = Array.isArray(data?.submissions) ? data.submissions : [];
+      const displays = Array.isArray(data?.displays) ? data.displays : [];
+      const allPhotoRows = [...submissions, ...displays].flatMap((row: any) =>
+        (Array.isArray(row.photos) ? row.photos : []).filter((ph: any) => ph.private_key && !ph.public_url)
+      );
+      await Promise.all(
+        allPhotoRows.map(async (ph: any) => {
+          ph.signed_url = await signPendingPhotoUrl(String(ph.private_key));
+        })
+      );
+      return json(data, 200, req);
+    }
 
-  if (action === "approve_photos" || action === "reject_photos") {
-    const res = await sbRpc("cm_rpc_admin_moderate_photos", {
-      p_payload: {
-        action,
-        actor_id: caller.userId,
-        submission_id: body.submission_id || null,
-        photo_ids: Array.isArray(body.photo_ids) ? body.photo_ids : [],
-        reason: body.reason || null,
-      },
+    if (action === "approve_photos" || action === "reject_photos") {
+      const res = await sbRpc("cm_rpc_admin_moderate_photos", {
+        p_payload: {
+          action,
+          actor_id: caller.userId,
+          submission_id: body.submission_id || null,
+          photo_ids: Array.isArray(body.photo_ids) ? body.photo_ids : [],
+          reason: body.reason || null,
+        },
+      });
+      if (action === "approve_photos" && res?.ok && res?.display_id && Array.isArray(res?.photos)) {
+        for (const ph of res.photos) {
+          if (ph?.id && ph?.private_key && !ph?.public_url) {
+            const pubUrl = await promotePhotoToPublic(String(ph.private_key));
+            if (pubUrl) {
+              await sbRpc("cm_rpc_admin_publish_photo", {
+                p_photo_id: String(ph.id),
+                p_display_id: String(res.display_id),
+                p_public_url: pubUrl,
+              });
+            }
+          }
+        }
+      }
+      return json(res, res?.ok ? 200 : 400, req);
+    }
+
+    const moderatePayload: Record<string, unknown> = {
+      action,
+      actor_id: caller.userId,
+      submission_id: body.submission_id || null,
+      display_id: body.display_id || null,
+      report_id: body.report_id || null,
+      reason: body.reason || null,
+    };
+    const passthroughKeys = [
+      "title",
+      "description",
+      "public_address_label",
+      "viewing_hours",
+      "public_precision",
+      "public_lat",
+      "public_lon",
+      "lat",
+      "lon",
+      "private_address",
+      "street_name",
+      "community_slug",
+      "nomination_kind",
+      "consent_scope",
+      "features",
+      "status",
+    ];
+    for (const key of passthroughKeys) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) {
+        moderatePayload[key] = body[key];
+      }
+    }
+
+    const res = await sbRpc("cm_rpc_admin_moderate", {
+      p_payload: moderatePayload,
     });
-    if (action === "approve_photos" && res?.ok && res?.display_id && Array.isArray(res?.photos)) {
-      for (const ph of res.photos) {
+
+    if (action === "approve" && res?.ok && res?.display_id && Array.isArray(body.approve_photos)) {
+      for (const ph of body.approve_photos) {
         if (ph?.id && ph?.private_key && !ph?.public_url) {
           const pubUrl = await promotePhotoToPublic(String(ph.private_key));
           if (pubUrl) {
@@ -198,37 +252,9 @@ serve(async (req: Request) => {
         }
       }
     }
+
     return json(res, res?.ok ? 200 : 400, req);
+  } catch (err: any) {
+    return json({ ok: false, error: err?.message || "Moderation request failed." }, 500, req);
   }
-
-  const res = await sbRpc("cm_rpc_admin_moderate", {
-    p_payload: {
-      action,
-      actor_id: caller.userId,
-      submission_id: body.submission_id || null,
-      display_id: body.display_id || null,
-      report_id: body.report_id || null,
-      title: body.title || null,
-      description: body.description || null,
-      public_address_label: body.public_address_label || null,
-      reason: body.reason || null,
-    },
-  });
-
-  if (action === "approve" && res?.ok && res?.display_id && Array.isArray(body.approve_photos)) {
-    for (const ph of body.approve_photos) {
-      if (ph?.id && ph?.private_key && !ph?.public_url) {
-        const pubUrl = await promotePhotoToPublic(String(ph.private_key));
-        if (pubUrl) {
-          await sbRpc("cm_rpc_admin_publish_photo", {
-            p_photo_id: String(ph.id),
-            p_display_id: String(res.display_id),
-            p_public_url: pubUrl,
-          });
-        }
-      }
-    }
-  }
-
-  return json(res, res?.ok ? 200 : 400, req);
 });

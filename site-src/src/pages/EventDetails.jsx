@@ -1161,6 +1161,11 @@ export default function EventDetails() {
               ) : (
                 <strong className="text-gray-900">{event.business_name || event.organizer || 'Community Organizer'}</strong>
               )}
+              {event.venue_name && event.venue_name !== event.business_name ? (
+                <span className="text-gray-600">
+                  {' '}&middot; Hosted at <strong className="text-gray-900">{event.venue_name}</strong>
+                </span>
+              ) : null}
             </span>
 
 
@@ -1194,21 +1199,28 @@ export default function EventDetails() {
                     if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
                   }}
                 />
-                {Array.isArray(event.gallery_urls) && event.gallery_urls.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-3">
-                    {event.gallery_urls.slice(0, 6).map((src, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
-                        className="aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] cursor-pointer"
-                        title="Click to view full size"
-                      >
-                        <img src={src} alt={`${event.title || 'Listing'} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {(() => {
+                  const activeGallery = (Array.isArray(event.gallery_urls) ? event.gallery_urls : [])
+                    .map((it) => (typeof it === 'string' ? { url: it, active: true, caption: '' } : it))
+                    .filter((it) => it && it.url && it.active !== false)
+                    .slice(0, 6);
+                  if (!activeGallery.length) return null;
+                  return (
+                    <div className="grid grid-cols-3 gap-2 mt-3">
+                      {activeGallery.map((it, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => window.open(it.url, '_blank', 'noopener,noreferrer')}
+                          className="aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] cursor-pointer"
+                          title={it.caption || 'Click to view full size'}
+                        >
+                          <img src={it.url} alt={it.caption || `${event.title || 'Listing'} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </aside>
             );
           })()}

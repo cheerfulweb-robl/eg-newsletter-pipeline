@@ -1453,7 +1453,7 @@ function Home() {
 
 
 
-          "logo": "https://welcomeeg.ca/welcome-eg-logo.png",
+          "logo": "https://welcomeeg.ca/welcomeeg-logo-header.png",
 
 
 

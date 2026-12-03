@@ -25,7 +25,8 @@ export const EVENT_CATEGORIES = [
   { value: 'family', label: 'Kids & Family Friendly' },
   { value: 'arts', label: 'Arts, Visual Media & Culture' },
   { value: 'business_event', label: 'Local Business Event & Networking' },
-  { value: 'news', label: '📰 Local News, Press Release & Media Story (shown in the Newsroom, not the calendar)' }
+  { value: 'news', label: '📰 Local News, Press Release & Media Story (shown in the Newsroom, not the calendar)' },
+  { value: 'press_release', label: 'Official Business Press Release' }
 ];
 
 export const WEEKDAY_OPTIONS = [
@@ -387,6 +388,11 @@ export function buildPayload({ kind, id, status, slug, fields: f, schedule }) {
     payload.price_text = String(f.priceText).trim();
   }
   if (f.hamperContact) payload.hamper_contact = true;
+  if (f.confirmerRole) payload.confirmer_role = String(f.confirmerRole).trim();
+  const confirmedBy = String(f.confirmedByName || '').trim() || `${String(f.firstName || '').trim()} ${String(f.lastName || '').trim()}`.trim();
+  if (confirmedBy) payload.confirmed_by_name = confirmedBy;
+  if (String(f.venueName || '').trim()) payload.venue_name = String(f.venueName).trim();
+  if (f.venueDirectoryListingId) payload.venue_directory_listing_id = f.venueDirectoryListingId;
   return payload;
 }
 

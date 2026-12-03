@@ -55,11 +55,16 @@ const LIGHT_ICON = L.divIcon({
 });
 
 function PinSelector({ position, onSelect }) {
-  useMapEvents({
+  const map = useMapEvents({
     click(e) {
       onSelect(e.latlng.lat, e.latlng.lng);
     },
   });
+  useEffect(() => {
+    if (Array.isArray(position) && position[0] && position[1]) {
+      map.flyTo(position, Math.max(map.getZoom(), 14), { duration: 0.5 });
+    }
+  }, [map, position?.[0], position?.[1]]);
   return position ? <Marker position={position} icon={LIGHT_ICON} /> : null;
 }
 
@@ -144,6 +149,37 @@ export default function ChristmasLights() {
   });
   const [verifyBanner, setVerifyBanner] = useState('');
   const [actionMsg, setActionMsg] = useState('');
+  const [addressLookupMsg, setAddressLookupMsg] = useState(null);
+  const [addressLookingUp, setAddressLookingUp] = useState(false);
+
+  async function handleFindAddressOnMap() {
+    const raw = String(form.address || '').trim();
+    if (raw.length < 4) {
+      setAddressLookupMsg({ tone: 'error', text: 'Enter a street address or area first (e.g. 19000 Leslie St, Sharon).' });
+      return;
+    }
+    setAddressLookingUp(true);
+    setAddressLookupMsg(null);
+    setSubmitError('');
+    try {
+      const comm = ALL_COMMUNITIES.find((c) => c.slug === form.community_slug);
+      const q = /ontario|canada|york/i.test(raw) ? raw : `${raw}, ${comm?.name || 'York Region'}, Ontario, Canada`;
+      const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=${encodeURIComponent(q)}`);
+      const rows = resp.ok ? await resp.json() : [];
+      if (Array.isArray(rows) && rows[0]?.lat && rows[0]?.lon) {
+        const lat = parseFloat(rows[0].lat);
+        const lon = parseFloat(rows[0].lon);
+        setForm((prev) => ({ ...prev, pinLat: lat, pinLon: lon }));
+        setAddressLookupMsg({ tone: 'ok', text: `📍 Found on map (${rows[0].display_name.split(',').slice(0, 2).join(', ')}). Tap the map to fine-tune.` });
+      } else {
+        setAddressLookupMsg({ tone: 'error', text: 'Could not locate that address automatically — please tap the map below to drop a pin.' });
+      }
+    } catch {
+      setAddressLookupMsg({ tone: 'error', text: 'Map search is temporarily unavailable — please tap the map below to drop a pin.' });
+    } finally {
+      setAddressLookingUp(false);
+    }
+  }
 
   // Submit modal state
   const [showSubmit, setShowSubmit] = useState(false);
@@ -173,6 +209,42 @@ export default function ChristmasLights() {
   const [reportTarget, setReportTarget] = useState(null);
   const [reportKind, setReportKind] = useState('remove_homeowner');
   const [reportDetails, setReportDetails] = useState('');
+  const [editRequestTarget, setEditRequestTarget] = useState(null);
+  const [editRequestEmail, setEditRequestEmail] = useState('');
+  const [editRequestMsg, setEditRequestMsg] = useState('');
+  const [editRequestSending, setEditRequestSending] = useState(false);
+  const [editToken, setEditToken] = useState('');
+  const [ownerEditForm, setOwnerEditForm] = useState(null);
+  const [ownerEditSaving, setOwnerEditSaving] = useState(false);
+
+  useEffect(() => {
+    const etok = searchParams.get('edit_token');
+    if (!etok) return;
+    setEditToken(etok);
+    fetch(`${MAPS_SUPABASE_URL}/functions/v1/maps-submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'load_edit_display', token: etok }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d?.display) {
+          setOwnerEditForm({
+            title: d.display.title || '',
+            viewing_hours: d.display.viewing_hours || '',
+            description: d.display.description || '',
+            features: Array.isArray(d.display.features) ? d.display.features : [],
+            hide_exact_address: d.display.public_precision !== 'exact',
+            public_address_label: d.display.public_address_label || '',
+          });
+        } else {
+          setVerifyBanner(d?.error || 'Magic Edit Link is invalid or expired.');
+        }
+        searchParams.delete('edit_token');
+        setSearchParams(searchParams, { replace: true });
+      })
+      .catch(() => setVerifyBanner('Could not load your display right now. Please try again.'));
+  }, []);
 
   useEffect(() => {
     const token = searchParams.get('verify');
@@ -252,9 +324,9 @@ export default function ChristmasLights() {
     loadDisplays();
   }, [regionScope]);
 
-  // Render Cloudflare Turnstile when Submit modal opens
+  // Render Cloudflare Turnstile when Submit or Owner Edit Request modal opens
   useEffect(() => {
-    if (!showSubmit || !TURNSTILE_SITE_KEY || !turnstileRef.current) return;
+    if ((!showSubmit && !editRequestTarget) || !TURNSTILE_SITE_KEY || !turnstileRef.current) return;
     const renderWidget = () => {
       if (window.turnstile && turnstileRef.current) {
         turnstileRef.current.innerHTML = '';
@@ -281,7 +353,75 @@ export default function ChristmasLights() {
         turnstileWidgetIdRef.current = null;
       }
     };
-  }, [showSubmit]);
+  }, [showSubmit, editRequestTarget]);
+
+  async function handleRequestEditLink(e) {
+    e.preventDefault();
+    if (!editRequestTarget) return;
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setEditRequestMsg('Please complete the human verification check below.');
+      return;
+    }
+    setEditRequestSending(true);
+    setEditRequestMsg('');
+    try {
+      const resp = await fetch(`${MAPS_SUPABASE_URL}/functions/v1/maps-submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'request_edit_link',
+          display_id: editRequestTarget.id,
+          email: editRequestEmail.trim().toLowerCase(),
+          turnstile_token: turnstileToken,
+        }),
+      });
+      const data = await resp.json();
+      setEditRequestMsg(data?.message || data?.error || 'Request sent.');
+      setTurnstileToken('');
+    } catch {
+      setEditRequestMsg('Could not send Magic Edit Link right now.');
+    } finally {
+      setEditRequestSending(false);
+    }
+  }
+
+  async function handleOwnerEditSave(e) {
+    e.preventDefault();
+    if (!ownerEditForm || !editToken) return;
+    setOwnerEditSaving(true);
+    try {
+      const resp = await fetch(`${MAPS_SUPABASE_URL}/functions/v1/maps-submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_edit_display',
+          token: editToken,
+          title: ownerEditForm.title,
+          viewing_hours: ownerEditForm.viewing_hours,
+          description: ownerEditForm.description,
+          features: ownerEditForm.features,
+          hide_exact_address: ownerEditForm.hide_exact_address,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.ok) {
+        setVerifyBanner(data?.error || 'Could not save changes.');
+      } else {
+        setVerifyBanner(
+          ownerEditForm.hide_exact_address
+            ? 'Display updated! Your exact street number is now hidden (street/area only).'
+            : 'Your light display has been updated!'
+        );
+        setOwnerEditForm(null);
+        setEditToken('');
+        loadDisplays();
+      }
+    } catch {
+      setVerifyBanner('Could not save display changes right now.');
+    } finally {
+      setOwnerEditSaving(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     return displays.filter((d) => {
@@ -693,6 +833,13 @@ export default function ChristmasLights() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => { setEditRequestTarget(d); setEditRequestEmail(''); setEditRequestMsg(''); }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-[#00008b] border border-blue-200 text-xs font-bold"
+                      >
+                        Edit / Hide Address
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setReportTarget(d)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-xs font-bold"
                       >
@@ -786,7 +933,6 @@ export default function ChristmasLights() {
               <h2 className="text-xl font-black text-slate-900">Submit a Christmas Light Display</h2>
               <button type="button" onClick={() => setShowSubmit(false)} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
-            {submitError && <div className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold mb-3">{submitError}</div>}
             {submitSuccess && <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold mb-3">{submitSuccess}</div>}
 
             <form onSubmit={handleSubmitDisplay} className="space-y-4">
@@ -832,15 +978,34 @@ export default function ChristmasLights() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Street Address *</label>
-                <input
-                  required
-                  type="text"
-                  maxLength={200}
-                  placeholder="Street number and name (exact house number only shown with homeowner consent)"
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    required
+                    type="text"
+                    maxLength={200}
+                    placeholder="Street number and name (exact house number only shown with homeowner consent)"
+                    value={form.address}
+                    onChange={(e) => {
+                      setForm({ ...form, address: e.target.value });
+                      if (addressLookupMsg) setAddressLookupMsg(null);
+                      if (submitError) setSubmitError('');
+                    }}
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFindAddressOnMap}
+                    disabled={addressLookingUp}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-60 text-white text-xs font-black whitespace-nowrap cursor-pointer"
+                  >
+                    {addressLookingUp ? 'Searching...' : 'Find on Map'}
+                  </button>
+                </div>
+                {addressLookupMsg && (
+                  <p className={`mt-1.5 text-xs font-bold ${addressLookupMsg.tone === 'ok' ? 'text-emerald-700' : 'text-red-700'}`}>
+                    {addressLookupMsg.text}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -850,10 +1015,19 @@ export default function ChristmasLights() {
                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <PinSelector
                       position={form.pinLat ? [form.pinLat, form.pinLon] : null}
-                      onSelect={(lat, lon) => setForm({ ...form, pinLat: lat, pinLon: lon })}
+                      onSelect={(lat, lon) => {
+                        setForm({ ...form, pinLat: lat, pinLon: lon });
+                        setAddressLookupMsg({ tone: 'ok', text: `📍 Pin placed at ${lat.toFixed(4)}, ${lon.toFixed(4)}.` });
+                        if (submitError) setSubmitError('');
+                      }}
                     />
                   </MapContainer>
                 </div>
+                {submitError && (
+                  <div role="alert" className="mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-bold">
+                    {submitError}
+                  </div>
+                )}
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
@@ -987,6 +1161,104 @@ export default function ChristmasLights() {
               />
               <button type="submit" className="w-full py-2.5 rounded-xl bg-red-600 text-white text-sm font-black">
                 Submit Request
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Owner Magic Link Request Modal */}
+      {editRequestTarget && (
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-black text-slate-900">Edit Display or Hide Address</h3>
+              <button type="button" onClick={() => setEditRequestTarget(null)} aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs text-slate-600 mb-3">
+              Enter the email you used when submitting <strong>{editRequestTarget.title}</strong>. We will send you a 24-hour Magic Link to edit your display or hide your exact street number.
+            </p>
+            <form onSubmit={handleRequestEditLink} className="space-y-3">
+              <input
+                type="email"
+                required
+                placeholder="your@email.com"
+                value={editRequestEmail}
+                onChange={(e) => setEditRequestEmail(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-base"
+              />
+              {TURNSTILE_SITE_KEY && <div ref={turnstileRef} className="min-h-[65px]" />}
+              {editRequestMsg && (
+                <p className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+                  {editRequestMsg}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={editRequestSending}
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-50 text-white text-sm font-black"
+              >
+                {editRequestSending ? 'Sending Magic Link...' : 'Send Magic Edit Link'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Owner Self-Edit Display Modal (via Magic Link) */}
+      {ownerEditForm && (
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl my-8">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-black text-slate-900">Edit My Light Display</h3>
+              <button type="button" onClick={() => setOwnerEditForm(null)} aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+            <form onSubmit={handleOwnerEditSave} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Display Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={ownerEditForm.title}
+                  onChange={(e) => setOwnerEditForm((p) => ({ ...p, title: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-base"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Viewing Hours</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Daily 5:30 PM – 10:30 PM"
+                  value={ownerEditForm.viewing_hours}
+                  onChange={(e) => setOwnerEditForm((p) => ({ ...p, viewing_hours: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-base"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={ownerEditForm.description}
+                  onChange={(e) => setOwnerEditForm((p) => ({ ...p, description: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-base"
+                />
+              </div>
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ownerEditForm.hide_exact_address}
+                  onChange={(e) => setOwnerEditForm((p) => ({ ...p, hide_exact_address: e.target.checked }))}
+                  className="mt-0.5 w-5 h-5"
+                />
+                <span className="text-xs font-bold text-amber-950">
+                  Hide my exact street number on the map (show street &amp; community only; current label: {ownerEditForm.public_address_label || 'Street only'})
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={ownerEditSaving}
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 disabled:opacity-50 text-white text-sm font-black"
+              >
+                {ownerEditSaving ? 'Saving Changes...' : 'Save Display Changes'}
               </button>
             </form>
           </div>

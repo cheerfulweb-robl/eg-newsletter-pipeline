@@ -565,6 +565,11 @@ export default function DiningDetails() {
                 </Link>
               ) : restaurant.business_name}
             </h1>
+            {restaurant.venue_name && restaurant.venue_name !== restaurant.business_name && (
+              <p className="text-sm font-bold text-slate-700 mt-1">
+                Hosted at <span className="text-slate-950">{restaurant.venue_name}</span>
+              </p>
+            )}
             <p className="text-lg sm:text-2xl font-bold text-amber-900 mt-1.5">
               {isNoCurrentSpecial ? 'Regular Menu • No Current Specials' : cleanOfferTitle}
             </p>
@@ -619,30 +624,52 @@ export default function DiningDetails() {
           {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + logistics right 50%; stacked on mobile with blurb under image) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 sm:p-8 border-b border-slate-100 items-start">
             <aside className="w-full min-w-0">
-              <img
-                src={effectiveImage || '/placeholder-500x500.jpg'}
-                alt={effectiveImage ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
-                className="block w-full aspect-square object-contain sm:object-cover rounded-2xl border border-slate-200 shadow-sm bg-slate-100"
-                loading="lazy"
-                onError={(e) => {
-                  if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
-                }}
-              />
-              {Array.isArray(restaurant.gallery_urls) && restaurant.gallery_urls.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 mt-3">
-                  {restaurant.gallery_urls.slice(0, 6).map((src, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
-                      className="aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:border-[#00008b] cursor-pointer"
-                      title="Click to view full size"
-                    >
-                      <img src={src} alt={`${restaurant.business_name} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="relative group">
+                <img
+                  src={effectiveImage || '/placeholder-500x500.jpg'}
+                  alt={effectiveImage ? `${restaurant.business_name} - ${cleanOfferTitle}` : `${restaurant.business_name} (no photo provided)`}
+                  onClick={effectiveImage ? () => window.open(effectiveImage, '_blank', 'noopener,noreferrer') : undefined}
+                  title={effectiveImage ? 'Click to view full-size image in a new window' : undefined}
+                  className={`block w-full aspect-square object-contain sm:object-cover rounded-2xl border border-slate-200 shadow-sm bg-slate-100 ${effectiveImage ? 'cursor-pointer hover:opacity-95 transition-opacity' : ''}`}
+                  loading="lazy"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('/placeholder-500x500.jpg')) e.currentTarget.src = '/placeholder-500x500.jpg';
+                  }}
+                />
+                {effectiveImage && (
+                  <button
+                    type="button"
+                    onClick={() => window.open(effectiveImage, '_blank', 'noopener,noreferrer')}
+                    className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md cursor-pointer"
+                    title="Open full-size image in new window"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Full Size</span>
+                  </button>
+                )}
+              </div>
+              {(() => {
+                const activeGallery = (Array.isArray(restaurant.gallery_urls) ? restaurant.gallery_urls : [])
+                  .map((it) => (typeof it === 'string' ? { url: it, active: true, caption: '' } : it))
+                  .filter((it) => it && it.url && it.active !== false)
+                  .slice(0, 6);
+                if (!activeGallery.length) return null;
+                return (
+                  <div className="grid grid-cols-3 gap-2 mt-3">
+                    {activeGallery.map((it, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => window.open(it.url, '_blank', 'noopener,noreferrer')}
+                        className="aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:border-[#00008b] cursor-pointer"
+                        title={it.caption || 'Click to view full size'}
+                      >
+                        <img src={it.url} alt={it.caption || `${restaurant.business_name} photo ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </aside>
 
             <div className="min-w-0 space-y-5">

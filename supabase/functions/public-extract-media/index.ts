@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const rawKind = String(body.target_kind || "event").trim().toLowerCase();
-  const targetKind = rawKind === "dining" ? "dining" : rawKind === "sale" ? "sale" : "event";
+  const targetKind = rawKind === "dining" ? "dining" : rawKind === "sale" ? "sale" : (rawKind === "business" || rawKind === "business_info") ? "business_info" : "event";
   let mimeType = String(body.mime_type || "image/webp").trim().toLowerCase();
   const base64Data = String(body.image_base64 || "").replace(/^data:[^;]+;base64,/, "").trim();
 
@@ -130,22 +130,54 @@ Deno.serve(async (req: Request) => {
   }
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
-  const instruction = `Today in Ontario is ${today}. Read this ${targetKind} flyer, poster, specials board, or promotional image for a local community listing in East Gwillimbury, Ontario.
+  const instruction = targetKind === "business_info"
+    ? `Today in Ontario is ${today}. Read this business card, brochure, storefront sign, holiday hours notice, or company flyer in East Gwillimbury, Ontario.
+Return ONLY valid JSON:
+{
+  "detected_kind": "One of: event | dining | sale | business_info (what this image actually is)",
+  "title": "Short event/special headline if this is an event/dining/sale flyer, or null",
+  "business_name": "Business name shown on image or null",
+  "venue_name": "Venue name if this is an event at another venue, or null",
+  "date_label": "Human date/time line if this is an event/special flyer, or null",
+  "start_date": "YYYY-MM-DD start date if this is an event/special (resolve year using today=${today}), or null",
+  "end_date": "YYYY-MM-DD end date if multi-day (resolve year using today=${today}), or null",
+  "category": "Best match from: Arts & Culture | Automotive | Bakery & Cafe | Community Organization | Dining & Restaurant | Health & Wellness | Home & Garden Services | Library & Learning | Local Business | Marine & Waterfront | Municipal Government | Professional Services | Recreation & Parks | Retail & Shopping | Tourism & Accommodation (or null)",
+  "description": "1-3 plain sentences describing the business and services shown",
+  "hours": "Regular operating hours if shown or null",
+  "special_notice": "Full verbatim summary of any holiday hours, temporary closure, or special announcement shown, or null",
+  "special_notice_expires_at": "YYYY-MM-DD last active date of the holiday/special notice (resolve year using today=${today}), or null",
+  "additional_info": "Any other useful business details visible or null",
+  "phone": "phone number or null",
+  "website": "external URL or null",
+  "address": "street address or null",
+  "community": "Town/community if visible (e.g. Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, East Gwillimbury) or null",
+  "sections": [
+    { "name": "Section Name (e.g. Menu, Daily Specials, Services)", "items": [ { "name": "Item Name", "price": "$14.99 or null", "description": "Short legible description or null" } ] }
+  ],
+  "warnings": ["any unclear or blurry details"]
+}
+Rules: Transcribe ONLY details actually visible in the image. Never invent phone numbers, addresses, hours, prices, or dates.`
+    : `Today in Ontario is ${today}. Read this ${targetKind} flyer, poster, specials board, or promotional image for a local community listing in East Gwillimbury, Ontario.
 Return ONLY valid JSON with this exact shape:
 {
   "title": "Short clear title (max 90 chars) or null",
+  "detected_kind": "One of: event | dining | sale | business_info (what this image actually is)",
   "business_name": "Business, restaurant, store, or host organization name or null",
+  "venue_name": "Venue or host location name if different from business_name, or null",
   "date_label": "Human-readable date/time line shown on flyer or null",
-  "start_date": "YYYY-MM-DD start date (resolve year using today=${today}) or null",
-  "end_date": "YYYY-MM-DD end date (leave null for single-day events) or null",
+  "start_date": "YYYY-MM-DD start date (if no year is printed, resolve to the upcoming date on or after today=${today}) or null",
+  "end_date": "YYYY-MM-DD end date (resolve missing year using today=${today}; leave null for single-day events) or null",
   "location": "Venue name and/or street address or null",
   "community": "Town/community if visible (e.g. Holland Landing, Mount Albert, Queensville, Sharon, River Drive Park, Holt, East Gwillimbury) or null",
   "price_text": "Discount, deal, or price text (e.g. 20% Off, $14.99 Wings) or null",
   "website": "External URL if printed on the image or null",
   "summary": "1-3 plain sentences describing what is offered (never add meta-commentary like 'no further details')",
+  "sections": [
+    { "name": "Section Name (e.g. Menu, Daily Specials)", "items": [ { "name": "Item Name", "price": "$14.99 or null", "description": "Short legible description or null" } ] }
+  ],
   "warnings": ["any blurry or missing details"]
 }
-Rules: Transcribe ONLY details actually visible in the image. Never invent dates, prices, addresses, or websites.`;
+Rules: Transcribe ONLY details actually visible in the image. If the image is a menu or specials board, transcribe all legible items into "sections" (otherwise use []). Never invent dates, prices, addresses, or websites.`;
 
   let data: any;
   try {

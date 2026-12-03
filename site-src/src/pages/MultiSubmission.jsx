@@ -4,13 +4,58 @@ import { Calendar, Store, ArrowLeft } from 'lucide-react';
 import SubmitEvent from './SubmitEvent.jsx';
 import SubmitSale from './SubmitSale.jsx';
 import SubmitDining from './SubmitDining.jsx';
+import ListingSubmissionForm from '../components/submission/ListingSubmissionForm.jsx';
 
 export default function MultiSubmission() {
   const location = useLocation();
   const params = useParams();
-  const rawTab = String(params.tab || new URLSearchParams(location.search).get('tab') || 'events').toLowerCase();
-  const tab = rawTab.startsWith('sale') ? 'sales' : rawTab.startsWith('dining') || rawTab.startsWith('restaurant') ? 'dining' : 'events';
-  const tabLabel = tab === 'sales' ? 'Sales' : tab === 'dining' ? 'Dining' : 'Event';
+  const searchParams = new URLSearchParams(location.search);
+  const isEmbed = searchParams.get('embed') === '1';
+  const embedInit = React.useMemo(() => {
+    if (!isEmbed || typeof window === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem('wg_embed_form_init');
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }, [isEmbed]);
+
+  const rawTab = String(embedInit?.goal || params.tab || searchParams.get('tab') || 'events').toLowerCase();
+  const tab = rawTab.startsWith('sale')
+    ? 'sales'
+    : rawTab.startsWith('dining') || rawTab.startsWith('restaurant')
+    ? 'dining'
+    : rawTab.startsWith('bus') || rawTab.startsWith('dir')
+    ? 'business'
+    : 'events';
+  const tabLabel = tab === 'sales' ? 'Sales' : tab === 'dining' ? 'Dining' : tab === 'business' ? 'Business' : 'Event';
+  const embedKind = tab === 'sales' ? 'sale' : tab === 'dining' ? 'dining' : tab === 'business' ? 'business' : 'event';
+
+  if (isEmbed) {
+    const postParent = (msg) => {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, window.location.origin);
+        }
+      } catch (_) {}
+    };
+    return (
+      <div className="min-h-screen bg-white p-2 sm:p-4">
+        <ListingSubmissionForm
+          kind={embedKind}
+          embedded
+          mode={embedInit?.mode === 'edit' && embedInit?.record ? 'edit' : 'create'}
+          initialRow={embedInit?.record || null}
+          isAdminOverride={embedInit?.role === 'admin' ? true : embedInit?.role === 'owner' ? false : undefined}
+          embedRole={embedInit?.role || ''}
+          onSaved={(row, meta) => postParent({ type: 'wg_unified_saved', row, meta })}
+          onDeleted={() => postParent({ type: 'wg_unified_deleted' })}
+          onCancel={() => postParent({ type: 'wg_unified_cancel' })}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -52,9 +97,17 @@ export default function MultiSubmission() {
         </div>
       </div>
 
-      {/* Main Content Area: Events Only */}
+      {/* Main Content Area */}
       <div className="flex-1">
-        {tab === 'sales' ? <SubmitSale /> : tab === 'dining' ? <SubmitDining /> : <SubmitEvent isEmbedded />}
+        {tab === 'sales' ? (
+          <SubmitSale />
+        ) : tab === 'dining' ? (
+          <SubmitDining />
+        ) : tab === 'business' ? (
+          <ListingSubmissionForm kind="business" />
+        ) : (
+          <SubmitEvent isEmbedded />
+        )}
       </div>
     </div>
   );

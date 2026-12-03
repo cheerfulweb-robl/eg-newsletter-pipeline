@@ -68,14 +68,14 @@
         <div class="site-header-inner">
             <div class="site-header-brand">
                 <a href="/">
-                    <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcomeeg.ca-TRANS350x70-1.svg';">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='/welcomeeg-logo-header.png';">
                 </a>
             </div>
 
             <nav class="site-header-nav" id="business-nav-links">
                 <div class="drawer-header-mobile">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='/welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='/welcomeeg-logo-header.png';">
                     </a>
                     <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
                 </div>
@@ -108,15 +108,6 @@
         </div>
     </div>
     <div id="page-alert" role="status" style="display: none;"></div>
-<details class="wg-admin-guide">
-    <summary><span>&#128214; Beginner&rsquo;s Guide: How to Use Your Business &amp; Advertiser Dashboard</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
-    <ol>
-        <li><strong>Sign In &amp; Update Your Profile:</strong> Sign in with your verified business email and password (click <strong>Forgot password?</strong> if you need a reset). Once inside, click <strong>Request Listing Update</strong> at the top right to submit changes to your phone, website, address, hours, or description.</li>
-        <li><strong>Check Your Views, Impressions &amp; Clicks:</strong> The summary tiles at the top show your <strong>Page Views</strong>, <strong>Gallery Impressions</strong>, <strong>Gallery Clicks</strong>, <strong>Quick Search Sponsored Clicks</strong>, <strong>Business Page Clicks</strong>, <strong>Listings</strong> (events, dining, sales), and <strong>Newsletter Clicks</strong>.</li>
-        <li><strong>Explore Tables, Charts &amp; Archived Months:</strong> Filter by custom <strong>From / To</strong> dates or select any past <strong>Archived Month</strong>. Switch between <strong>Numbers</strong> (detailed tables for <strong>Quick Search Sponsored</strong>, <strong>Photo Gallery Ads</strong>, <strong>Listings &amp; Newsletter</strong>, and <strong>By Day / By Month</strong>) and <strong>Chart</strong> (visual trend graphs), or click <strong>Print Report</strong> to save a copy.</li>
-        <li><strong>Turn Email Reports ON or OFF Anytime:</strong> Use the <strong>Weekly Email (Tue&ndash;Mon)</strong> (emailed Wednesdays) and <strong>Monthly Email</strong> (emailed on the 3rd) toggle buttons at the top of your dashboard to subscribe or unsubscribe anytime (subject to account verification).</li>
-    </ol>
-</details>
 
     <!-- Sign in -->
     <section id="login-view" class="biz-card biz-login" style="display: none;">
@@ -178,21 +169,20 @@
                         <button type="button" id="mode-numbers" role="tab" aria-selected="true" aria-controls="panel-numbers">&#128290; Numbers</button>
                         <button type="button" id="mode-chart" role="tab" aria-selected="false" aria-controls="panel-chart">&#128202; Chart</button>
                     </div>
-                    <button type="button" id="btn-request-update" class="btn btn-primary btn-sm">&#9999;&#65039; Edit Profile, Photos &amp; Menu</button>
-                    <button type="button" id="btn-print" class="btn btn-secondary btn-sm">&#128424; Print Report</button>
-                </div>
-            </div>
-
-            <!-- Quick Actions Bar: Faster to update than your own website -->
-            <div class="no-print" style="margin-bottom: 14px; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <strong style="font-size: 13px; color: #1e3a8a;">&#9889; Quick Update Your Free Page (Snap a Photo or Paste Text)</strong>
-                    <span class="muted" style="font-size: 12px; display: block;">Post a flyer, menu photo, holiday hours, or deal in seconds — Snap &amp; Read auto-fills the details for you.</span>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <a href="/submission?tab=event" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#128248; Post Event</a>
-                    <a href="/submission?tab=dining" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#127869;&#65039; Post Dining Special</a>
-                    <a href="/submission?tab=sale" class="btn btn-secondary btn-sm" style="text-decoration:none;">&#127991;&#65039; Post Sale / Deal</a>
+                    <select id="biz-portal-actions-select" aria-label="Business portal actions" class="form-control" style="font-size:18px;min-height:48px;font-weight:700;min-width:250px;width:auto;" onchange="var v=this.value;this.value='';if(v==='edit'){document.getElementById('btn-request-update')?.click();}else if(v==='event'){window.location.href='/submission?tab=event';}else if(v==='dining'){window.location.href='/submission?tab=dining';}else if(v==='sale'){window.location.href='/submission?tab=sale';}else if(v==='hamper'){document.getElementById('btn-join-hamper')?.click();}else if(v==='submissions'){window.location.href='/my-submissions';}else if(v==='print'){document.getElementById('btn-print')?.click();}else if(v==='help'){var h=document.getElementById('biz-help-section');if(h){h.open=true;h.scrollIntoView({behavior:'smooth',block:'start'});}}">
+                        <option value="">&#9881;&#65039; Actions &amp; Tools&hellip;</option>
+                        <option value="edit">&#9999;&#65039; Edit Profile, Photos &amp; Menu</option>
+                        <option value="event">&#128248; Post Event</option>
+                        <option value="dining">&#127869;&#65039; Post Dining Special</option>
+                        <option value="sale">&#127991;&#65039; Post Sale / Deal</option>
+                        <option value="hamper">&#127873; Join Welcome Hamper</option>
+                        <option value="submissions">&#128203; Manage Submissions</option>
+                        <option value="print">&#128424; Print Report</option>
+                        <option value="help">&#10067; Help</option>
+                    </select>
+                    <button type="button" id="btn-request-update" class="btn btn-primary btn-sm" style="display:none;">&#9999;&#65039; Edit Profile, Photos &amp; Menu</button>
+                    <button type="button" id="btn-join-hamper" class="btn btn-secondary btn-sm" style="display:none;">&#127873; Join Welcome Hamper</button>
+                    <button type="button" id="btn-print" class="btn btn-secondary btn-sm" style="display:none;">&#128424; Print Report</button>
                 </div>
             </div>
 
@@ -372,7 +362,6 @@
                         <h2 style="font-size: 19px; margin: 0 0 4px 0;">&#128197; Your Business Listings &amp; Past Events Archive</h2>
                         <p class="muted" style="margin: 0;">All current and previous events, dining specials, and sales posted for your business by Admin, Crawler, or your account (paginated at 10 listings per page).</p>
                     </div>
-                    <a href="/my-submissions" class="btn btn-secondary btn-sm" style="text-decoration:none;">Manage Submissions &rarr;</a>
                 </div>
                 <div class="biz-scroll">
                     <table class="biz-table">
@@ -397,6 +386,15 @@
                     </div>
                 </div>
             </div>
+            <details id="biz-help-section" class="wg-admin-guide" style="margin-top: 18px;">
+                <summary><span>&#10067; Help: How to Use Your Business &amp; Advertiser Dashboard</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>Sign In &amp; Update Your Profile:</strong> Sign in with your verified business email (Magic Link or password). Use <strong>Actions &amp; Tools &rarr; Edit Profile, Photos &amp; Menu</strong> to update your phone, website, address, hours, photos, or menu.</li>
+                    <li><strong>Post Events, Dining Specials &amp; Sales:</strong> Use <strong>Actions &amp; Tools</strong> to post new listings (manually or with Snap &amp; Read), or click <strong>Re-run / Copy</strong> on any past listing in your archive below.</li>
+                    <li><strong>Check Your Views, Impressions &amp; Clicks:</strong> Filter by custom <strong>From / To</strong> dates or past <strong>Archived Months</strong>, switch between <strong>Numbers</strong> and <strong>Chart</strong>, or print your report.</li>
+                    <li><strong>Turn Email Reports ON or OFF Anytime:</strong> Toggle <strong>Weekly Email (Tue&ndash;Mon)</strong> and <strong>Monthly Email</strong> summaries above.</li>
+                </ol>
+            </details>
         </div>
 
         <!-- ================================================================ -->
@@ -504,6 +502,36 @@
     </div>
 </div>
 
+<!-- Join Welcome Hamper Modal -->
+<div id="modal-join-hamper" class="no-print" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.65);align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.25);padding:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;font-size:18px;color:#0f172a;">&#127873; Join the Welcome Hamper Program</h2>
+            <button type="button" id="btn-close-hamper" class="btn btn-secondary btn-sm" aria-label="Close">&times;</button>
+        </div>
+        <p class="muted" style="margin:0 0 12px 0;font-size:13px;">Propose a free newcomer coupon or perk for new residents. Admin will review and activate your offer in the Welcome Hamper.</p>
+        <div id="hamper-join-msg" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;"></div>
+        <form id="hamper-join-form">
+            <div class="form-group">
+                <label for="hj-title">Coupon / Offer Title *</label>
+                <input type="text" id="hj-title" class="form-control" required placeholder="e.g. Free Coffee with Any Pastry, 15% Off First Visit">
+            </div>
+            <div class="form-group">
+                <label for="hj-details">Offer Details &amp; Terms</label>
+                <textarea id="hj-details" class="form-control" rows="3" placeholder="Any terms, expiry, or redemption notes (e.g. 1 per new household)"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="hj-email">Contact Email *</label>
+                <input type="email" id="hj-email" class="form-control" required placeholder="owner@yourbusiness.ca">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+                <button type="button" id="btn-cancel-hamper" class="btn btn-secondary btn-sm">Cancel</button>
+                <button type="submit" id="btn-submit-hamper" class="btn btn-primary btn-sm">Submit Hamper Offer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- FOOTER LOCKED DOWN: Do not modify unless explicitly requested by the user. -->
     <footer class="site-footer">
         <div class="site-footer-inner">
@@ -511,7 +539,7 @@
                 <!-- Column 1: Welcome East Gwillimbury -->
                 <div class="footer-col">
                     <a href="/">
-                        <img src="/welcomeeg.ca-TRANS350x70-1.svg" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg.ca-TRANS350x70-1.svg';">
+                        <img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-footer.png';">
                     </a>
                     <p class="footer-desc">
                         Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.
@@ -846,7 +874,7 @@
             const fuzzyBase = (shortBase.length >= 3 ? shortBase : bName).replace(/[\\%_]/g, "\\$&");
             let q = client
                 .from("vendor_events")
-                .select("id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, view_count, created_at")
+                .select("id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, view_count, created_at, summary, price_text, location, community, link, image_url, gallery_urls, service_options")
                 .eq("status", "approved")
                 .order("event_start_date", { ascending: false, nullsFirst: false })
                 .limit(200);
@@ -897,9 +925,35 @@
                 <td style="white-space:nowrap;">${escapeHtml(dateDisp)}</td>
                 <td>${statusPill}</td>
                 <td>${Number(r.view_count || 0).toLocaleString("en-CA")}</td>
-                <td><a href="${escapeHtml(historyDetailPath(r))}" style="font-weight:800;color:#00008b;">View &rarr;</a></td>
+                <td><a href="${escapeHtml(historyDetailPath(r))}" style="font-weight:800;color:#00008b;">View &rarr;</a> <button type="button" class="btn btn-secondary btn-sm biz-rerun-btn" data-id="${escapeHtml(r.id)}" style="margin-left:6px;padding:4px 10px;font-size:12px;">Re-run / Copy</button></td>
             </tr>`;
         }).join("");
+        tbody.querySelectorAll(".biz-rerun-btn").forEach((btn) => {
+            btn.onclick = () => {
+                const row = bizHistoryRows.find((x) => String(x.id) === String(btn.dataset.id));
+                if (!row) return;
+                const c = String(row.category || "").toLowerCase();
+                const tab = ["dining", "restaurant", "food_and_drink", "dining_deals"].includes(c) ? "dining"
+                    : (["sale", "sales", "local_sales", "special_sale", "sales_deal"].includes(c) || String(row.title || "").startsWith("[Sale]")) ? "sale" : "event";
+                try {
+                    sessionStorage.setItem("wg_rerun_draft", JSON.stringify({
+                        kind: tab,
+                        title: String(row.title || "").replace(/^\[Sale\]\s*/i, "").trim(),
+                        businessName: row.business_name || currentData?.business?.name || "",
+                        category: row.category || "",
+                        summary: row.summary || "",
+                        priceText: row.price_text || "",
+                        location: row.location || currentData?.business?.location || "",
+                        community: row.community || currentData?.business?.community || "",
+                        link: row.link || "",
+                        imageUrl: row.image_url || "",
+                        galleryUrls: Array.isArray(row.gallery_urls) ? row.gallery_urls : [],
+                        serviceOptions: Array.isArray(row.service_options) ? row.service_options : []
+                    }));
+                } catch (_) {}
+                window.location.href = `/submission?tab=${tab}&rerun=1`;
+            };
+        });
         if (pager) {
             if (filtered.length > BIZ_HISTORY_PAGE_SIZE) {
                 pager.style.display = "flex";
@@ -1455,6 +1509,56 @@
             btn.textContent = "Submit for Admin Approval";
         }
     });
+
+    (function initJoinHamperModal() {
+        const modal = document.getElementById("modal-join-hamper");
+        const openBtn = document.getElementById("btn-join-hamper");
+        const closeBtn = document.getElementById("btn-close-hamper");
+        const cancelBtn = document.getElementById("btn-cancel-hamper");
+        const form = document.getElementById("hamper-join-form");
+        const msg = document.getElementById("hamper-join-msg");
+        if (!modal || !openBtn || !form) return;
+        const close = () => { modal.style.display = "none"; };
+        openBtn.onclick = () => {
+            if (msg) msg.style.display = "none";
+            const emailEl = document.getElementById("hj-email");
+            if (emailEl && !emailEl.value) emailEl.value = currentData?.business?.contact_email || currentData?.user?.email || "";
+            modal.style.display = "flex";
+        };
+        if (closeBtn) closeBtn.onclick = close;
+        if (cancelBtn) cancelBtn.onclick = close;
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!client) return;
+            const btn = document.getElementById("btn-submit-hamper");
+            if (btn) btn.disabled = true;
+            const bizName = currentData?.business?.name || "Business Owner";
+            const title = document.getElementById("hj-title")?.value.trim() || "";
+            const details = document.getElementById("hj-details")?.value.trim() || "";
+            const email = document.getElementById("hj-email")?.value.trim() || "";
+            const { error } = await client.from("bug_reports").insert([{
+                category: "hamper_partner_request",
+                page_url: window.location.href,
+                reporter_email: email || null,
+                description: `[Welcome Hamper Partner Request]\nBusiness: ${bizName}\nOffer Title: ${title}\nDetails/Terms: ${details || "None"}`,
+                status: "new"
+            }]);
+            if (btn) btn.disabled = false;
+            if (msg) {
+                msg.style.display = "block";
+                if (error) {
+                    msg.style.background = "#fef2f2";
+                    msg.style.color = "#991b1b";
+                    msg.textContent = "Could not submit request: " + error.message;
+                } else {
+                    msg.style.background = "#ecfdf5";
+                    msg.style.color = "#065f46";
+                    msg.textContent = "Submitted! Admin will review your Welcome Hamper coupon offer and reach out shortly.";
+                    form.reset();
+                }
+            }
+        };
+    })();
 
     window.addEventListener("DOMContentLoaded", async () => {
         if (!window.GeorginaStore || !window.GeorginaStore.isSupabaseConfigured()) {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, LogIn } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import BusinessPanel from '../components/BusinessPanel';
 import { SomethingChangedButton } from '../components/SomethingChangedModal';
@@ -134,11 +134,20 @@ export default function BusinessPage() {
           </nav>
         </div>
         {state === 'ok' && listing && (
-          <SomethingChangedButton
-            itemTitle={listing.name}
-            businessName={listing.name}
-            category="business"
-          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="/business/index.html"
+              className="inline-flex items-center gap-2 text-[#00008b] hover:text-blue-800 font-bold text-sm bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:shadow transition-all min-h-[44px]"
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>Owner / Editor Sign In</span>
+            </a>
+            <SomethingChangedButton
+              itemTitle={listing.name}
+              businessName={listing.name}
+              category="business"
+            />
+          </div>
         )}
       </div>
 

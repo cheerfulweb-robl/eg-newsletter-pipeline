@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   MessageSquare,
   X,
@@ -41,7 +41,17 @@ function safeInternalPath(url) {
 
 const STATIC_PORTAL_PATHS = /^\/(?:hamper|news|staff|business)(?:\/|$)/i;
 
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&#39;|&apos;|&#x27;|&rsquo;|&lsquo;/gi, "'")
+    .replace(/&quot;|&#34;|&ldquo;|&rdquo;/gi, '"')
+    .replace(/&amp;/gi, '&')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&mdash;/gi, '—');
+}
+
 function renderInlineFormatted(line, onNavigate, keyPrefix) {
+  line = decodeHtmlEntities(line);
   // Tokenize safe <a href="...">label</a>, legacy [label](url), bare internal paths (/dining, /events, etc.), and **bold**
   const tokenRe = /(<a\s+[^>]*href=(?:"[^"]+"|'[^']+')[^>]*>[^<]+<\/a>|\[[^\]]+\]\((?:\/[^)\s]+|https?:\/\/[^)\s]+)\)|\*\*[^*]+\*\*|(?:^|(?<=\s))\/(?:events|dining|sales|offers|directory|businesses|hamper\/?|newsroom|press|advertise|subscribe|contact|this-weekend|spotlight|weather|knowledge-base)(?:\/[a-z0-9_-]+)*(?=[.,!?;:\s)]|$))/gi;
   const domainRe = new RegExp(`^https?:\\/\\/(?:www\\.)?${SITE_DOMAIN.replace(/\./g, '\\.')}(?=\\/|$)`, 'i');
@@ -66,13 +76,13 @@ function renderInlineFormatted(line, onNavigate, keyPrefix) {
         const internal = safeInternalPath(href);
         if (internal && !STATIC_PORTAL_PATHS.test(internal)) {
           parts.push(
-            <Link key={k} to={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+            <Link key={k} to={internal} onClick={(e) => { e.preventDefault(); onNavigate(internal); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
               {label}
             </Link>
           );
         } else if (internal) {
           parts.push(
-            <a key={k} href={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+            <a key={k} href={internal} onClick={(e) => { e.preventDefault(); onNavigate(internal); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
               {label}
             </a>
           );
@@ -95,13 +105,13 @@ function renderInlineFormatted(line, onNavigate, keyPrefix) {
         const internal = safeInternalPath(href);
         if (internal && !STATIC_PORTAL_PATHS.test(internal)) {
           parts.push(
-            <Link key={k} to={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+            <Link key={k} to={internal} onClick={(e) => { e.preventDefault(); onNavigate(internal); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
               {label}
             </Link>
           );
         } else if (internal) {
           parts.push(
-            <a key={k} href={internal} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+            <a key={k} href={internal} onClick={(e) => { e.preventDefault(); onNavigate(internal); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
               {label}
             </a>
           );
@@ -118,13 +128,13 @@ function renderInlineFormatted(line, onNavigate, keyPrefix) {
     } else if (tok.startsWith('/')) {
       if (STATIC_PORTAL_PATHS.test(tok)) {
         parts.push(
-          <a key={k} href={tok} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+          <a key={k} href={tok} onClick={(e) => { e.preventDefault(); onNavigate(tok); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
             {tok}
           </a>
         );
       } else {
         parts.push(
-          <Link key={k} to={tok} onClick={onNavigate} className="font-bold text-[#00008b] underline hover:text-blue-900">
+          <Link key={k} to={tok} onClick={(e) => { e.preventDefault(); onNavigate(tok); }} className="font-bold text-[#00008b] underline hover:text-blue-900 cursor-pointer">
             {tok}
           </Link>
         );
@@ -235,7 +245,19 @@ function ScrollRevealCard({ rootRef, children }) {
 
 export default function AskWgWidget() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
+  const handleChatNavigate = (targetPath) => {
+    setOpen(false);
+    if (typeof targetPath === 'string' && targetPath.startsWith('/')) {
+      if (STATIC_PORTAL_PATHS.test(targetPath)) {
+        window.location.assign(targetPath);
+      } else {
+        navigate(targetPath);
+      }
+    }
+  };
   const [messages, setMessages] = useState([INITIAL_MESSAGE]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -500,7 +522,7 @@ export default function AskWgWidget() {
                     <TypewriterText
                       text={m.text}
                       animate={!typedDoneIds.has(m.id)}
-                      onNavigate={() => setOpen(false)}
+                      onNavigate={handleChatNavigate}
                       onDone={() =>
                         setTypedDoneIds((prev) => {
                           if (prev.has(m.id)) return prev;
@@ -511,7 +533,7 @@ export default function AskWgWidget() {
                       }
                     />
                   ) : (
-                    renderSafeChatText(m.text, () => setOpen(false))
+                    renderSafeChatText(m.text, handleChatNavigate)
                   )}
                 </div>
 
@@ -526,7 +548,7 @@ export default function AskWgWidget() {
                           className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm text-xs space-y-1.5"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-black text-gray-900 text-sm leading-snug">{r.title}</h3>
+                            <h3 className="font-black text-gray-900 text-sm leading-snug">{decodeHtmlEntities(r.title)}</h3>
                             <span className="shrink-0 px-2 py-0.5 rounded-full bg-blue-50 text-[#00008b] font-bold uppercase text-[10px]">
                               {r.type}
                             </span>
@@ -535,19 +557,19 @@ export default function AskWgWidget() {
                             {(r.date_label || r.start_at) && (
                               <span className="inline-flex items-center gap-1">
                                 <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                {r.date_label || r.start_at}
+                                {decodeHtmlEntities(r.date_label || r.start_at)}
                               </span>
                             )}
                             {r.community && (
                               <span className="inline-flex items-center gap-1">
                                 <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                {r.community}
+                                {decodeHtmlEntities(r.community)}
                               </span>
                             )}
                             {r.price_label && (
                               <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                                 <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                {r.price_label}
+                                {decodeHtmlEntities(r.price_label)}
                               </span>
                             )}
                           </div>
@@ -555,7 +577,7 @@ export default function AskWgWidget() {
                             {internal ? (
                               <Link
                                 to={internal}
-                                onClick={() => setOpen(false)}
+                                onClick={(e) => { e.preventDefault(); handleChatNavigate(internal); }}
                                 className="inline-flex items-center gap-1 font-extrabold text-[#00008b] hover:underline"
                               >
                                 View details
@@ -563,7 +585,7 @@ export default function AskWgWidget() {
                             ) : (
                               <span className="text-gray-500">Listed on Welcome East Gwillimbury</span>
                             )}
-                            {r.source_url && (
+                            {r.source_url && /^https?:\/\//i.test(r.source_url) && (
                               <a
                                 href={r.source_url}
                                 target="_blank"
@@ -782,7 +804,7 @@ export default function AskWgWidget() {
               <div className="flex items-center gap-2 shrink-0">
                 <Link
                   to="/privacy"
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => { e.preventDefault(); handleChatNavigate('/privacy'); }}
                   className="text-[12px] font-semibold text-gray-500 hover:text-[#00008b] hover:underline whitespace-nowrap"
                 >
                   Privacy Policy
@@ -790,7 +812,7 @@ export default function AskWgWidget() {
                 <span className="text-gray-300" aria-hidden="true">•</span>
                 <Link
                   to="/terms"
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => { e.preventDefault(); handleChatNavigate('/terms'); }}
                   className="text-[12px] font-semibold text-gray-500 hover:text-[#00008b] hover:underline whitespace-nowrap"
                 >
                   Terms of Use

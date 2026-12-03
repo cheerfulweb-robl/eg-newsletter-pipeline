@@ -194,6 +194,72 @@ serve(async (req: Request) => {
     return json(res, res?.ok ? 200 : 400, req);
   }
 
+  // Action 1b: Request Magic Link to edit own display / hide exact address
+  if (action === "request_edit_link") {
+    const ts = await verifyTurnstile(String(body.turnstile_token || ""), req);
+    if (!ts.ok) return json({ error: ts.error }, 400, req);
+
+    const displayId = String(body.display_id || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!/^[0-9a-f-]{36}$/i.test(displayId)) return json({ error: "Invalid display ID." }, 400, req);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Valid email address is required." }, 400, req);
+
+    const allowed = await sbRpc("cm_rpc_rate_allow", { p_key: `edit_link:${ipHash}`, p_max: 10, p_window_seconds: 86400 });
+    if (!allowed) return json({ error: "Too many edit link requests. Please try again tomorrow." }, 429, req);
+
+    const hit = await sbRpc("cm_rpc_owner_lookup_for_edit", { p_display_id: displayId, p_email: email });
+    if (hit?.ok && hit?.id) {
+      const editToken = await signVerifyToken(`edit:${hit.id}`, Date.now() + 24 * 3600 * 1000);
+      const siteBase = ALLOWED_ORIGINS.has(req.headers.get("origin") || "")
+        ? String(req.headers.get("origin"))
+        : "https://welcomegeorgina.ca";
+      const editUrl = `${siteBase}/christmas-lights?edit_token=${encodeURIComponent(editToken)}`;
+      const logoUrl = siteBase.includes("welcomeeg.ca")
+        ? "https://welcomeeg.ca/welcomeeg-logo-header.png"
+        : "https://welcomegeorgina.ca/welcomegeorgina-logo-header.png";
+
+      await fetch(`${sbUrl()}/functions/v1/send-email`, {
+        method: "POST",
+        headers: { apikey: svcKey(), Authorization: `Bearer ${svcKey()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          formType: "newsletter_dispatch",
+          record: {
+            email,
+            subject: "Edit your York Region Lights display",
+            html_body: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;"><div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;"><a href="${siteBase}/" style="text-decoration:none;display:inline-block;"><img src="${logoUrl}" alt="Community Logo" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" /></a></div><p>Use this Magic Link to edit <strong>${String(hit.title || "your display").replace(/[<>&]/g, "")}</strong> or hide your exact street number on York Region Lights:</p><p><a href="${editUrl}" style="display:inline-block;padding:12px 20px;background:#00008b;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Edit My Display</a></p><p style="font-size:12px;color:#64748b;">This link expires in 24 hours. If you did not request this, you can safely ignore this email.</p></div>`,
+          },
+        }),
+      }).catch(() => null);
+    }
+
+    return json({ ok: true, message: "If that email matches the display owner, a Magic Edit Link has been sent to your inbox." }, 200, req);
+  }
+
+  // Action 1c: Load display details from verified Magic Edit Link token
+  if (action === "load_edit_display") {
+    const raw = await verifyTokenSignature(String(body.token || ""));
+    if (!raw || !raw.startsWith("edit:")) return json({ error: "Magic Edit Link is invalid or expired." }, 400, req);
+    const displayId = raw.slice(5);
+    const res = await sbRpc("cm_rpc_owner_get_display", { p_display_id: displayId });
+    return json(res, res?.ok ? 200 : 400, req);
+  }
+
+  // Action 1d: Save display edits / hide exact address from verified Magic Edit Link token
+  if (action === "save_edit_display") {
+    const raw = await verifyTokenSignature(String(body.token || ""));
+    if (!raw || !raw.startsWith("edit:")) return json({ error: "Magic Edit Link is invalid or expired." }, 400, req);
+    const displayId = raw.slice(5);
+    const payload = {
+      title: String(body.title || "").trim(),
+      viewing_hours: String(body.viewing_hours || "").trim(),
+      description: String(body.description || "").trim(),
+      features: Array.isArray(body.features) ? body.features : [],
+      hide_exact_address: Boolean(body.hide_exact_address),
+    };
+    const res = await sbRpc("cm_rpc_owner_save_display", { p_display_id: displayId, p_payload: payload });
+    return json(res, res?.ok ? 200 : 400, req);
+  }
+
   // Action 2: Authorize private pending photo upload (returns signed upload URL)
   if (action === "authorize_upload") {
     const subId = String(body.submission_id || "").trim();

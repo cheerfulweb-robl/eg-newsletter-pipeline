@@ -1744,7 +1744,7 @@ table.data-table th {
 .footer-logo {
     height: 30px;
     width: auto;
-    filter: brightness(0) invert(1);
+    filter: none;
     display: block;
 }
 
@@ -2150,14 +2150,15 @@ main .btn, .biz-wrap .btn {
     border-radius: 12px;
     padding: 12px 16px;
     margin: 0 0 18px 0;
-    font-size: 13.5px;
+    font-size: 16px;
     color: #1e293b;
+    cursor: pointer;
 }
 .wg-admin-guide > :not(summary) {
     display: none !important;
 }
 .wg-admin-guide summary {
-    cursor: default;
+    cursor: pointer;
     font-weight: 800;
     color: #00008b;
     list-style: none;
@@ -2513,4 +2514,60 @@ body,
 .footer-bottom-row,
 .footer-bottom-row a {
     font-size: max(16px, 1rem) !important;
+}
+
+/* GLOBAL 18px MINIMUM TEXT & 44x44px TOUCH TARGET FLOOR (Approved 2026-12-03) */
+body,
+p,
+li,
+td,
+th,
+label,
+small,
+main span,
+main div,
+main a,
+section span,
+section div,
+section a,
+.card span,
+.card div,
+.card a,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+button,
+a.btn,
+summary,
+.btn,
+.form-control,
+.site-account-popover a,
+.site-account-popover summary,
+.site-account-popover button,
+.site-account-popover-group a,
+.wg-admin-bar-btn,
+.wg-admin-bar-link,
+.footer-links li a,
+.footer-desc,
+.footer-bottom-row,
+.footer-bottom-row a {
+    font-size: max(18px, 1rem) !important;
+}
+button:not(.no-min-touch),
+[role="button"],
+.btn,
+a.btn,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+summary,
+.footer-links li a,
+.footer-bottom-row a,
+.site-account-popover a,
+.site-account-popover button,
+.wg-admin-bar-btn,
+.wg-admin-bar-link,
+.mobile-nav-toggle-btn,
+.drawer-close-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
 }

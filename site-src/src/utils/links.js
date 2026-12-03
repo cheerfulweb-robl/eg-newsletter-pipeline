@@ -176,7 +176,7 @@ export const notEndedFilter = () => {
   return `expires_after.is.null,expires_after.gte.${torontoToday}`;
 };
 
-export const PUBLIC_LISTING_COLUMNS = 'id, slug, old_slugs, title, business_name, category, community, contact_phone, created_at, date_type, event_date_label, event_start_date, expires_after, image_url, is_featured, latitude, longitude, link, location, price_text, recurrence_rule, save_count, status, summary, view_count, service_options, sale_category';
+export const PUBLIC_LISTING_COLUMNS = 'id, slug, old_slugs, title, business_name, directory_listing_id, venue_name, venue_directory_listing_id, category, community, contact_phone, created_at, date_type, event_date_label, event_start_date, expires_after, image_url, is_featured, latitude, longitude, link, location, price_text, recurrence_rule, save_count, status, summary, view_count, service_options, sale_category';
 
 // One website-link rule for every form: optional; "route48.ca" becomes "https://route48.ca";
 // only http(s) addresses with a real domain are accepted. Returns '' (none given),

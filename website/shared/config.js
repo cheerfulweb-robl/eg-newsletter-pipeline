@@ -154,6 +154,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             @media (max-width: 1024px) {
                 .wg-nav-desktop-only { display: none !important; }
                 .wg-nav-mobile-only { display: flex !important; }
+                body.wg-staff-mobile-clean .site-header-auth,
+                body.user-authenticated .site-header-auth { display: none !important; }
+                #wg-mobile-drawer-logout-wrap { order: -1 !important; padding: 0 0 8px 0 !important; width: 100% !important; box-sizing: border-box !important; }
             }
             .site-nav-more-menu { width: 540px !important; max-width: 90vw !important; }
             .site-nav-more-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px !important; padding: 14px !important; }
@@ -436,7 +439,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const authContainer = headerNav.querySelector(".site-header-auth");
         const navItems = Array.from(headerNav.children).filter(el =>
-            !el.classList.contains("drawer-header-mobile") && !el.classList.contains("site-header-auth")
+            !el.classList.contains("drawer-header-mobile") && !el.classList.contains("site-header-auth") && el.id !== "wg-mobile-drawer-logout-wrap"
         );
         navItems.sort((a, b) => getNavItemRank(a) - getNavItemRank(b));
         navItems.forEach(el => {
@@ -519,9 +522,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     })();
 
     (function injectStaticMobileBottomNav() {
-        const path = (window.location && window.location.pathname || "").toLowerCase();
-        const isAdminOrStaff = path.indexOf("/staff/") !== -1 || /\/hamper\/admin\.html$/i.test(path) || path.indexOf("/business/") !== -1;
-        if (isAdminOrStaff || document.getElementById("wg-mobile-bottom-nav")) return;
+        if (document.getElementById("wg-mobile-bottom-nav")) return;
 
         const style = document.createElement("style");
         style.textContent = `
@@ -530,32 +531,45 @@ document.addEventListener("DOMContentLoaded", async function () {
                 left: 0;
                 right: 0;
                 bottom: 0;
-                z-index: 40;
+                z-index: 9990;
                 background: #041e30;
                 color: #ffffff;
                 border-top: 4px solid #ef5a3c;
-                padding: 0 8px env(safe-area-inset-bottom, 0px);
+                padding: 0 4px env(safe-area-inset-bottom, 0px);
                 display: flex;
                 align-items: stretch;
                 justify-content: space-around;
                 font-family: inherit;
             }
-            #wg-mobile-bottom-nav a {
+            #wg-mobile-bottom-nav a,
+            #wg-mobile-bottom-nav button {
                 flex: 1 1 0%;
+                min-width: 0;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 gap: 2px;
                 min-height: 56px;
+                padding: 0 2px;
                 color: #e0f2fe;
+                background: transparent;
+                border: 0;
+                cursor: pointer;
                 text-decoration: none;
                 font-size: 11px;
-                font-weight: 900;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
+                font-weight: 800;
+                letter-spacing: -0.01em;
+                font-family: inherit;
             }
-            #wg-mobile-bottom-nav a:hover { color: #fde047; }
+            #wg-mobile-bottom-nav span.wg-mbn-label {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 100%;
+            }
+            #wg-mobile-bottom-nav a:hover,
+            #wg-mobile-bottom-nav button:hover { color: #fde047; }
             #wg-mobile-bottom-nav .wg-mbn-submit { color: #ffffff; }
             #wg-mobile-bottom-nav .wg-mbn-plus {
                 width: 28px;
@@ -573,7 +587,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 #wg-mobile-bottom-nav { display: none !important; }
             }
             @media (max-width: 1023px) {
-                body { padding-bottom: 64px; }
+                body { padding-bottom: 68px; }
             }
         `;
         document.head.appendChild(style);
@@ -582,24 +596,101 @@ document.addEventListener("DOMContentLoaded", async function () {
         nav.id = "wg-mobile-bottom-nav";
         nav.setAttribute("aria-label", "Quick links");
         nav.innerHTML = `
+            <button type="button" id="wg-mbn-bugs" aria-label="Report a bug">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
+                <span class="wg-mbn-label">Bugs</span>
+            </button>
             <a href="/events">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span>Events</span>
+                <span class="wg-mbn-label">Events</span>
             </a>
             <a href="/this-weekend">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 19l-1.9-6.4L4 10.7l6.1-1.9z"/></svg>
-                <span>Weekend</span>
+                <span class="wg-mbn-label">Weekend</span>
             </a>
             <a href="/subscribe">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                <span>Newsletter</span>
+                <span class="wg-mbn-label">News</span>
             </a>
             <a href="/submission" class="wg-mbn-submit">
                 <span class="wg-mbn-plus" aria-hidden="true">+</span>
-                <span>Submit</span>
+                <span class="wg-mbn-label">Submit</span>
+            </a>
+            <a href="/discovery" id="wg-mbn-ask" aria-label="Ask Assistant">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="wg-mbn-label">Ask</span>
             </a>
         `;
         document.body.appendChild(nav);
+
+        function openStaticBugModal() {
+            let modal = document.getElementById("wg-static-bug-modal");
+            if (!modal) {
+                modal = document.createElement("div");
+                modal.id = "wg-static-bug-modal";
+                modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px;";
+                modal.innerHTML = `
+                    <div style="background:#fff;color:#0f172a;border-radius:20px;max-width:460px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,0.25);font-family:inherit;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+                            <h3 style="margin:0;font-size:20px;font-weight:900;">Report a Bug</h3>
+                            <button type="button" id="wg-static-bug-close" aria-label="Close" style="min-width:44px;min-height:44px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:20px;font-weight:800;cursor:pointer;">&times;</button>
+                        </div>
+                        <form id="wg-static-bug-form" style="display:grid;gap:10px;">
+                            <label style="font-size:16px;font-weight:700;">What went wrong? *
+                                <textarea id="wg-static-bug-msg" rows="4" required minlength="10" maxlength="500" placeholder="Describe the issue you saw on this page..." style="width:100%;margin-top:4px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;box-sizing:border-box;"></textarea>
+                            </label>
+                            <label style="font-size:16px;font-weight:700;">Your Email (optional)
+                                <input type="email" id="wg-static-bug-email" placeholder="you@example.com" style="width:100%;margin-top:4px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;box-sizing:border-box;">
+                            </label>
+                            <div id="wg-static-bug-status" style="font-size:16px;font-weight:700;"></div>
+                            <button type="submit" id="wg-static-bug-submit" style="min-height:48px;border:0;border-radius:12px;background:#00008b;color:#fff;font-size:16px;font-weight:800;cursor:pointer;">Send Bug Report</button>
+                        </form>
+                    </div>`;
+                document.body.appendChild(modal);
+                modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+                document.getElementById("wg-static-bug-close")?.addEventListener("click", () => { modal.style.display = "none"; });
+                document.getElementById("wg-static-bug-form")?.addEventListener("submit", async (ev) => {
+                    ev.preventDefault();
+                    const msgEl = document.getElementById("wg-static-bug-msg");
+                    const emailEl = document.getElementById("wg-static-bug-email");
+                    const stEl = document.getElementById("wg-static-bug-status");
+                    const subBtn = document.getElementById("wg-static-bug-submit");
+                    const msg = String(msgEl?.value || "").trim();
+                    if (msg.length < 10) { if (stEl) { stEl.style.color = "#b91c1c"; stEl.textContent = "Please write at least 10 characters."; } return; }
+                    if (subBtn) subBtn.disabled = true;
+                    if (stEl) { stEl.style.color = "#334155"; stEl.textContent = "Sending..."; }
+                    const payload = {
+                        name: "Staff / Visitor",
+                        email: String(emailEl?.value || "").trim(),
+                        page_url: window.location.href,
+                        message: msg,
+                        recipient: "contact@" + window.location.hostname.replace(/^www\./, ""),
+                        created_at: new Date().toISOString(),
+                        status: "new"
+                    };
+                    let ok = false;
+                    try {
+                        const res = await fetch("/api/send_bug_report.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+                        ok = res.ok && (await res.json().catch(() => ({}))).success === true;
+                    } catch (_) {}
+                    try {
+                        const c = window.GeorginaStore && window.GeorginaStore.getClient();
+                        if (c) { const { error } = await c.from("bug_reports").insert([payload]); if (!error) ok = true; }
+                    } catch (_) {}
+                    if (subBtn) subBtn.disabled = false;
+                    if (ok) {
+                        if (stEl) { stEl.style.color = "#047857"; stEl.textContent = "Thank you! Your bug report was sent."; }
+                        if (msgEl) msgEl.value = "";
+                        setTimeout(() => { modal.style.display = "none"; if (stEl) stEl.textContent = ""; }, 1500);
+                    } else {
+                        if (stEl) { stEl.style.color = "#b91c1c"; stEl.textContent = "Could not send right now. Please try again."; }
+                    }
+                });
+            }
+            modal.style.display = "flex";
+        }
+
+        document.getElementById("wg-mbn-bugs")?.addEventListener("click", openStaticBugModal);
     })();
 
     const client = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
@@ -640,20 +731,19 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ------------------------------------------------------------------------
     const WG_STAFF_MENU = [
         { title: "Review & Approvals", items: [
+            ["/submission", "Add Event / Dining / Sale / Business", "&#10133;", "editorial"],
             ["/staff/admin-approvals.html", "Approvals Queue", "&#128203;", "editorial"],
             ["/staff/admin-approvals.html?view=import", "Import from URL", "&#11015;&#65039;", "editorial"],
             ["/staff/unverified.html", "Unverified Submissions", "&#9993;&#65039;", "editorial"],
             ["/staff/ask-wg.html", "Ask WG Chats & Leads", "&#128172;", "admin"],
             ["/staff/maps.html", "York Region Lights", "&#127876;", "admin"],
-            ["/submit-event", "Submit / Add Event", "&#128197;", "editorial"]
+            ["/staff/snap-read.html", "Import by Image", "&#128248;", "editorial"]
         ] },
         { title: "Advertising Management", items: [
             ["/staff/search-sponsors.html", "Quick Search Sponsors", "&#11088;", "admin"],
             ["/staff/spotlight.html", "Spotlight Schedule", "&#128294;", "admin"],
             ["/staff/gallery.html", "Home Gallery Ads", "&#128444;&#65039;", "admin"],
-            ["/staff/pressroom.html", "Pressroom Releases", "&#128226;", "admin"],
-            ["/staff/newsletter-ads.html", "Newsletter Ad Inserts", "&#128226;", "admin"],
-            ["/advertise", "Advertise & Ad Intake", "&#128176;", "admin"]
+            ["/staff/newsletter-ads.html", "Newsletter Ad Inserts", "&#128240;", "admin"]
         ] },
         { title: "Newsletter & Social", items: [
             ["/staff/subscribers.html", "Newsletter Subscribers", "&#128231;", "admin"],
@@ -663,25 +753,21 @@ document.addEventListener("DOMContentLoaded", async function () {
         ] },
         { title: "Directory & Newsroom", items: [
             ["/staff/businesses.html", "Business Directory Editor", "&#127970;", "admin"],
-            ["/staff/lead-hunter.html", "Lead Hunter (Google Import)", "&#127919;", "admin"],
             ["/hamper/admin.html", "Welcome Hamper Admin", "&#127873;", "admin"],
             ["/staff/sources.html", "Newsroom & RSS Sources", "&#128240;", "admin"],
             ["/news/newsroom.html", "90-Day Newsroom Calendar", "&#128240;", "editorial"],
+            ["/staff/pressroom.html", "Pressroom Releases", "&#128226;", "admin"],
             ["/press", "Public Pressroom", "&#128240;", "editorial"]
         ] },
         { title: "Reports & Tools", items: [
             ["/staff/corrections.html", "Statements of Correction", "&#9878;&#65039;", "editorial"],
             ["/staff/clicks.html", "Click Report", "&#128200;", "admin"],
             ["/business/index.html", "Business & Admin Stats Portal", "&#128202;", "admin"],
+            ["/staff/lead-hunter.html", "Lead Hunter (Google Import)", "&#127919;", "admin"],
             ["/staff/audit.html", "Crawl Audit & Pipeline Runner", "&#9881;&#65039;", "admin"],
             ["/staff/blacklist.html", "URL Blacklist Manager", "&#128683;", "admin"],
             ["/staff/backup.html", "Full Backup & Recovery", "&#128190;", "admin"],
             ["/staff/create-account.html", "Create Account (Admins)", "&#128100;", "super_admin"]
-        ] },
-        { title: "Shortcuts", items: [
-            ["/my-submissions", "My Submissions", "&#127978;", "editorial"],
-            ["/corrections", "Public Corrections Page", "&#128220;", "editorial"],
-            ["/", "Public Website", "&#127760;", "editorial"]
         ] }
     ];
 
@@ -713,9 +799,65 @@ document.addEventListener("DOMContentLoaded", async function () {
         }).join("");
     }
 
+    async function performStaticLogout() {
+        try {
+            localStorage.removeItem("wg_wallet_email");
+            localStorage.removeItem("wg_user_email");
+            localStorage.removeItem("wg_user_role");
+            localStorage.removeItem("gd_auth_user");
+        } catch (_) {}
+        if (client) {
+            try { await client.auth.signOut(); } catch (_) {}
+        }
+        window.location.href = window.location.pathname.indexOf("/staff/") !== -1 ? "/staff/login.html" : "/news/login.html";
+    }
+
+    function ensureMobileDrawerLogout(isSignedIn) {
+        const existingWrap = document.getElementById("wg-mobile-drawer-logout-wrap");
+        if (!isSignedIn) {
+            if (existingWrap) existingWrap.remove();
+            return;
+        }
+        const drawerNav = document.querySelector(".site-header-nav");
+        if (!drawerNav) return;
+        let drawerLogoutWrap = existingWrap;
+        if (!drawerLogoutWrap) {
+            drawerLogoutWrap = document.createElement("div");
+            drawerLogoutWrap.id = "wg-mobile-drawer-logout-wrap";
+            drawerLogoutWrap.className = "wg-nav-mobile-only";
+            drawerLogoutWrap.style.cssText = "padding: 0 0 8px 0; width: 100%; box-sizing: border-box;";
+            const drawerLogoutBtn = document.createElement("button");
+            drawerLogoutBtn.id = "mobile-drawer-logout-btn";
+            drawerLogoutBtn.type = "button";
+            drawerLogoutBtn.textContent = "Log Out";
+            drawerLogoutBtn.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 16px;border-radius:12px;background:#e11d48;color:#ffffff;border:none;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;cursor:pointer;";
+            drawerLogoutBtn.onclick = function () {
+                window.toggleNavDrawer(false);
+                performStaticLogout();
+            };
+            drawerLogoutWrap.appendChild(drawerLogoutBtn);
+            const drawerHeader = drawerNav.querySelector(".drawer-header-mobile");
+            if (drawerHeader && drawerHeader.parentNode === drawerNav) {
+                drawerHeader.insertAdjacentElement("afterend", drawerLogoutWrap);
+            } else {
+                drawerNav.insertBefore(drawerLogoutWrap, drawerNav.firstChild);
+            }
+        }
+    }
+
     window.syncHeaderAuthBadge = function (emailInput, verifiedStaffFlag) {
+        if (!emailInput) {
+            document.body.classList.remove("user-authenticated", "wg-staff-mobile-clean");
+            ensureMobileDrawerLogout(false);
+            const oldBar = document.getElementById("wg-admin-bar");
+            if (oldBar) oldBar.remove();
+            return;
+        }
+        document.body.classList.add("user-authenticated");
+        ensureMobileDrawerLogout(true);
+
         const badgeEl = document.getElementById("user-badge");
-        if (!badgeEl || !emailInput) return;
+        if (!badgeEl) return;
         const cleanBadgeEmail = String(emailInput).replace(/^[\u2713\s]+/, "").replace(/\s*\(Admin\)\s*$/i, "").trim();
         const safeEmailHtml = escapeHtmlSafe(cleanBadgeEmail);
         const cleanCheck = cleanBadgeEmail.toLowerCase();
@@ -738,37 +880,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         badgeEl.style.cursor = "pointer";
         badgeEl.title = showStaff ? "Staff Operations & Account Menu" : "Account Menu";
 
-        // Inject quick Approvals badge (left of Hamburger) & Logout button (right of Hamburger) on Tablet/Mobile when verified staff
+        // Remove legacy top-bar quick Approvals & Logout pills on Tablet/Mobile; Logout now lives first inside the hamburger drawer
         document.body.classList.toggle("wg-staff-mobile-clean", Boolean(showStaff));
-        const mobileToggleBtn = document.querySelector(".mobile-nav-toggle-btn");
-        if (mobileToggleBtn && mobileToggleBtn.parentNode) {
-            let quickApprovals = document.getElementById("mobile-quick-approvals-badge");
-            let quickLogout = document.getElementById("mobile-quick-logout-btn");
-            if (showStaff) {
-                if (!quickApprovals) {
-                    quickApprovals = document.createElement("a");
-                    quickApprovals.id = "mobile-quick-approvals-badge";
-                    quickApprovals.href = "/staff/admin-approvals.html";
-                    quickApprovals.className = "mobile-quick-approvals-badge";
-                    quickApprovals.textContent = "Approvals";
-                    mobileToggleBtn.parentNode.insertBefore(quickApprovals, mobileToggleBtn);
-                }
-                if (!quickLogout) {
-                    quickLogout = document.createElement("button");
-                    quickLogout.id = "mobile-quick-logout-btn";
-                    quickLogout.type = "button";
-                    quickLogout.className = "mobile-quick-logout-btn";
-                    quickLogout.textContent = "Logout";
-                    quickLogout.onclick = function () {
-                        if (logoutBtn) logoutBtn.click();
-                    };
-                    mobileToggleBtn.parentNode.insertBefore(quickLogout, mobileToggleBtn.nextSibling);
-                }
-            } else {
-                if (quickApprovals) quickApprovals.remove();
-                if (quickLogout) quickLogout.remove();
-            }
-        }
+        const oldQuickApprovals = document.getElementById("mobile-quick-approvals-badge");
+        if (oldQuickApprovals) oldQuickApprovals.remove();
+        const oldQuickLogout = document.getElementById("mobile-quick-logout-btn");
+        if (oldQuickLogout) oldQuickLogout.remove();
 
         let wrap = badgeEl.closest(".site-account-dropdown-wrap");
         if (!wrap && badgeEl.parentNode) {
@@ -833,8 +950,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                     .wg-admin-bar-link:hover, .wg-admin-bar-link.current { background: #eff6ff !important; color: #00008b !important; border-color: #bfdbfe !important; }
                     .mobile-quick-logout-btn { display: none; background: #e11d48 !important; color: #ffffff !important; border: none !important; border-radius: 9999px !important; font-weight: 800 !important; font-size: max(16px, 1rem) !important; min-height: 44px !important; padding: 0 14px !important; margin-left: 6px !important; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
                     @media (max-width: 1024px) {
-                        .mobile-quick-logout-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; }
-                        body.wg-staff-mobile-clean .site-header-auth { display: none !important; }
+                        body.wg-staff-mobile-clean .site-header-auth,
+                        body.user-authenticated .site-header-auth { display: none !important; }
                     }
                     .wg-guide-bookmark-wrap { margin: 0 0 16px 0; }
                     .wg-guide-bookmark-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 9999px; background: #eff6ff; border: 1.5px solid #93c5fd; color: #00008b !important; font-size: max(16px, 1rem) !important; font-weight: 800; text-decoration: none !important; cursor: pointer; }
@@ -866,7 +983,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             bar.innerHTML = `
                 <div class="wg-admin-bar-row">
-                    <a href="/staff/admin-approvals.html" class="wg-admin-bar-approvals">Approvals</a>
                     ${buttonsHtml}
                 </div>
                 <div id="wg-admin-bar-panel" class="wg-admin-bar-panel" style="display:none;"></div>
@@ -938,9 +1054,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         `;
 
         const popLogout = popover.querySelector("#popover-logout-btn");
-        if (popLogout && logoutBtn) {
+        if (popLogout) {
             popLogout.onclick = function () {
-                logoutBtn.click();
+                performStaticLogout();
             };
         }
     };
@@ -1004,17 +1120,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             logoutBtn.style.border = 'none';
             logoutBtn.style.cursor = 'pointer';
             logoutBtn.textContent = 'Log Out';
-            logoutBtn.onclick = async function () {
-                localStorage.removeItem('wg_wallet_email');
-                localStorage.removeItem('wg_user_email');
-                localStorage.removeItem('wg_user_role');
-                localStorage.removeItem('gd_auth_user');
-                if (client) {
-                    try { await client.auth.signOut(); } catch (_) {}
-                }
-                window.location.href = window.location.pathname.indexOf('/staff/') !== -1 ? '/staff/login.html' : '/news/login.html';
-            };
+            logoutBtn.onclick = performStaticLogout;
         }
+        ensureMobileDrawerLogout(true);
         if (userBadge) {
             window.syncHeaderAuthBadge(activeEmail, isVerifiedStaff);
         }
@@ -1022,6 +1130,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             link.style.display = 'none';
         });
     } else {
+        document.body.classList.remove('user-authenticated', 'wg-staff-mobile-clean');
+        ensureMobileDrawerLogout(false);
+        const existingAdminBar = document.getElementById('wg-admin-bar');
+        if (existingAdminBar) existingAdminBar.remove();
         const styleEl = document.getElementById('auth-hide-login-style');
         if (styleEl) styleEl.remove();
         if (logoutBtn) logoutBtn.style.display = 'none';
@@ -1284,13 +1396,13 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 })();
 
-// Admin Beginner's Guide Magnifier Modal (shared across /staff/*.html)
+// Admin Help Guide Magnifier Modal (shared across /staff/*.html)
 (function initAdminBeginnerGuideModal() {
     function setup() {
         var guides = document.querySelectorAll(".wg-admin-guide");
         if (!guides || !guides.length) return;
 
-        // Relocate Beginner's Guides to directly above the footer and leave an auto-scroll bookmark link where indicated
+        // Relocate Help Guides to directly above the footer and leave an auto-scroll bookmark link where indicated
         var firstGuide = guides[0];
         var bottomSection = document.getElementById("beginners-guides");
         if (firstGuide && (!bottomSection || !bottomSection.contains(firstGuide))) {
@@ -1351,7 +1463,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         var closeBtn = document.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "wg-guide-modal-close";
-        closeBtn.setAttribute("aria-label", "Close Beginner's Guide");
+        closeBtn.setAttribute("aria-label", "Close Help Guide");
         closeBtn.title = "Close (Esc)";
         closeBtn.innerHTML = "&times;";
 
@@ -1377,7 +1489,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         function openGuideModal(titleText, guideEl) {
-            titleEl.textContent = titleText || "Beginner's Guide";
+            titleEl.textContent = titleText || "Help Guide";
             bodyEl.innerHTML = "";
             Array.prototype.forEach.call(guideEl.children, function (child) {
                 if (child.tagName && child.tagName.toLowerCase() === "summary") return;
@@ -1414,15 +1526,17 @@ document.addEventListener("DOMContentLoaded", async function () {
             });
 
             var titleText = (summary.textContent || "").trim();
-            summary.addEventListener("click", function (e) {
+            guide.style.cursor = "pointer";
+            guide.addEventListener("click", function (e) {
                 e.preventDefault();
+                openGuideModal(titleText, guide);
             });
 
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "wg-guide-magnifier-btn";
             btn.setAttribute("aria-label", "Open " + titleText);
-            btn.title = "Open Beginner's Guide";
+            btn.title = "Open Help Guide";
             btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
             btn.addEventListener("click", function (e) {
                 e.preventDefault();

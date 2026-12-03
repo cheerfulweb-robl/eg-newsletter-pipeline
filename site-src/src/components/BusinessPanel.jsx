@@ -129,14 +129,17 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           resolveDir(),
           (() => {
             let q = supabase.from('vendor_events')
-              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id')
+              .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary, directory_listing_id, venue_directory_listing_id, venue_name')
               .eq('status', 'approved')
               .or(`expires_after.is.null,expires_after.gte.${today}`)
               .order('event_start_date', { ascending: true, nullsFirst: false })
               .limit(60);
             const nameOrs = [`business_name.ilike.${spacedLike}`];
             if (leadLike !== spacedLike) nameOrs.push(`business_name.ilike.${leadLike}`);
-            if (dirId) nameOrs.unshift(`directory_listing_id.eq.${dirId}`);
+            if (dirId) {
+              nameOrs.unshift(`venue_directory_listing_id.eq.${dirId}`);
+              nameOrs.unshift(`directory_listing_id.eq.${dirId}`);
+            }
             q = q.or(nameOrs.join(','));
             if (excludeId) q = q.neq('id', excludeId);
             return q;
@@ -166,7 +169,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
           : (more.data || []);
         const evRows = rawEvRows.filter((row) => {
           if (isListingExpired(row)) return false;
-          if (resolvedId && row.directory_listing_id && row.directory_listing_id === resolvedId) return true;
+          if (resolvedId && ((row.directory_listing_id && row.directory_listing_id === resolvedId) || (row.venue_directory_listing_id && row.venue_directory_listing_id === resolvedId))) return true;
           return businessesMatch(matchRefName, row.business_name) || businessesMatch(businessName, row.business_name);
         });
         const partnerRows = (partnerRes?.data || [])
@@ -253,7 +256,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
   const siteLink = listing && hasMerchantLink(listing.link)
     ? (trackedLink('directory', listing.id, page === 'business' ? 'business-page' : 'event-details-business') || safeHref(listing.link))
     : null;
-  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(georgina|, on )/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
+  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(east gwillimbury|, on )/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
 
   const eventKind = event ? kindOf(event) : '';
   const fromState = page !== 'business' ? {
@@ -343,23 +346,21 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                     className="block p-3.5 rounded-xl border border-gray-200 bg-white hover:border-[#00008b] transition shadow-sm group"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-base font-extrabold text-gray-900 group-hover:text-[#00008b] break-words">
-                          {key === 'dining' ? `★ ${it.title}` : it.title}
-                        </span>
-                        <span className="block text-xs font-semibold text-amber-900 mt-0.5">
-                          {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
-                        </span>
-                        {page === 'business' && it.summary && (
-                          <p className="text-sm text-gray-700 mt-1.5 leading-relaxed whitespace-pre-line">
-                            {it.summary}
-                          </p>
-                        )}
-                      </div>
+                      <span className="min-w-0 flex-1 text-base font-extrabold text-gray-900 group-hover:text-[#00008b] break-words">
+                        {key === 'dining' ? `★ ${it.title}` : it.title}
+                      </span>
                       <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
                         View Details &rarr;
                       </span>
                     </div>
+                    <span className="block text-xs font-semibold text-amber-900 mt-0.5">
+                      {[shortDate(it), key !== 'event' ? it.price_text : ''].filter(Boolean).join(' • ')}
+                    </span>
+                    {page === 'business' && it.summary && (
+                      <p className="text-sm text-gray-700 mt-1.5 leading-relaxed whitespace-pre-line">
+                        {it.summary}
+                      </p>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -542,21 +543,28 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         </div>
       )}
 
-      {Array.isArray(listing?.gallery_urls) && listing.gallery_urls.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
-          {listing.gallery_urls.slice(0, 6).map((src, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
-              className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] transition-colors cursor-pointer"
-              title="Click to view full size"
-            >
-              <img src={src} alt={`${listing.name} photo ${idx + 1}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" />
-            </button>
-          ))}
-        </div>
-      )}
+      {(() => {
+        const activeGallery = (Array.isArray(listing?.gallery_urls) ? listing.gallery_urls : [])
+          .map((it) => (typeof it === 'string' ? { url: it, active: true, caption: '' } : it))
+          .filter((it) => it && it.url && it.active !== false)
+          .slice(0, 6);
+        if (!activeGallery.length) return null;
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+            {activeGallery.map((it, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => window.open(it.url, '_blank', 'noopener,noreferrer')}
+                className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-gray-200 bg-gray-100 hover:border-[#00008b] transition-colors cursor-pointer"
+                title={it.caption || 'Click to view full size'}
+              >
+                <img src={it.url} alt={it.caption || `${listing.name} photo ${idx + 1}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" />
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       {Array.isArray(listing?.menu_items?.service_options) && listing.menu_items.service_options.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

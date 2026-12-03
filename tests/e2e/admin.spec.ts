@@ -8,7 +8,7 @@ test.describe('Admin Interactive States (Mobile 390x844)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
   });
 
-  test('@smoke admin-approvals tabs and Beginners Guide do not overflow', async ({ page }) => {
+  test('@smoke admin-approvals tabs and Help Guide do not overflow', async ({ page }) => {
     await page.goto('/staff/admin-approvals.html?view=events', { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
@@ -19,7 +19,7 @@ test.describe('Admin Interactive States (Mobile 390x844)', () => {
       `Initial admin-approvals overflow: ${JSON.stringify(initialOverflow.offenders.slice(0, 5), null, 2)}`
     ).toBeLessThanOrEqual(1);
 
-    // Toggle Beginner's Guide if present
+    // Toggle Help Guide if present
     const guideSummary = page.locator('.wg-admin-guide summary').first();
     if (await guideSummary.count()) {
       await guideSummary.click();
