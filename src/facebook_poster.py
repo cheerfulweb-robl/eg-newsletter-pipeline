@@ -611,6 +611,83 @@ def _recent_post_exists(logs: List[Dict[str, Any]], now_utc: datetime, minutes: 
     return False
 
 
+def select_blast_candidate(
+    blast_rows: List[Dict[str, Any]],
+    logs: List[Dict[str, Any]],
+    today: date,
+    slot: str = "morning",
+) -> Optional[PostCandidate]:
+    """Select an active, scheduled Facebook Post Blast matching today's date and slot."""
+    today_iso = today.isoformat()
+    weekday_idx = today.weekday()  # 0=Mon .. 6=Sun
+    weekday_names = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    weekday_short = weekday_names[weekday_idx]
+
+    posts_today: Dict[str, int] = {}
+    for row in logs:
+        if row.get("source_table") != "facebook_post_blasts":
+            continue
+        sid = str(row.get("source_id") or "").strip()
+        ts_raw = row.get("posted_at")
+        if not sid or not ts_raw:
+            continue
+        try:
+            dt = datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt.astimezone(TORONTO_TZ).date() == today:
+                posts_today[sid] = posts_today.get(sid, 0) + 1
+        except Exception:
+            continue
+
+    for row in blast_rows:
+        if not row.get("active") or (row.get("status") or "").lower() != "scheduled":
+            continue
+        row_slot = (row.get("post_slot") or "any").strip().lower()
+        if row_slot not in ("any", slot):
+            continue
+        mode = (row.get("schedule_mode") or "single").strip().lower()
+        sched_dates = [str(d)[:10] for d in (row.get("scheduled_dates") or []) if d]
+        start_d = _iso(row.get("start_date"))
+        end_d = _iso(row.get("end_date"))
+        rec_days = [str(d).strip().lower()[:3] for d in (row.get("recurrence_days") or []) if d is not None]
+
+        matches_today = False
+        if mode in ("single", "multiple", "individual"):
+            matches_today = today_iso in sched_dates
+        elif mode == "range":
+            if start_d and end_d:
+                matches_today = start_d <= today_iso <= end_d
+            elif start_d:
+                matches_today = today_iso >= start_d
+        elif mode == "recurring":
+            in_bounds = (not start_d or start_d <= today_iso) and (not end_d or today_iso <= end_d)
+            matches_today = in_bounds and (weekday_short in rec_days or str(weekday_idx) in rec_days)
+
+        if not matches_today:
+            continue
+
+        bid = str(row.get("id") or "").strip()
+        max_per_day = max(1, int(row.get("max_posts_per_day") or 1))
+        if posts_today.get(bid, 0) >= max_per_day:
+            continue
+
+        msg = str(row.get("message") or "").strip()
+        if not msg:
+            continue
+        raw_link = str(row.get("link_url") or "").strip()
+        target = with_utm(raw_link, slot) if raw_link.startswith(("https://", "http://")) else ""
+        return PostCandidate(
+            source_table="facebook_post_blasts",
+            source_id=bid,
+            slot=slot,
+            caption=msg,
+            target_url=target,
+            label=f"Blast: {row.get('title') or row.get('advertiser_name') or bid}",
+        )
+    return None
+
+
 def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_recent_guard: bool = False) -> Optional[PostCandidate]:
     now_tor = _toronto_now(now)
     today = now_tor.date()
@@ -674,7 +751,23 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
         },
     )
 
-    # Priority 0: Any admin-scheduled spotlight with [AUTO_FB] enabled that is currently live and not yet posted
+    blast_rows = _supabase_get(
+        "facebook_post_blasts",
+        {
+            "select": "id,title,advertiser_name,message,link_url,schedule_mode,scheduled_dates,start_date,end_date,recurrence_days,post_slot,max_posts_per_day,active,status",
+            "active": "eq.true",
+            "status": "eq.scheduled",
+            "order": "created_at.asc",
+            "limit": "100",
+        },
+    )
+
+    # Priority 0A: Scheduled advertiser Facebook Post Blasts
+    blast_cand = select_blast_candidate(blast_rows, logs, today, slot=resolved_slot)
+    if blast_cand is not None:
+        return blast_cand
+
+    # Priority 0B: Any admin-scheduled spotlight with [AUTO_FB] enabled that is currently live and not yet posted
     spot_cand = select_scheduled_spotlight_candidate(spotlight_rows, vendor_rows, last_map, now_utc, slot=resolved_slot)
     if spot_cand is not None:
         return spot_cand
@@ -744,13 +837,15 @@ def publish_to_facebook(candidate: PostCandidate, dry_run: bool = False) -> Opti
         raise ValueError("FB_GRAPH_VERSION must match v<major>.<minor>.")
 
     endpoint = f"https://graph.facebook.com/{version}/{page_id}/feed"
+    post_data = {
+        "message": candidate.caption,
+        "access_token": token,
+    }
+    if candidate.target_url:
+        post_data["link"] = candidate.target_url
     resp = requests.post(
         endpoint,
-        data={
-            "message": candidate.caption,
-            "link": candidate.target_url,
-            "access_token": token,
-        },
+        data=post_data,
         timeout=20,
     )
     if resp.status_code not in (200, 201):

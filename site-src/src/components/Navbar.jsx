@@ -382,7 +382,7 @@ export default function Navbar() {
 
               {moreMenuOpen && (
                 <div className="absolute left-0 top-full pt-1.5 w-[540px] max-w-[90vw] z-50 animate-fadeIn before:absolute before:-top-3 before:left-0 before:w-full before:h-3">
-                  <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 grid grid-cols-2 gap-4 whitespace-normal">
+                  <div className="wg-more-dropdown-menu bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 grid grid-cols-2 gap-4 whitespace-normal">
                     {/* Left Column: Businesses, Weather & News */}
                     <div className="space-y-1.5">
                       <Link

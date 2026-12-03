@@ -1,16 +1,16 @@
-How to Restore (v3.11 — 2026-12-02):
+How to Restore (v3.15 — 2026-12-03):
 1. Quick Web Rollback (cPanel / StackCP File Manager):
-   - Welcome Georgina: Upload C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_3.11.zip to public_html/wg/, extract, and delete the .zip.
-   - Welcome East Gwillimbury: Upload C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_3.11.zip to public_html/eg/, extract, and delete the .zip.
+   - Welcome Georgina: Upload C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\production_welcomegeorgina_version_3.15.zip to public_html/wg/, extract, and delete the .zip.
+   - Welcome East Gwillimbury: Upload C:\Users\robel\WebProjects\welcome-eg\_work\production_welcomeeg_version_3.15.zip to public_html/eg/, extract, and delete the .zip.
    - Then purge CDN cache and click "Regenerate sitemap.xml" in /staff/businesses.html.
 
 2. Full Source Code Restore from Snapshot Backup:
-   - Welcome Georgina: Extract C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\backups\WelcomeGeorgina_Snapshot_2026-12-02_v3.11.zip into a clean folder, restore site-src\.env from your password manager, run `pnpm install --frozen-lockfile` inside site-src\, then run `py _work\build_production.py` when ready to build.
-   - Welcome East Gwillimbury: Extract C:\Users\robel\WebProjects\welcome-eg\_work\backups\WelcomeEG_Snapshot_2026-12-02_v3.11.zip into a clean folder, restore site-src\.env from your password manager, run `pnpm install --frozen-lockfile` inside site-src\, then run `py _work\build_production.py` when ready to build.
+   - Welcome Georgina: Extract C:\Users\robel\WebProjects\welcomegeorgina-redesign\_work\backups\WelcomeGeorgina_Snapshot_2026-12-03_v3.15.zip into a clean folder, restore site-src\.env from your password manager, run `pnpm install --frozen-lockfile` inside site-src\, then run `py _work\build_production.py` when ready to build.
+   - Welcome East Gwillimbury: Extract C:\Users\robel\WebProjects\welcome-eg\_work\backups\WelcomeEG_Snapshot_2026-12-03_v3.15.zip into a clean folder, restore site-src\.env from your password manager, run `pnpm install --frozen-lockfile` inside site-src\, then run `py _work\build_production.py` when ready to build.
 
 3. Database & Storage Restore (Supabase):
    - Follow RESTORE_RUNBOOK.md using your GitHub Actions backup_database.yml artifacts (supabase_pg_dump.sql.gz or `py scripts/restore_from_backup.py <backup.json> --apply`).
-   - All SQL migrations through 20270201_community_maps_owner_magic_edit.sql are idempotent and safe to re-run in chronological order.
+   - All SQL migrations through 20270203_facebook_post_blasts.sql are idempotent and safe to re-run in chronological order.
 
 4. Edge Functions (redeploy if restoring into a new Supabase project):
    - Welcome Georgina project ref: dtyyptbqbwvwxvtexenr

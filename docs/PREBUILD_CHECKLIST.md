@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v3.11`)
+# Community Platform — Pre-Build Setup Checklist (`v3.15`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -33,6 +33,8 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
      - `20270129_unmatched_search_log.sql` (Phase 2 zero-result search log + admin Top Unmatched Searches RPC)
      - `20270131_community_maps_full_admin_edit.sql` (Community Maps full-field admin editing, coordinate & privacy validation, and hidden-display photo promotion)
      - `20270201_community_maps_owner_magic_edit.sql` (Community Maps owner magic-link edit & photo management RPCs)
+     - `20270202_vendor_events_host_venue_confirmer.sql` (Host vs. Venue & Confirmer role tracking)
+     - `20270203_facebook_post_blasts.sql` (Facebook Post Blast scheduler table + `ad_orders` `facebook_blast` plan support)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Super Admin user in Supabase Auth and promote in `user_profiles` (`role = 'super_admin'`; only Super Admins use password sign-in on `/staff/login.html` while 2nd Admin, Content Admin, and Viewer roles use Email Magic Link)
 4. **Edge Function Secrets & Deployment**

@@ -65,6 +65,7 @@ export default function Footer() {
                 <li><Link to="/weather">☀️ 7-Day Community Weather</Link></li>
                 <li><Link to="/subscribe" style={{ color: '#fde047', fontWeight: 800 }}>📬 Weekly Briefing &rarr;</Link></li>
                 <li><Link to="/newsletter">📰 Past Newsletter Archive</Link></li>
+                <li><a href="https://www.facebook.com/profile.php?id=61596811137693" target="_blank" rel="noopener noreferrer">📘 Follow us on Facebook</a></li>
               </ul>
             </details>
           </div>

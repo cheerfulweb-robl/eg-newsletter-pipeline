@@ -65,6 +65,63 @@ export default function Advertise() {
   const [nlError, setNlError] = useState('');
   const [nlSubmitting, setNlSubmitting] = useState(false);
 
+  // Facebook Blast via Autoposter Scheduler ($25.00 one-time) intake state
+  const [fbSponsor, setFbSponsor] = useState('');
+  const [fbEmail, setFbEmail] = useState('');
+  const [fbTitle, setFbTitle] = useState('');
+  const [fbDescription, setFbDescription] = useState('');
+  const [fbHashtags, setFbHashtags] = useState('');
+  const [fbTargetType, setFbTargetType] = useState('external');
+  const [fbTargetUrl, setFbTargetUrl] = useState('');
+  const [fbImage, setFbImage] = useState('');
+  const [fbError, setFbError] = useState('');
+  const [fbSubmitting, setFbSubmitting] = useState(false);
+
+  async function startFacebookBlastCheckout(e) {
+    e.preventDefault();
+    setFbError('');
+    if (fbSponsor.trim().length < 2) { setFbError('Please enter your business or sponsor name.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fbEmail.trim())) { setFbError('Please enter a valid contact email.'); return; }
+    if (fbTitle.trim().length < 2) { setFbError('Please enter a post title.'); return; }
+    if (fbDescription.trim().length < 10) { setFbError('Please enter a post description (at least 10 characters).'); return; }
+    const rawTags = fbHashtags.trim()
+      ? fbHashtags.trim().split(/[\s,]+/).filter(Boolean).map((t) => (t.startsWith('#') ? t : `#${t}`))
+      : [];
+    if (rawTags.length > 5) { setFbError('Please enter up to 5 #hashtags maximum.'); return; }
+    let cleanDest = fbTargetUrl.trim();
+    if (/^www\./i.test(cleanDest)) cleanDest = `https://${cleanDest}`;
+    if (!cleanDest) { setFbError('Please enter your landing page link.'); return; }
+    if (!/^(https?:\/\/|\/[^/])/i.test(cleanDest)) { setFbError('Landing page link must start with https://, http://, or /.'); return; }
+    if (!fbImage) { setFbError('Please upload your customer-supplied image.'); return; }
+    const stripeUrl = STRIPE_LINKS.facebookBlast;
+    if (!isConfiguredStripeUrl(stripeUrl)) { setFbError('Stripe checkout link is not configured yet.'); return; }
+
+    setFbSubmitting(true);
+    const fullBody = [fbDescription.trim(), rawTags.join(' ')].filter(Boolean).join('\n\n');
+    const sep = stripeUrl.includes('?') ? '&' : '?';
+    try {
+      const { data: orderId, error: rpcErr } = await supabase.rpc('wg_create_ad_order', {
+        ad_type_input: 'facebook_blast',
+        plan_input: 'facebook_blast_25',
+        sponsor_name_input: fbSponsor.trim(),
+        contact_email_input: fbEmail.trim().toLowerCase(),
+        target_type_input: fbTargetType,
+        target_url_input: cleanDest,
+        headline_input: fbTitle.trim(),
+        body_text_input: fullBody,
+        image_data_url_input: fbImage || null,
+        edition_input: 'both',
+      });
+      if (!rpcErr && orderId) {
+        window.location.href = `${stripeUrl}${sep}client_reference_id=${encodeURIComponent(String(orderId))}&prefilled_email=${encodeURIComponent(fbEmail.trim().toLowerCase())}`;
+        return;
+      }
+      window.location.href = `${stripeUrl}${sep}prefilled_email=${encodeURIComponent(fbEmail.trim().toLowerCase())}`;
+    } catch {
+      window.location.href = `${stripeUrl}${sep}prefilled_email=${encodeURIComponent(fbEmail.trim().toLowerCase())}`;
+    }
+  }
+
   async function startAdOrderCheckout(opts) {
     const {
       adType, planKey, sponsor, email, targetType, targetUrl,
@@ -925,6 +982,72 @@ export default function Advertise() {
             {nlError && <p className="text-xs font-bold text-rose-600">{nlError}</p>}
             <button type="submit" disabled={nlSubmitting} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#00008b] text-white text-sm font-black hover:bg-blue-900 transition-colors cursor-pointer disabled:opacity-60">
               <span>{nlSubmitting ? 'Saving & Opening Stripe...' : `Continue to Stripe Checkout (${nlPlan === 'newsletter_four_pack' ? '$17 / 4x' : '$5 / 1x'})`}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+
+        {/* Facebook Blast via Autoposter Scheduler ($25.00 one-time) */}
+        <div id="facebook-blast" className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-white bg-[#1877f2] px-3 py-1 rounded-full">
+                <Sparkles className="w-3.5 h-3.5" />
+                Facebook Blast • Autoposter Scheduler
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-gray-900 mt-2">
+                Facebook Blast via Autoposter Scheduler
+              </h2>
+              <div className="flex items-baseline gap-1.5 mt-1.5">
+                <span className="text-3xl font-black text-gray-900">$25.00</span>
+                <span className="text-sm font-bold text-gray-500">CAD one-time</span>
+              </div>
+              <p className="text-sm text-gray-600 mt-2 max-w-2xl">
+                Promote your business, event, dining special, or sale directly to our community Facebook Page via our automated scheduler. Includes your custom image, landing page link, title, description, and up to 5 #hashtags.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={startFacebookBlastCheckout} className="mt-4 pt-5 border-t border-gray-200 space-y-4">
+            <h3 className="text-base font-black text-gray-900">Enter Your Facebook Blast Post Details</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Business / Sponsor Name *</label>
+                <input type="text" required value={fbSponsor} onChange={(e) => setFbSponsor(e.target.value)} placeholder="e.g. Lions & Sun" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Contact Email *</label>
+                <input type="email" required value={fbEmail} onChange={(e) => setFbEmail(e.target.value)} placeholder="you@business.ca" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Post Title *</label>
+                <input type="text" required maxLength={140} value={fbTitle} onChange={(e) => setFbTitle(e.target.value)} placeholder="e.g. Holiday Sale — 20% Off This Weekend" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Up to 5 #Hashtags (Optional)</label>
+                <input type="text" maxLength={200} value={fbHashtags} onChange={(e) => setFbHashtags(e.target.value)} placeholder="#EastGwillimbury #ShopLocal #HollandLanding #Sharon #LocalDeals" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Landing Page Type *</label>
+                <select value={fbTargetType} onChange={(e) => setFbTargetType(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
+                  <option value="external">External Website (https://...)</option>
+                  <option value="listing">Welcome East Gwillimbury Listing (/events/..., /dining/..., /sales/...)</option>
+                  <option value="business_page">Welcome East Gwillimbury Business Page (/businesses/...)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Landing Page Link *</label>
+                <input type="text" required value={fbTargetUrl} onChange={(e) => setFbTargetUrl(e.target.value)} placeholder={fbTargetType === 'external' ? 'https://yourwebsite.ca' : '/events/your-event-slug or /businesses/your-business'} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Post Description *</label>
+              <textarea required rows={3} maxLength={1500} value={fbDescription} onChange={(e) => setFbDescription(e.target.value)} placeholder="Write the promotional description for your Facebook Blast..." className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+            </div>
+            <ImageUpload value={fbImage} onChange={setFbImage} label="Customer-Supplied Image * (Max 2 MB, auto-compressed to WebP)" />
+            {fbError && <p className="text-xs font-bold text-rose-600">{fbError}</p>}
+            <button type="submit" disabled={fbSubmitting} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#1877f2] text-white text-sm font-black hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-60">
+              <span>{fbSubmitting ? 'Saving & Opening Stripe...' : 'Continue to Stripe Checkout ($25.00)'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

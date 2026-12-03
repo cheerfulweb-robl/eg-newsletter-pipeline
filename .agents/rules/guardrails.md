@@ -6,9 +6,9 @@ These rules apply to **every** turn, edit, build, and release across both reposi
 
 ## Hard Rules (Non-Negotiable)
 1. **Never Create Production Files Until Explicitly Told:** Never run `_work/build_production.py` or generate production `.zip` packages until the user explicitly instructs you to build the production files.
-2. **Always Increment Production Version Numbers:** Always update production file packages with sequential incremental `VERSION` numbers in `_work/build_production.py` on both repos before building `.zip` packages (currently `3.11`; next build must be `3.12`).
+2. **Always Increment Production Version Numbers:** Always update production file packages with sequential incremental `VERSION` numbers in `_work/build_production.py` on both repos before building `.zip` packages (currently `3.15`; next build must be `3.16`).
 3. **Always Provide Full Windows File Paths:** Always give the complete Windows path (with clickable `file://` link) to every file the user needs to work with (production zips, SQL migrations, backups, configs) so there is never a mistake acting on the wrong website's file.
-4. **Security Pentest Cadence:** Run a full security pentest **every two restarts, or sooner if a lot of features have changed and a lot of code has been updated** (covering RLS, RPC privileges, Edge Function JWT/origin/rate-limit checks, secret scanning, and XSS hygiene). Last completed: `2026-12-02` at `v3.11` (`0` Critical / `0` High / `0` Medium).
+4. **Security Pentest Cadence:** Run a full security pentest **every two restarts, or sooner if a lot of features have changed and a lot of code has been updated** (covering RLS, RPC privileges, Edge Function JWT/origin/rate-limit checks, secret scanning, and XSS hygiene). Last completed: `2026-12-03` at `v3.15` (`0` Critical / `0` High / `0` Medium).
 5. **Strict Dual-Site Feature Parity:** Every feature, fix, guide update, SQL migration, and Edge Function must ship at strict feature parity across both Welcome Georgina and Welcome East Gwillimbury.
 6. **Strictly Surgical Edits Only:** Change the minimum code needed to satisfy the user's request—no hallucinations, no unrequested refactors, and no drift.
 7. **Locked Header, Footer, Gallery, Forms & Sizing (Explicit Permission Required):**

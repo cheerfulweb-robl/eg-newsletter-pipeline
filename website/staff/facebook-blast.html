@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Post Blast — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/shared/config.js?v=73.1"></script>
+    <style>
+        .admin-shell { display: block; background: #f8fafc; }
+        .admin-content-area { max-width: 1440px; margin: 0 auto; padding: 24px 20px; }
+        html, body { max-width: 100%; overflow-x: hidden; }
+        @supports (overflow: clip) { html, body { overflow-x: clip; } }
+        p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
+        .blast-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+        .blast-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 9999px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 800; }
+        .blast-day-btn { min-width: 52px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 800; cursor: pointer; }
+        .blast-day-btn.active { background: #1877f2; border-color: #1877f2; color: #fff; }
+        .blast-status { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-weight: 800; }
+        .blast-status.scheduled { background: #dcfce7; color: #166534; }
+        .blast-status.draft { background: #e2e8f0; color: #334155; }
+        .blast-status.paused { background: #fef3c7; color: #92400e; }
+        .blast-status.completed { background: #dbeafe; color: #1e40af; }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Announcing the SOFT LAUNCH of WelcomeEG.ca. You are invited to create an account and publish your events, dining offers and local business sales, but be aware that during this time some features may change, be added or deleted. Please use the Bug Report to let us know of any errors or improvements you would like to see.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
+                </a>
+            </div>
+            <nav class="site-header-nav" id="blast-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/"><img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';"></a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none; padding: 6px 14px; border-radius: 9999px; background: #eff6ff; color: #1e3a8a; font-weight: 800; border: 1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container admin-content-area">
+            <div id="page-alert" role="status" aria-live="polite" style="display: none;"></div>
+
+            <details class="wg-admin-guide">
+                <summary><span>&#128214; Help Guide: Facebook Post Blast (Advertiser Autoposter)</span><span style="color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>Write &amp; Save Posts:</strong> Write an advertiser or promotional Facebook post, optionally attach a destination URL (with automatic UTM tracking), and save it as a Draft or Scheduled campaign.</li>
+                    <li><strong>Flexible Scheduling:</strong> Schedule for a <em>Single Post</em>, <em>Multiple Posts</em>, a <em>Date Range</em>, <em>Recurring</em> days of the week, or <em>Individual Dates</em>.</li>
+                    <li><strong>Automatic Publishing:</strong> The 6x/day Facebook Autoposter automatically picks scheduled blasts on their active dates and logs each published post below.</li>
+                </ol>
+            </details>
+
+            <section id="blast-console" style="display: none;">
+                <div class="card" style="margin-bottom: 20px;">
+                    <h1 style="margin: 0 0 6px 0;">&#128227; Facebook Post Blast</h1>
+                    <p style="margin: 0 0 16px 0; color: var(--muted); max-width: 860px;">
+                        Create, save, and schedule advertiser posts for the automated Facebook Page autoposter.
+                        Choose single or multiple posts, date ranges, recurring weekdays, or individual dates.
+                    </p>
+
+                    <form id="blast-form" style="display: grid; gap: 16px;">
+                        <input type="hidden" id="blast-id" value="">
+                        <div class="blast-grid">
+                            <label style="font-weight: 800;">Campaign Title *
+                                <input type="text" id="blast-title" class="form-control" maxlength="160" required placeholder="e.g. Holiday Sale Promo">
+                            </label>
+                            <label style="font-weight: 800;">Advertiser / Business Name
+                                <input type="text" id="blast-advertiser" class="form-control" maxlength="160" placeholder="e.g. Lions &amp; Sun">
+                            </label>
+                            <label style="font-weight: 800;">Link URL (Optional)
+                                <input type="url" id="blast-link" class="form-control" maxlength="1000" placeholder="https://welcomeeg.ca/...">
+                            </label>
+                        </div>
+
+                        <label style="font-weight: 800;">Facebook Post Copy *
+                            <textarea id="blast-message" class="form-control" rows="5" maxlength="3000" required placeholder="Write the exact Facebook post text here..."></textarea>
+                        </label>
+                        <div id="blast-char-count" style="color: var(--muted); font-weight: 700; margin-top: -10px;">0 / 3000 characters</div>
+
+                        <div class="blast-grid">
+                            <label style="font-weight: 800;">Schedule Type *
+                                <select id="blast-mode" class="form-control">
+                                    <option value="single">Single Post (1 Date)</option>
+                                    <option value="multiple">Multiple Posts (Multiple Dates)</option>
+                                    <option value="range">Date Range (Start to End)</option>
+                                    <option value="recurring">Recurring (Days of the Week)</option>
+                                    <option value="individual">Select Individual Dates</option>
+                                </select>
+                            </label>
+                            <label style="font-weight: 800;">Autoposter Time Slot
+                                <select id="blast-slot" class="form-control">
+                                    <option value="any">Any Slot (Next Available)</option>
+                                    <option value="morning">Morning (~8:17 AM / 1:17 PM)</option>
+                                    <option value="midday">Midday (~10:47 AM / 6:17 PM)</option>
+                                    <option value="afternoon">Afternoon (~3:47 PM / 8:47 PM)</option>
+                                </select>
+                            </label>
+                            <label style="font-weight: 800;">Max Posts Per Day
+                                <select id="blast-max-per-day" class="form-control">
+                                    <option value="1">1 post per day</option>
+                                    <option value="2">2 posts per day</option>
+                                    <option value="3">3 posts per day</option>
+                                    <option value="4">4 posts per day</option>
+                                    <option value="6">Up to 6 posts per day</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <!-- Single date -->
+                        <div id="panel-single" class="card" style="background: #f8fafc; padding: 14px;">
+                            <label style="font-weight: 800; max-width: 300px; display: block;">Publish Date *
+                                <input type="date" id="blast-single-date" class="form-control">
+                            </label>
+                        </div>
+
+                        <!-- Multiple / Individual dates -->
+                        <div id="panel-dates" class="card" style="background: #f8fafc; padding: 14px; display: none;">
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+                                <label style="font-weight: 800;">Pick Date to Add
+                                    <input type="date" id="blast-add-date-input" class="form-control">
+                                </label>
+                                <button type="button" id="btn-add-date" class="btn btn-primary">+ Add Date</button>
+                            </div>
+                            <div id="blast-dates-chips" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;"></div>
+                        </div>
+
+                        <!-- Date range -->
+                        <div id="panel-range" class="card" style="background: #f8fafc; padding: 14px; display: none;">
+                            <div class="blast-grid">
+                                <label style="font-weight: 800;">Start Date *
+                                    <input type="date" id="blast-range-start" class="form-control">
+                                </label>
+                                <label style="font-weight: 800;">End Date *
+                                    <input type="date" id="blast-range-end" class="form-control">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Recurring weekdays -->
+                        <div id="panel-recurring" class="card" style="background: #f8fafc; padding: 14px; display: none;">
+                            <div style="font-weight: 800; margin-bottom: 8px;">Repeat on Weekdays *</div>
+                            <div id="blast-weekdays" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                                <button type="button" class="blast-day-btn" data-day="mon">Mon</button>
+                                <button type="button" class="blast-day-btn" data-day="tue">Tue</button>
+                                <button type="button" class="blast-day-btn" data-day="wed">Wed</button>
+                                <button type="button" class="blast-day-btn" data-day="thu">Thu</button>
+                                <button type="button" class="blast-day-btn" data-day="fri">Fri</button>
+                                <button type="button" class="blast-day-btn" data-day="sat">Sat</button>
+                                <button type="button" class="blast-day-btn" data-day="sun">Sun</button>
+                            </div>
+                            <div class="blast-grid">
+                                <label style="font-weight: 800;">Start Date (Optional)
+                                    <input type="date" id="blast-rec-start" class="form-control">
+                                </label>
+                                <label style="font-weight: 800;">End Date (Optional)
+                                    <input type="date" id="blast-rec-end" class="form-control">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="submit" id="btn-save-scheduled" class="btn btn-primary" style="background: #1877f2; border-color: #1877f2;">&#128640; Save &amp; Schedule Blast</button>
+                            <button type="button" id="btn-save-draft" class="btn btn-secondary">&#128190; Save as Draft</button>
+                            <button type="button" id="btn-reset-form" class="btn btn-secondary">Clear Form</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                        <h2 style="margin: 0;">Saved &amp; Scheduled Blasts</h2>
+                        <select id="blast-filter-status" class="form-control" style="width: auto;">
+                            <option value="all">All Statuses</option>
+                            <option value="scheduled">Scheduled (Active)</option>
+                            <option value="draft">Drafts</option>
+                            <option value="paused">Paused</option>
+                        </select>
+                    </div>
+                    <div id="blast-list" style="display: grid; gap: 12px;"></div>
+                </div>
+
+                <div class="card">
+                    <h2 style="margin: 0 0 12px 0;">Recent Published Blast Log</h2>
+                    <div id="blast-log-list" style="display: grid; gap: 8px;"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="/"><img src="/welcomeeg-logo-footer.png" alt="Welcome East Gwillimbury" class="footer-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-footer.png';"></a>
+                    <p class="footer-desc">Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, Ontario.</p>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading"><span>📅 Community &amp; Calendars</span><span class="footer-accordion-icon">▼</span></summary>
+                        <ul class="footer-links">
+                            <li><a href="/events">📅 6-Week Events Calendar</a></li>
+                            <li><a href="/news/newsroom.html">📰 90-Day Newsroom Calendar</a></li>
+                            <li><a href="/weather">☀️ 7-Day Community Weather</a></li>
+                            <li><a href="/subscribe">📬 Weekly Briefing</a></li>
+                            <li><a href="https://www.facebook.com/profile.php?id=61596811137693" target="_blank" rel="noopener noreferrer">📘 Follow us on Facebook</a></li>
+                        </ul>
+                    </details>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading"><span>🏪 Submissions</span><span class="footer-accordion-icon">▼</span></summary>
+                        <ul class="footer-links">
+                            <li><a href="/submission">➕ Submit a Listing</a></li>
+                            <li><a href="/hamper/">🎁 Welcome Hamper</a></li>
+                            <li><a href="/directory">🏢 Business Directory</a></li>
+                        </ul>
+                    </details>
+                </div>
+                <div class="footer-col">
+                    <details class="footer-accordion" open>
+                        <summary class="footer-heading"><span>🔐 Accounts &amp; Legal</span><span class="footer-accordion-icon">▼</span></summary>
+                        <ul class="footer-links">
+                            <li><a href="/staff/admin-approvals.html">🛡️ Admin &amp; Staff Operations</a></li>
+                            <li><a href="/terms">📜 Terms of Service</a></li>
+                            <li><a href="/privacy">🔒 Privacy Policy</a></li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+            <div class="footer-bottom-row">
+                <div>&copy; 2026 Welcome East Gwillimbury.</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let client = null;
+        let blasts = [];
+        let selectedDates = [];
+        let selectedWeekdays = new Set();
+
+        function showAlert(msg, type = "info") {
+            const el = document.getElementById("page-alert");
+            el.className = `alert alert-${type}`;
+            el.textContent = msg;
+            el.style.display = "block";
+            el.scrollIntoView({ block: "nearest" });
+        }
+        function escapeHtml(str) {
+            return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function syncModePanels() {
+            const mode = document.getElementById("blast-mode").value;
+            document.getElementById("panel-single").style.display = mode === "single" ? "block" : "none";
+            document.getElementById("panel-dates").style.display = (mode === "multiple" || mode === "individual") ? "block" : "none";
+            document.getElementById("panel-range").style.display = mode === "range" ? "block" : "none";
+            document.getElementById("panel-recurring").style.display = mode === "recurring" ? "block" : "none";
+        }
+
+        function renderDateChips() {
+            const box = document.getElementById("blast-dates-chips");
+            if (!selectedDates.length) {
+                box.innerHTML = `<span style="color:var(--muted);">No dates selected yet.</span>`;
+                return;
+            }
+            box.innerHTML = selectedDates.map((d) => `
+                <span class="blast-chip">
+                    <span>${escapeHtml(d)}</span>
+                    <button type="button" onclick="removeBlastDate('${escapeHtml(d)}')" aria-label="Remove date ${escapeHtml(d)}" style="border:0;background:transparent;color:#1e3a8a;font-weight:900;cursor:pointer;">&times;</button>
+                </span>
+            `).join("");
+        }
+        window.removeBlastDate = function (d) {
+            selectedDates = selectedDates.filter((x) => x !== d);
+            renderDateChips();
+        };
+
+        function syncWeekdayButtons() {
+            document.querySelectorAll("#blast-weekdays .blast-day-btn").forEach((btn) => {
+                btn.classList.toggle("active", selectedWeekdays.has(btn.dataset.day));
+            });
+        }
+
+        function resetForm() {
+            document.getElementById("blast-id").value = "";
+            document.getElementById("blast-title").value = "";
+            document.getElementById("blast-advertiser").value = "";
+            document.getElementById("blast-link").value = "";
+            document.getElementById("blast-message").value = "";
+            document.getElementById("blast-mode").value = "single";
+            document.getElementById("blast-slot").value = "any";
+            document.getElementById("blast-max-per-day").value = "1";
+            document.getElementById("blast-single-date").value = "";
+            document.getElementById("blast-range-start").value = "";
+            document.getElementById("blast-range-end").value = "";
+            document.getElementById("blast-rec-start").value = "";
+            document.getElementById("blast-rec-end").value = "";
+            document.getElementById("blast-char-count").textContent = "0 / 3000 characters";
+            selectedDates = [];
+            selectedWeekdays = new Set();
+            renderDateChips();
+            syncWeekdayButtons();
+            syncModePanels();
+        }
+
+        function describeSchedule(b) {
+            const m = b.schedule_mode || "single";
+            if (m === "single" || m === "multiple" || m === "individual") {
+                const ds = Array.isArray(b.scheduled_dates) ? b.scheduled_dates : [];
+                return `${m.toUpperCase()}: ${ds.length ? ds.join(", ") : "No dates"}`;
+            }
+            if (m === "range") return `RANGE: ${b.start_date || "?"} to ${b.end_date || "?"}`;
+            if (m === "recurring") {
+                const days = Array.isArray(b.recurrence_days) ? b.recurrence_days.join(", ") : "";
+                return `RECURRING (${days || "none"})${b.start_date ? " from " + b.start_date : ""}${b.end_date ? " until " + b.end_date : ""}`;
+            }
+            return m;
+        }
+
+        function renderBlasts() {
+            const filter = document.getElementById("blast-filter-status").value;
+            const listEl = document.getElementById("blast-list");
+            const visible = blasts.filter((b) => filter === "all" || b.status === filter);
+            if (!visible.length) {
+                listEl.innerHTML = `<p style="color:var(--muted);margin:0;">No Facebook Post Blasts match this filter.</p>`;
+                return;
+            }
+            listEl.innerHTML = visible.map((b) => `
+                <div class="card" style="padding: 14px; border: 1px solid #e2e8f0; background: #fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                        <div>
+                            <strong>${escapeHtml(b.title)}</strong>
+                            ${b.advertiser_name ? `<span style="color:var(--muted);"> &bull; ${escapeHtml(b.advertiser_name)}</span>` : ""}
+                            <div style="margin-top:4px;">
+                                <span class="blast-status ${escapeHtml(b.status)}">${escapeHtml(b.status.toUpperCase())}</span>
+                                <span style="margin-left:8px;color:var(--muted);font-weight:700;">${escapeHtml(describeSchedule(b))} &bull; Slot: ${escapeHtml(b.post_slot || "any")} &bull; Max ${b.max_posts_per_day || 1}/day</span>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="editBlast('${escapeHtml(b.id)}')">Edit</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleBlastPause('${escapeHtml(b.id)}')">${b.status === "paused" || !b.active ? "Resume" : "Pause"}</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteBlast('${escapeHtml(b.id)}')">Delete</button>
+                        </div>
+                    </div>
+                    <p style="margin:10px 0 0 0;white-space:pre-line;">${escapeHtml(b.message)}</p>
+                    ${b.link_url && /^https?:\/\//i.test(b.link_url) ? `<div style="margin-top:6px;"><a href="${escapeHtml(b.link_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.link_url)}</a></div>` : (b.link_url ? `<div style="margin-top:6px;color:var(--muted);">${escapeHtml(b.link_url)}</div>` : "")}
+                </div>
+            `).join("");
+        }
+
+        async function loadAll() {
+            const { data, error } = await client.from("facebook_post_blasts").select("*").order("created_at", { ascending: false });
+            if (error) {
+                if (/does not exist|schema cache/i.test(error.message || "")) {
+                    showAlert("Database table facebook_post_blasts is not created yet. Run migration 20270203_facebook_post_blasts.sql in Supabase.", "warning");
+                } else {
+                    showAlert("Could not load blasts: " + error.message, "danger");
+                }
+                blasts = [];
+            } else {
+                blasts = data || [];
+            }
+            renderBlasts();
+
+            const { data: logs } = await client
+                .from("facebook_post_log")
+                .select("source_id, fb_post_id, post_slot, posted_at, target_url")
+                .eq("source_table", "facebook_post_blasts")
+                .order("posted_at", { ascending: false })
+                .limit(20);
+            const logBox = document.getElementById("blast-log-list");
+            if (!logs || !logs.length) {
+                logBox.innerHTML = `<p style="color:var(--muted);margin:0;">No blast posts published yet.</p>`;
+            } else {
+                logBox.innerHTML = logs.map((l) => `
+                    <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+                        <strong>${escapeHtml(new Date(l.posted_at).toLocaleString())}</strong> &bull; Slot: ${escapeHtml(l.post_slot || "any")} &bull; FB ID: ${escapeHtml(l.fb_post_id || "")}
+                        ${l.target_url ? `<div>${escapeHtml(l.target_url)}</div>` : ""}
+                    </div>
+                `).join("");
+            }
+        }
+
+        async function saveBlast(statusValue) {
+            const id = document.getElementById("blast-id").value.trim();
+            const title = document.getElementById("blast-title").value.trim();
+            const advertiser_name = document.getElementById("blast-advertiser").value.trim() || null;
+            const link_url = document.getElementById("blast-link").value.trim() || null;
+            const message = document.getElementById("blast-message").value.trim();
+            const schedule_mode = document.getElementById("blast-mode").value;
+            const post_slot = document.getElementById("blast-slot").value;
+            const max_posts_per_day = Number(document.getElementById("blast-max-per-day").value) || 1;
+
+            if (!title || !message) {
+                showAlert("Please enter both a Campaign Title and Facebook Post Copy.", "danger");
+                return;
+            }
+            if (link_url && !/^https?:\/\//i.test(link_url)) {
+                showAlert("Link URL must start with https:// or http://", "danger");
+                return;
+            }
+
+            let scheduled_dates = [];
+            let start_date = null;
+            let end_date = null;
+            let recurrence_days = [];
+
+            if (schedule_mode === "single") {
+                const d = document.getElementById("blast-single-date").value;
+                if (statusValue === "scheduled" && !d) { showAlert("Please choose a Publish Date.", "danger"); return; }
+                if (d) scheduled_dates = [d];
+            } else if (schedule_mode === "multiple" || schedule_mode === "individual") {
+                if (statusValue === "scheduled" && !selectedDates.length) { showAlert("Please add at least one Publish Date.", "danger"); return; }
+                scheduled_dates = [...selectedDates].sort();
+            } else if (schedule_mode === "range") {
+                start_date = document.getElementById("blast-range-start").value || null;
+                end_date = document.getElementById("blast-range-end").value || null;
+                if (statusValue === "scheduled" && (!start_date || !end_date || end_date < start_date)) {
+                    showAlert("Please enter a valid Start Date and End Date.", "danger");
+                    return;
+                }
+            } else if (schedule_mode === "recurring") {
+                recurrence_days = Array.from(selectedWeekdays);
+                start_date = document.getElementById("blast-rec-start").value || null;
+                end_date = document.getElementById("blast-rec-end").value || null;
+                if (statusValue === "scheduled" && !recurrence_days.length) {
+                    showAlert("Please select at least one weekday for recurring posts.", "danger");
+                    return;
+                }
+            }
+
+            const payload = {
+                title,
+                advertiser_name,
+                message,
+                link_url,
+                schedule_mode,
+                scheduled_dates,
+                start_date,
+                end_date,
+                recurrence_days,
+                post_slot,
+                max_posts_per_day,
+                active: statusValue === "scheduled",
+                status: statusValue,
+                updated_at: new Date().toISOString()
+            };
+
+            let res;
+            if (id) {
+                res = await client.from("facebook_post_blasts").update(payload).eq("id", id);
+            } else {
+                res = await client.from("facebook_post_blasts").insert([payload]);
+            }
+            if (res.error) {
+                showAlert("Could not save blast: " + res.error.message, "danger");
+                return;
+            }
+            showAlert(statusValue === "scheduled" ? "Facebook Post Blast saved & scheduled!" : "Saved as draft.", "success");
+            resetForm();
+            await loadAll();
+        }
+
+        window.editBlast = function (id) {
+            const b = blasts.find((x) => x.id === id);
+            if (!b) return;
+            document.getElementById("blast-id").value = b.id;
+            document.getElementById("blast-title").value = b.title || "";
+            document.getElementById("blast-advertiser").value = b.advertiser_name || "";
+            document.getElementById("blast-link").value = b.link_url || "";
+            document.getElementById("blast-message").value = b.message || "";
+            document.getElementById("blast-char-count").textContent = `${(b.message || "").length} / 3000 characters`;
+            document.getElementById("blast-mode").value = b.schedule_mode || "single";
+            document.getElementById("blast-slot").value = b.post_slot || "any";
+            document.getElementById("blast-max-per-day").value = String(b.max_posts_per_day || 1);
+            syncModePanels();
+
+            const ds = Array.isArray(b.scheduled_dates) ? b.scheduled_dates : [];
+            if (b.schedule_mode === "single") {
+                document.getElementById("blast-single-date").value = ds[0] || "";
+            } else if (b.schedule_mode === "multiple" || b.schedule_mode === "individual") {
+                selectedDates = [...ds];
+                renderDateChips();
+            } else if (b.schedule_mode === "range") {
+                document.getElementById("blast-range-start").value = b.start_date || "";
+                document.getElementById("blast-range-end").value = b.end_date || "";
+            } else if (b.schedule_mode === "recurring") {
+                selectedWeekdays = new Set(Array.isArray(b.recurrence_days) ? b.recurrence_days : []);
+                syncWeekdayButtons();
+                document.getElementById("blast-rec-start").value = b.start_date || "";
+                document.getElementById("blast-rec-end").value = b.end_date || "";
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        window.toggleBlastPause = async function (id) {
+            const b = blasts.find((x) => x.id === id);
+            if (!b) return;
+            const nextPaused = !(b.status === "paused" || !b.active);
+            const { error } = await client.from("facebook_post_blasts").update({
+                active: !nextPaused,
+                status: nextPaused ? "paused" : "scheduled",
+                updated_at: new Date().toISOString()
+            }).eq("id", id);
+            if (error) showAlert(error.message, "danger");
+            else await loadAll();
+        };
+
+        window.deleteBlast = async function (id) {
+            if (!confirm("Delete this Facebook Post Blast?")) return;
+            const { error } = await client.from("facebook_post_blasts").delete().eq("id", id);
+            if (error) showAlert(error.message, "danger");
+            else await loadAll();
+        };
+
+        async function initPage() {
+            if (!window.GeorginaStore || !window.GeorginaStore.isSupabaseConfigured()) {
+                showAlert("The database connection is not configured.", "warning");
+                return;
+            }
+            client = window.GeorginaStore.getClient();
+            const { data: { session } } = await client.auth.getSession();
+            if (!session || !session.user) {
+                window.location.replace("/staff/login.html?redirect=" + encodeURIComponent(window.location.pathname));
+                return;
+            }
+            const userEmail = (session.user.email || "").trim().toLowerCase();
+            if (window.syncHeaderAuthBadge) window.syncHeaderAuthBadge(userEmail, true);
+            const btnLogout = document.getElementById("btn-logout");
+            if (btnLogout) {
+                btnLogout.style.display = "inline-flex";
+                btnLogout.onclick = async () => { await client.auth.signOut(); window.location.href = "/staff/login.html"; };
+            }
+            document.getElementById("blast-console").style.display = "block";
+
+            document.getElementById("blast-mode").addEventListener("change", syncModePanels);
+            document.getElementById("blast-message").addEventListener("input", (e) => {
+                document.getElementById("blast-char-count").textContent = `${e.target.value.length} / 3000 characters`;
+            });
+            document.getElementById("btn-add-date").addEventListener("click", () => {
+                const v = document.getElementById("blast-add-date-input").value;
+                if (v && !selectedDates.includes(v)) {
+                    selectedDates.push(v);
+                    selectedDates.sort();
+                    renderDateChips();
+                }
+            });
+            document.querySelectorAll("#blast-weekdays .blast-day-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const d = btn.dataset.day;
+                    if (selectedWeekdays.has(d)) selectedWeekdays.delete(d);
+                    else selectedWeekdays.add(d);
+                    syncWeekdayButtons();
+                });
+            });
+            document.getElementById("blast-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                await saveBlast("scheduled");
+            });
+            document.getElementById("btn-save-draft").addEventListener("click", async () => saveBlast("draft"));
+            document.getElementById("btn-reset-form").addEventListener("click", resetForm);
+            document.getElementById("blast-filter-status").addEventListener("change", renderBlasts);
+
+            resetForm();
+            await loadAll();
+        }
+        window.addEventListener("DOMContentLoaded", initPage);
+    </script>
+</body>
+</html>

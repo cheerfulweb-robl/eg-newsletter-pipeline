@@ -746,6 +746,18 @@ a.btn,
   font-size: max(18px, 1rem) !important;
   line-height: 1.5 !important;
 }
+.wg-more-dropdown-menu,
+.wg-more-dropdown-menu *,
+.site-nav-more-menu,
+.site-nav-more-menu * {
+  font-size: 15px !important;
+  line-height: 1.35 !important;
+}
+.wg-more-dropdown-menu,
+.site-nav-more-menu {
+  max-height: 75vh !important;
+  overflow-y: auto !important;
+}
 /* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. */
 html, body {
   font-size: max(16px, 1rem);

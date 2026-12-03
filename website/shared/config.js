@@ -743,7 +743,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/staff/search-sponsors.html", "Quick Search Sponsors", "&#11088;", "admin"],
             ["/staff/spotlight.html", "Spotlight Schedule", "&#128294;", "admin"],
             ["/staff/gallery.html", "Home Gallery Ads", "&#128444;&#65039;", "admin"],
-            ["/staff/newsletter-ads.html", "Newsletter Ad Inserts", "&#128240;", "admin"]
+            ["/staff/newsletter-ads.html", "Newsletter Ad Inserts", "&#128240;", "admin"],
+            ["/staff/facebook-blast.html", "Facebook Post Blast", "&#128227;", "admin"]
         ] },
         { title: "Newsletter & Social", items: [
             ["/staff/subscribers.html", "Newsletter Subscribers", "&#128231;", "admin"],

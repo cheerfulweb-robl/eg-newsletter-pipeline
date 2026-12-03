@@ -2254,3 +2254,12 @@ summary,
     min-height: 44px !important;
     min-width: 44px !important;
 }
+.site-nav-more-menu,
+.site-nav-more-menu * {
+    font-size: 15px !important;
+    line-height: 1.35 !important;
+}
+.site-nav-more-menu {
+    max-height: 75vh !important;
+    overflow-y: auto !important;
+}

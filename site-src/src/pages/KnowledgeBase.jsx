@@ -67,7 +67,7 @@ const SITE_OFFERINGS = [
   {
     icon: Megaphone,
     title: 'Advertising & Sponsorships',
-    desc: 'Promote your business with Quick Search Sponsored pills, Sitewide Photo Gallery slider spots (with full impression, click, and CTR tracking), Newsletter Ads, or Sponsored Press Releases—with automated performance reports (subject to account verification).',
+    desc: 'Promote your business with Quick Search Sponsored pills, Sitewide Photo Gallery slider spots (with full impression, click, and CTR tracking), Newsletter Ads, Sponsored Press Releases, or a Facebook Blast via Autoposter Scheduler ($25.00 one-time with your image, landing page link, title, description, and up to 5 hashtags)—with automated performance reports (subject to account verification). You can also follow us on Facebook from the footer.',
     links: [{ label: 'View Ad Options', to: '/advertise' }],
   },
   {

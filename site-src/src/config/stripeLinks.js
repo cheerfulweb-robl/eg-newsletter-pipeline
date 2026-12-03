@@ -10,6 +10,7 @@ export const STRIPE_LINKS = {
   newsletterSingle: 'https://buy.stripe.com/28EeVe9En0cY6gibLeeQM04',
   newsletterFourPack: 'https://buy.stripe.com/5kQ14ocQzcZK7kmdTmeQM05',
   pressRelease: 'https://buy.stripe.com/6oU8wQcQzbVGbAC6qUeQM06',
+  facebookBlast: 'https://buy.stripe.com/7sY14obMvbVG48a5mQeQM07',
   customerPortal: 'https://billing.stripe.com/p/login/28E14o4k31h2fQS7uYeQM00',
 };
 

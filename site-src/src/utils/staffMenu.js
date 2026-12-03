@@ -19,6 +19,7 @@ export const STAFF_MENU = [
     { href: '/staff/spotlight.html', label: 'Spotlight Schedule', tier: 'admin' },
     { href: '/staff/gallery.html', label: 'Home Gallery Ads', tier: 'admin' },
     { href: '/staff/newsletter-ads.html', label: 'Newsletter Ad Inserts', tier: 'admin' },
+    { href: '/staff/facebook-blast.html', label: 'Facebook Post Blast', tier: 'admin' },
   ] },
   { title: 'Newsletter & Social', items: [
     { href: '/staff/subscribers.html', label: 'Newsletter Subscribers', tier: 'admin' },
