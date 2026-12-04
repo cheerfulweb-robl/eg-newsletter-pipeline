@@ -75,7 +75,7 @@
     <summary><span>&#128214; Help Guide: How to Feature a Business Spotlight</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
     <ol>
         <li><strong>Pick a Business &amp; Dates:</strong> Choose which East Gwillimbury business you want to spotlight and set the start and end dates.</li>
-        <li><strong>Shown on the Spotlight Page:</strong> Active spotlights (and past spotlight events from the last 13 months) appear automatically on the public Spotlight page.</li>
+        <li><strong>Shown on the Home Page &amp; Attached Cards:</strong> Active spotlights appear on the Home page Spotlight banner and stay linked to their attached event, dining, sale, or business card. If multiple spotlights are scheduled for the same time period, they rotate evenly between themselves by display count.</li>
     </ol>
 </details>
 
@@ -587,7 +587,7 @@
                     : `<span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:9999px; background:#fffbeb; color:#b45309; border:1px solid #fde68a;">&#9888; No Current Special</span>`;
 
                 return `<div role="option" aria-selected="${selected}" data-pick-id="${escapeHtml(l.id)}" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:${selected ? "#eff6ff" : "#ffffff"}; border-left:${selected ? "4px solid #00008b" : "4px solid transparent"};">
-                    <div style="min-width:0; flex:1;">
+                    <div style="min-width:220px; flex:1 1 220px;">
                         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
                             <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; padding:2px 7px; border-radius:6px; ${badgeStyle}">${escapeHtml(KIND_LABEL[lKind])}</span>
                             ${statusBadge}
@@ -597,7 +597,7 @@
                             ${escapeHtml(listingLabel(l))}
                         </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px; shrink:0;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:wrap;">
                         <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:12px; font-weight:800; color:#00008b; text-decoration:none; padding:5px 10px; border-radius:8px; background:#f8fafc; border:1px solid #cbd5e1; white-space:nowrap;">
                             Preview Offer &#8599;
                         </a>
@@ -640,7 +640,7 @@
 
             previewEl.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
-                    <div style="min-width:0; flex:1;">
+                    <div style="min-width:220px; flex:1 1 220px;">
                         <div style="font-size:14px; color:#0f172a;">
                             Selected: <strong>${escapeHtml(l.business_name && k === "businesses" ? l.business_name : l.title)}</strong>
                             <span style="font-size:12px; color:#475569;">(${escapeHtml(KIND_LABEL[k])})</span>
@@ -990,15 +990,6 @@
             const endsAt = torontoLocalToIso(document.getElementById("f-end").value);
             if (!startsAt || !endsAt) { showAlert("Enter both a start and a stop time.", "warning"); return; }
             if (endsAt <= startsAt) { showAlert("The stop time must be after the start time.", "warning"); return; }
-
-            // Trigger admin confirmation warning if the selected listing has no current or upcoming special
-            const specials = getActiveSpecialsForListing(selectedListing);
-            if (specials.length === 0) {
-                const ok = window.confirm(
-                    `Warning: "${selectedListing.business_name || selectedListing.title}" does not currently have an active or upcoming special offer, event, or sale listed.\n\nDo you still want to schedule this listing as a Spotlight?`
-                );
-                if (!ok) return;
-            }
 
             const btn = document.getElementById("btn-save");
             btn.disabled = true;

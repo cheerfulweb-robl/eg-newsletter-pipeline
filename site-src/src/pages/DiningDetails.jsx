@@ -621,9 +621,9 @@ export default function DiningDetails() {
             </div>
           </div>
 
-          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + logistics right 50%; stacked on mobile with blurb under image) */}
+          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + logistics right 50%; stacked on mobile with description above image) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 sm:p-8 border-b border-slate-100 items-start">
-            <aside className="w-full min-w-0">
+            <aside className="w-full min-w-0 order-2 sm:order-1">
               <div className="relative group">
                 <img
                   src={effectiveImage || '/placeholder-500x500.jpg'}
@@ -672,7 +672,7 @@ export default function DiningDetails() {
               })()}
             </aside>
 
-            <div className="min-w-0 space-y-5">
+            <div className="min-w-0 space-y-5 order-1 sm:order-2">
               {/* 1. Full Description & Details (First in right column) */}
               {(() => {
                 const noticeSrc = businessDir || restaurant?._dirRow || restaurant;
@@ -1039,7 +1039,7 @@ export default function DiningDetails() {
         </div>
 
         {/* The business's page and its other current offers */}
-        {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} hideDiningSpecials />}
+        {restaurant.business_name && restaurant.business_name !== 'Local Restaurant' && <BusinessPanel event={restaurant} page="dining" hideDiningSpecials />}
 
       </div>
     </div>

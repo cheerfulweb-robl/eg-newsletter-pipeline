@@ -1161,13 +1161,7 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         window.addEventListener("DOMContentLoaded", initPage);
     </script>
 
-    <!-- FLOATING BUG REPORT BUTTON & MODAL (FIXED LOWER LEFT) -->
-    <div style="position: fixed; bottom: 24px; left: 24px; z-index: 9999;">
-        <button type="button" onclick="document.getElementById('modal-global-bug-report').style.display='flex'" style="display: flex; align-items: center; gap: 8px; background: #0f172a; color: #ffffff; border: 2px solid #f43f5e; padding: 10px 16px; border-radius: 9999px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.3); transition: all 0.2s ease;">
-            <span style="font-size: 15px;">🐞</span>
-            <span>Bug Reports</span>
-        </button>
-    </div>
+    <!-- BUG REPORT MODAL (TRIGGERED FROM BOTTOM NAV / FOOTER) -->
 
     <div id="modal-global-bug-report" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.8); z-index: 10000; align-items: center; justify-content: center; padding: 20px;">
         <div style="background: #ffffff; width: 100%; max-width: 520px; border-radius: 16px; border: 2px solid #0f172a; padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;">

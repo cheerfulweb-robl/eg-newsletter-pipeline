@@ -421,7 +421,16 @@ function Home() {
   const [suggestionRows, setSuggestionRows] = useState([]);
   // Paid "Try searching" keywords that are live right now (staff/search-sponsors.html)
   const [searchSponsors, setSearchSponsors] = useState([]);
-  const [scheduledSpotlightId, setScheduledSpotlightId] = useState(null);
+  const [scheduledSpotlightIds, setScheduledSpotlightIds] = useState([]);
+  const [spotlightRotIdx, setSpotlightRotIdx] = useState(() => {
+    try {
+      const prev = parseInt(localStorage.getItem('wg_spotlight_display_count') || '0', 10) || 0;
+      localStorage.setItem('wg_spotlight_display_count', String(prev + 1));
+      return prev;
+    } catch (_) {
+      return 0;
+    }
+  });
   const searchSuggestions = useMemo(
     () => mergeWithSponsors(searchSponsors, buildSearchSuggestions(suggestionRows, { rng: Math.random })),
     [searchSponsors, suggestionRows]
@@ -431,10 +440,26 @@ function Home() {
     supabase.rpc('wg_active_search_sponsors').then(({ data, error }) => {
       if (alive && !error && Array.isArray(data)) setSearchSponsors(data);
     }).catch(() => {});
-    // Admin-scheduled spotlight listing (staff/spotlight.html), shown in the Weekend Spotlight card
-    supabase.rpc('wg_active_spotlight').then(({ data, error }) => {
-      if (alive && !error && typeof data === 'string') setScheduledSpotlightId(data);
-    }).catch(() => {});
+    // Admin-scheduled spotlight listings (staff/spotlight.html), rotated evenly when > 1 are active
+    supabase.rpc('wg_active_spotlights').then(({ data, error }) => {
+      if (!alive) return;
+      if (!error && Array.isArray(data)) {
+        const ids = data.filter((id) => typeof id === 'string' && id);
+        setScheduledSpotlightIds(ids);
+        return;
+      }
+      supabase.rpc('wg_active_spotlight').then(({ data: single, error: singleErr }) => {
+        if (alive && !singleErr && typeof single === 'string' && single) {
+          setScheduledSpotlightIds([single]);
+        }
+      }).catch(() => {});
+    }).catch(() => {
+      supabase.rpc('wg_active_spotlight').then(({ data: single, error: singleErr }) => {
+        if (alive && !singleErr && typeof single === 'string' && single) {
+          setScheduledSpotlightIds([single]);
+        }
+      }).catch(() => {});
+    });
     return () => { alive = false; };
   }, []);
 
@@ -917,11 +942,29 @@ function Home() {
     return allEvents.filter(e => isThisWeekend(e.event_start_date)).slice(0, 4);
   }, [allEvents]);
 
+  const activeScheduledSpotlights = useMemo(() => {
+    if (!scheduledSpotlightIds.length) return [];
+    return scheduledSpotlightIds
+      .map((id) => suggestionRows.find((e) => e.id === id))
+      .filter(Boolean);
+  }, [scheduledSpotlightIds, suggestionRows]);
+
+  useEffect(() => {
+    if (activeScheduledSpotlights.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setSpotlightRotIdx((prev) => prev + 1);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeScheduledSpotlights.length]);
+
+  const scheduledSpotlightId = activeScheduledSpotlights.length
+    ? activeScheduledSpotlights[spotlightRotIdx % activeScheduledSpotlights.length].id
+    : null;
+
   const featuredWeekendSpotlight = useMemo(() => {
-    // 0. A listing an admin scheduled for right now (any kind: event, sale or dining)
-    if (scheduledSpotlightId) {
-      const scheduled = suggestionRows.find(e => e.id === scheduledSpotlightId);
-      if (scheduled) return scheduled;
+    // 0. A listing an admin scheduled for right now (rotates evenly when multiple are scheduled)
+    if (activeScheduledSpotlights.length > 0) {
+      return activeScheduledSpotlights[spotlightRotIdx % activeScheduledSpotlights.length];
     }
     if (!allEvents || allEvents.length === 0) return null;
     // 1. Check if admin explicitly marked an event as featured (latest selection takes precedent)
@@ -936,7 +979,7 @@ function Home() {
     }
     // If admin unselected or cleared, do not force an unselected event
     return null;
-  }, [allEvents, scheduledSpotlightId, suggestionRows]);
+  }, [allEvents, activeScheduledSpotlights, spotlightRotIdx]);
 
 
 
@@ -1837,6 +1880,11 @@ function Home() {
                 <div className="wg-shimmer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-xs font-black uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{scheduledSpotlightId ? "Today's Featured Spotlight" : 'Featured Weekend Spotlight'}</span>
+                  {activeScheduledSpotlights.length > 1 && (
+                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/15 text-white text-xs">
+                      {(spotlightRotIdx % activeScheduledSpotlights.length) + 1}/{activeScheduledSpotlights.length}
+                    </span>
+                  )}
                 </div>
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
                   {featuredWeekendSpotlight.title} {featuredWeekendSpotlight.business_name && featuredWeekendSpotlight.business_name !== featuredWeekendSpotlight.title ? `• ${featuredWeekendSpotlight.business_name}` : ''}
@@ -1849,6 +1897,16 @@ function Home() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch gap-2 shrink-0 self-stretch sm:self-auto">
+                {activeScheduledSpotlights.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSpotlightRotIdx((prev) => prev + 1)}
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-xs uppercase tracking-wider transition-colors"
+                    title="Show next scheduled spotlight"
+                  >
+                    Next ({(spotlightRotIdx % activeScheduledSpotlights.length) + 1}/{activeScheduledSpotlights.length}) &rarr;
+                  </button>
+                )}
                 <Link
                   to={detailPath(featuredWeekendSpotlight)}
                   className="wg-shimmer min-h-[44px] inline-flex items-center justify-center px-5 rounded-full bg-lake-950 hover:bg-lake-800 text-white font-black text-xs uppercase tracking-wider transition-colors"

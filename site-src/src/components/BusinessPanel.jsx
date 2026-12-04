@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
+import { Building2, MapPin, Phone, Globe, ExternalLink, Calendar, Utensils, Tag, Map as MapIcon, ArrowRight, ShieldCheck, Clock, LogIn } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { trackedLink, detailPath, hasMerchantLink, businessPath, listingKind, safeHref } from '../utils/links';
 import { coreBusinessSearchTerm, businessesMatch, apostropheTolerantLike } from '../utils/businessMatch';
@@ -512,14 +512,9 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             </div>
           )}
 
-          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + description right 50%; stacked on mobile with blurb under image) */}
+          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, description + specials/offers right 50%; stacked on mobile with description above image) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-            {featureImg && (
-              <div className="w-full min-w-0">
-                {featureImg}
-              </div>
-            )}
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-4 order-1 sm:order-none sm:col-start-2 sm:row-start-1">
               {specialNoticeBlock}
               {listing?.hours && String(listing.hours).trim() && (
                 <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 flex items-start gap-2.5 text-sm sm:text-base text-gray-800">
@@ -537,6 +532,13 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                   </p>
                 </div>
               )}
+            </div>
+            {featureImg && (
+              <div className="w-full min-w-0 order-2 sm:order-none sm:col-start-1 sm:row-start-1 sm:row-span-2">
+                {featureImg}
+              </div>
+            )}
+            <div className="min-w-0 space-y-4 order-3 sm:order-none sm:col-start-2 sm:row-start-2">
               {relatedSection || noSpecialsSection}
             </div>
           </div>
@@ -644,7 +646,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         );
       })()}
 
-      {page === 'business' && (
+      {(page === 'business' || page === 'dining') && listing?.id && (
         <div className="pt-4 border-t border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-100">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-black text-gray-900 break-words">Own or manage {listing?.name || businessName}?</p>
@@ -659,7 +661,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               <button
                 type="button"
                 onClick={() => setClaimOpen(true)}
-                className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 ${
                   alreadyClaimed
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                     : 'bg-white hover:bg-gray-50 text-emerald-800 border-emerald-300'
@@ -669,15 +671,22 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
                 <span>{alreadyClaimed ? 'Verified Business' : 'Claim This Business'}</span>
               </button>
             )}
+            <a
+              href="/business/index.html"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-gray-50 text-[#00008b] border border-slate-300 text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1.5"
+            >
+              <LogIn className="w-3.5 h-3.5 shrink-0" />
+              <span>Owner / Editor Sign In</span>
+            </a>
             <Link
               to="/submission?tab=events"
-              className="px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-black uppercase tracking-wider transition-colors"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center"
             >
               Post Free Special / Event
             </Link>
             <a
               href="/hamper/apply.html"
-              className="px-4 py-2 rounded-xl bg-white hover:bg-gray-50 text-[#00008b] border border-blue-200 text-xs font-black uppercase tracking-wider transition-colors"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-gray-50 text-[#00008b] border border-blue-200 text-xs font-black uppercase tracking-wider transition-colors inline-flex items-center"
             >
               Join Welcome Hamper
             </a>
