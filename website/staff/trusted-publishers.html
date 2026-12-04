@@ -99,7 +99,8 @@
                     <button type="button" class="tp-tab" data-filter="granted">&#9989; Granted</button>
                     <button type="button" class="tp-tab" data-filter="claimed">&#128274; Claimed (Not Set)</button>
                     <button type="button" class="tp-tab" data-filter="suspended">&#9208;&#65039; Suspended</button>
-                    <button type="button" class="tp-tab" data-filter="denied">&#10060; Denied</button>
+                    <button type="button" class="tp-tab" data-filter="denied">&#10060; Denied / Banned</button>
+                    <button type="button" class="tp-tab" data-filter="strikes">&#9888;&#65039; Strikes (&gt; 0)</button>
                     <button type="button" class="tp-tab" data-filter="everyone">All Approved Businesses</button>
                 </div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
@@ -169,6 +170,7 @@
                 if (activeFilter === "granted" && st !== "granted") return false;
                 if (activeFilter === "suspended" && st !== "suspended") return false;
                 if (activeFilter === "denied" && st !== "denied") return false;
+                if (activeFilter === "strikes" && !(Number(b.profanity_strikes || 0) > 0)) return false;
                 if (activeFilter === "claimed" && (st !== "none" || !hasOwner)) return false;
                 if (activeFilter === "all" && st === "none" && !hasOwner) return false;
                 if (q) {
@@ -204,6 +206,7 @@
                     <div style="min-width:240px;flex:1 1 320px;">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                             ${badge}
+                            ${Number(b.profanity_strikes || 0) > 0 ? `<span class="tp-badge tp-badge-denied">&#9888;&#65039; ${Number(b.profanity_strikes)} Strike${Number(b.profanity_strikes) > 1 ? "s" : ""}</span>` : ""}
                             <span style="font-size:12px;color:#64748b;font-weight:700;">${esc(b.community || "East Gwillimbury")} &bull; ${esc(b.category || "Business")}</span>
                         </div>
                         <div style="font-size:17px;font-weight:900;color:#0f172a;">${esc(b.name)}</div>
@@ -253,7 +256,7 @@
 
         async function loadAll() {
             const [bizRes, claimRes, acctRes] = await Promise.all([
-                sbClient.from("directory_listings").select("id,name,community,category,contact_email,status,auto_approve_posts,auto_approve_status,auto_approve_notes,auto_approve_updated_at").eq("status", "approved").order("name", { ascending: true }).limit(2000),
+                sbClient.from("directory_listings").select("id,name,community,category,contact_email,status,auto_approve_posts,auto_approve_status,auto_approve_notes,auto_approve_updated_at,profanity_strikes,last_profanity_at").eq("status", "approved").order("name", { ascending: true }).limit(2000),
                 sbClient.from("business_claims").select("business_id,claimant_email,status").eq("status", "approved"),
                 sbClient.from("business_accounts").select("business_id,user_id")
             ]);

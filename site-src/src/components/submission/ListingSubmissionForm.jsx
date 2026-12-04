@@ -327,6 +327,7 @@ export default function ListingSubmissionForm({
   const isEdit = mode === 'edit' && Boolean(initialRow);
 
   const [f, setF] = useState(() => emptyFields(initialRow));
+  const profanityAttemptRef = useRef(0);
   useEffect(() => {
     if (initialRow || typeof window === 'undefined') return;
     try {
@@ -1059,6 +1060,36 @@ export default function ListingSubmissionForm({
     setSubmitting(true);
     try {
       let insertPayload = { ...payload };
+      if (!isAdmin) {
+        let profRes = null;
+        try {
+          const { data: pData, error: pErr } = await supabase.functions.invoke('profanity-check', {
+            body: {
+              title: insertPayload.title,
+              summary: insertPayload.summary,
+              price_text: insertPayload.price_text,
+              business_name: insertPayload.business_name,
+              location: insertPayload.location,
+            },
+          });
+          if (!pErr && pData) profRes = pData;
+        } catch (_) {}
+
+        if (profRes && profRes.flagged) {
+          const wordList = (Array.isArray(profRes.maskedWords) && profRes.maskedWords.length
+            ? profRes.maskedWords
+            : ['p***hibited wording']).join(', ');
+          if (profanityAttemptRef.current === 0) {
+            profanityAttemptRef.current = 1;
+            setSubmitting(false);
+            fail(`Whoa there, sailor! Even the Holland River ducks blushed at "${wordList}". Swap out that wording and hit Submit again — your listing is ready to publish as soon as it's squeaky clean! (Submitting again with prohibited wording will hold your post for admin review and add a strike.)`, 'summary');
+            return;
+          }
+          insertPayload.status = 'pending';
+          insertPayload.confidence_notes = `Held by profanity filter (2nd attempt): ${wordList}`;
+          payload.status = 'pending';
+        }
+      }
       let { error: insertError } = await supabase.from('vendor_events').insert([insertPayload]);
       if (insertError && /(gallery_urls|directory_listing_id|image_expires_at|venue_name|venue_directory_listing_id|confirmer_role|confirmed_by_name)/.test(insertError.message || '')) {
         const {
