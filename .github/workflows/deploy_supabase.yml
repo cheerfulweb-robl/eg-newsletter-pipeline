@@ -13,6 +13,9 @@ on:
         default: ''
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   deploy-functions:
     runs-on: ubuntu-latest
@@ -46,12 +49,16 @@ jobs:
           FN_NAME: ${{ github.event.inputs.function_name }}
         run: |
           if [ -n "$FN_NAME" ]; then
+            if ! [[ "$FN_NAME" =~ ^[a-zA-Z0-9_-]+$ ]] || [ ! -d "supabase/functions/$FN_NAME" ]; then
+              echo "Invalid function name: $FN_NAME"
+              exit 1
+            fi
             supabase functions deploy "$FN_NAME" --project-ref "$PROJECT_REF"
           else
             for dir in supabase/functions/*/; do
               fn=$(basename "$dir")
               [ "$fn" = "_shared" ] && continue
               echo "Deploying $fn..."
-              supabase functions deploy "$fn" --project-ref "$PROJECT_REF" || true
+              supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
             done
           fi

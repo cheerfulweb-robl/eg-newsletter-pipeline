@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Business Directory Editor — Welcome East Gwillimbury</title>
-    <link rel="icon" type="image/x-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="/staff/favicon.ico">
     <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
     <script src="/shared/config.js?v=73.1"></script>
@@ -939,8 +939,9 @@
                 const lbl = isDraft ? "Draft" : (`AI: ${dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low")} ${dc.score}%`);
                 metaParts.push(`<span style="display:inline-block;padding:3px 10px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:14px;font-weight:800;">${lbl}</span>`);
             }
-            if (b.link) {
-                metaParts.push(`<a href="${escapeHtml(b.link)}" target="_blank" rel="noopener" style="font-size:15px;color:#1d4ed8;text-decoration:underline;word-break:break-all;">${escapeHtml(b.link)} &#8599;</a>`);
+            const safeRevLink = safeHttpUrl(b.link);
+            if (safeRevLink) {
+                metaParts.push(`<a href="${escapeHtml(safeRevLink)}" target="_blank" rel="noopener" style="font-size:15px;color:#1d4ed8;text-decoration:underline;word-break:break-all;">${escapeHtml(safeRevLink)} &#8599;</a>`);
             }
             document.getElementById("rev-desc-meta").innerHTML = metaParts.join("");
             document.getElementById("rev-desc-text").value = b.notes || "";
@@ -1323,8 +1324,8 @@
 
         window.loadBusinesses = async function () {
             if (!sbClient) return;
-            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "created_at", "updated_at"];
-            const optionalCols = ["contact_email", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "weekly_report_enabled", "monthly_report_enabled"];
+            let cols = ["id", "slug", "old_slugs", "name", "category", "community", "location", "phone", "contact_email", "link", "image_url", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "status", "listing_type", "source", "notes", "menu_items", "weekly_report_enabled", "monthly_report_enabled", "auto_approve_posts", "auto_approve_status", "created_at", "updated_at"];
+            const optionalCols = ["contact_email", "default_image_url", "image_expires_at", "gallery_urls", "hours", "special_notice", "special_notice_expires_at", "weekly_report_enabled", "monthly_report_enabled", "auto_approve_posts", "auto_approve_status"];
             let data = null, error = null;
             for (let attempt = 0; attempt <= optionalCols.length; attempt++) {
                 ({ data, error } = await sbClient
@@ -1877,11 +1878,11 @@
                 ext = "jpg";
                 mime = "image/jpeg";
             }
-            if (blob && client && client.storage) {
+            if (blob && sbClient && sbClient.storage) {
                 const path = `business-photos/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-                const { error } = await client.storage.from("event-images").upload(path, blob, { upsert: true, contentType: mime, cacheControl: "31536000" });
+                const { error } = await sbClient.storage.from("event-images").upload(path, blob, { upsert: true, contentType: mime, cacheControl: "31536000" });
                 if (!error) {
-                    const { data: pub } = client.storage.from("event-images").getPublicUrl(path);
+                    const { data: pub } = sbClient.storage.from("event-images").getPublicUrl(path);
                     if (pub && pub.publicUrl) return pub.publicUrl;
                 }
             }
@@ -1895,8 +1896,6 @@
             const fileEl = document.getElementById("edit-biz-image-file");
             if (fileEl) fileEl.value = "";
             syncBizPhotoPreview();
-            currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
-            renderBizGallery();
         };
 
         window.handleBizPhotoUpload = function (e) {

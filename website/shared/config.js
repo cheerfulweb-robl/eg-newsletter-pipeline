@@ -735,7 +735,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/staff/admin-approvals.html", "Approvals Queue", "&#128203;", "editorial"],
             ["/staff/admin-approvals.html?view=import", "Import from URL", "&#11015;&#65039;", "editorial"],
             ["/staff/unverified.html", "Unverified Submissions", "&#9993;&#65039;", "editorial"],
-            ["/staff/ask-wg.html", "Ask WG Chats & Leads", "&#128172;", "admin"],
+            ["/staff/ask-wg.html", "Ask WEG Chats & Leads", "&#128172;", "admin"],
             ["/staff/maps.html", "York Region Lights", "&#127876;", "admin"],
             ["/staff/snap-read.html", "Import by Image", "&#128248;", "editorial"]
         ] },

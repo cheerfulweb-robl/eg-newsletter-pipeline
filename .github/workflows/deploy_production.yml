@@ -3,6 +3,9 @@ name: Deploy Production Site (FTP/SFTP)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -49,13 +52,14 @@ jobs:
           cp -r website/. _deploy_stage/
           cp -r site-src/dist/. _deploy_stage/
 
-      - name: Upload to Host via FTP
+      - name: Upload to Host via FTPS
         if: steps.check_secrets.outputs.ready == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
           local-dir: ./_deploy_stage/
           server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
           dangerous-clean-slate: false

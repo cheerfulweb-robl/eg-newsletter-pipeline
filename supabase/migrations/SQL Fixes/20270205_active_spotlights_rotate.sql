@@ -6,7 +6,7 @@ returns setof uuid
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
     select s.listing_id
       from public.spotlight_schedule s

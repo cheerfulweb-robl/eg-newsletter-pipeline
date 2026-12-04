@@ -37,13 +37,14 @@ declare
     v_uid uuid := auth.uid();
     v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
     v_biz_id uuid;
+    v_biz_name text;
 begin
     if v_uid is null then
         return false;
     end if;
 
-    select d.id
-      into v_biz_id
+    select d.id, d.name
+      into v_biz_id, v_biz_name
       from public.directory_listings d
      where d.status = 'approved'
        and d.auto_approve_posts = true
@@ -52,14 +53,19 @@ begin
            (p_directory_listing_id is not null and d.id = p_directory_listing_id)
            or (p_directory_listing_id is null and coalesce(btrim(p_business_name), '') <> '' and lower(btrim(d.name)) = lower(btrim(p_business_name)))
        )
+     order by d.updated_at desc nulls last
      limit 1;
 
     if v_biz_id is null then
         return false;
     end if;
 
-    -- 1. Staff/Admin always allowed
-    if public.is_admin() or public.is_staff() then
+    if coalesce(btrim(p_business_name), '') <> '' and lower(btrim(v_biz_name)) <> lower(btrim(p_business_name)) then
+        return false;
+    end if;
+
+    -- 1. Admin always allowed
+    if public.is_admin() then
         return true;
     end if;
 
@@ -77,15 +83,6 @@ begin
          where bc.business_id = v_biz_id
            and bc.status = 'approved'
            and lower(coalesce(bc.claimant_email, '')) = v_email
-    ) then
-        return true;
-    end if;
-
-    -- 4. Matching directory contact_email
-    if v_email <> '' and exists (
-        select 1 from public.directory_listings d
-         where d.id = v_biz_id
-           and lower(coalesce(d.contact_email, '')) = v_email
     ) then
         return true;
     end if;
@@ -110,6 +107,10 @@ begin
         new.verify_token_expires_at := null;
         new.verified_at := null;
         new.is_featured := false;
+        new.is_spotlight := false;
+        new.admin_notes := null;
+        new.admin_notes_locked := false;
+        new.redirect_to_slug := null;
         new.view_count := 0;
         new.save_count := 0;
         new.old_slugs := '{}';

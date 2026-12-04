@@ -2561,7 +2561,7 @@ function Home() {
                   >
                     <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                       <span
-                        className={`py-0.5 px-2.5 inline-flex items-center justify-center text-center leading-none text-[10.5px] font-black uppercase whitespace-nowrap rounded ${getCategoryBadgeStyle(evt.category, evt.type)}`}
+                        className={`py-0.5 px-2.5 inline-flex items-center justify-center text-center leading-none text-xs font-black uppercase whitespace-nowrap rounded ${getCategoryBadgeStyle(evt.category, evt.type)}`}
                       >
                         {formatCategoryLabel(evt.category || 'Event')}
                       </span>
@@ -2660,7 +2660,7 @@ function Home() {
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-coral-600 shrink-0" aria-hidden="true" />
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedModalEvent.area + (selectedModalEvent.area.toLowerCase().includes('georgina') ? '' : ', East Gwillimbury, ON'))}`}
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedModalEvent.area + (selectedModalEvent.area.toLowerCase().includes('east gwillimbury') ? '' : ', East Gwillimbury, ON'))}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-emerald-800 hover:text-emerald-900 hover:underline font-semibold flex items-center gap-1 group/map"

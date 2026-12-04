@@ -221,10 +221,10 @@
             }).join("");
         }
 
-        async function updatePermission(bizId, nextStatus, promptNote) {
+        async function updatePermission(bizId, nextStatus, promptNote, isNoteOnly) {
             const b = allBusinesses.find((x) => x.id === bizId);
             if (!b) return;
-            if (nextStatus === "granted" && !window.confirm(`Grant immediate publication without review for "${b.name}"?\n\nVerified owners/editors of this business will have new submissions published live immediately.`)) {
+            if (!isNoteOnly && nextStatus === "granted" && !window.confirm(`Grant immediate publication without review for "${b.name}"?\n\nVerified owners/editors of this business will have new submissions published live immediately.`)) {
                 return;
             }
             let notesVal = b.auto_approve_notes || null;
@@ -277,7 +277,17 @@
             sbClient = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
             if (!sbClient) return;
             const { data: sess } = await sbClient.auth.getSession();
-            currentUserId = sess?.session?.user?.id || null;
+            if (!sess?.session?.user) {
+                window.location.replace("/staff/login.html?redirect=" + encodeURIComponent(window.location.pathname));
+                return;
+            }
+            currentUserId = sess.session.user.id;
+            const { data: prof } = await sbClient.from("user_profiles").select("role, active").eq("user_id", currentUserId).maybeSingle();
+            const role = String(prof?.role || "").toLowerCase();
+            if (!prof || prof.active === false || !["admin", "super_admin", "second_admin"].includes(role)) {
+                showAlert("Admin permission required to manage Trusted Auto-Approve Permissions.", "danger");
+                return;
+            }
 
             document.getElementById("tp-tabs").addEventListener("click", (e) => {
                 const btn = e.target.closest("[data-filter]");
@@ -295,10 +305,10 @@
                 if (!row) return;
                 const id = row.dataset.bizId;
                 const act = btn.dataset.action;
-                if (act === "grant") updatePermission(id, "granted", false);
-                else if (act === "suspend") updatePermission(id, "suspended", true);
-                else if (act === "deny") updatePermission(id, "denied", true);
-                else if (act === "note") updatePermission(id, statusOf(allBusinesses.find((x) => x.id === id) || {}), true);
+                if (act === "grant") updatePermission(id, "granted", false, false);
+                else if (act === "suspend") updatePermission(id, "suspended", true, false);
+                else if (act === "deny") updatePermission(id, "denied", true, false);
+                else if (act === "note") updatePermission(id, statusOf(allBusinesses.find((x) => x.id === id) || {}), true, true);
             });
 
             await loadAll();
