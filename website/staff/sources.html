@@ -63,7 +63,7 @@
                 <div>
                     <h1 style="margin: 0 0 6px 0; color: var(--brand);">&#128240; Newsroom &amp; RSS Scrape Sources</h1>
                     <p style="margin: 0; color: var(--muted); font-size: 14px;">
-                        Add any local news webpage or RSS feed URL to scrape <strong>one time right now</strong> or <strong>regularly with the automated scraper schedule</strong>. All imported stories are saved as <code>local_news</code> for the Newsroom.
+                        Publish a <strong>one-time news/blog article</strong> (with Scan to Read &amp; image/gallery uploads), scrape a webpage or RSS feed <strong>one time</strong>, or schedule recurring RSS sources. All published stories are saved as <code>local_news</code> for the Newsroom.
                     </p>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -84,6 +84,80 @@
                     <li><strong>Manage Scheduled Sources &amp; Blacklist:</strong> Use <strong>Run Now</strong>, <strong>Pause</strong>, <strong>Edit</strong>, or <strong>Delete</strong> on any source below, or use the <strong>Shared Blacklist</strong> at the bottom to block unwanted links or websites across the entire site.</li>
                 </ol>
             </details>
+
+            <!-- ONE-TIME NEWS / BLOG ARTICLE WRITER + SCAN TO READ -->
+            <div class="card" style="margin-bottom: 24px; border-left: 4px solid #047857;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <div>
+                        <h2 style="margin: 0 0 4px 0;">&#9997;&#65039; Publish One-Time News or Blog Article</h2>
+                        <p style="margin: 0; font-size: 13.5px; color: var(--muted);">Write a one-time news/blog post directly, or use <strong>Scan to Read</strong> to extract text from an image or PDF and upload hero + gallery photos.</p>
+                    </div>
+                </div>
+
+                <!-- SCAN TO READ (OCR) -->
+                <div style="padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; margin-bottom: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <strong style="color: #1e3a8a;">&#128248; Scan to Read (Image or PDF)</strong>
+                            <div style="font-size: 13px; color: #334155;">Upload a flyer, screenshot, or PDF to auto-fill the article headline, date, and summary below.</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <input type="file" id="news-scan-file" accept="image/*,.pdf,application/pdf" style="max-width: 260px;">
+                            <span id="news-scan-status" style="font-size: 13px; font-weight: 700; color: #00008b;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="one-time-article-form">
+                    <div class="src-grid" style="margin-bottom: 12px;">
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="art-title">Article Headline / Title *</label>
+                            <input type="text" id="art-title" class="form-control" required placeholder="e.g. Community Waterfront Cleanup This Weekend">
+                        </div>
+                        <div class="form-group">
+                            <label for="art-date">Publish / Event Date *</label>
+                            <input type="date" id="art-date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="src-grid" style="margin-bottom: 12px;">
+                        <div class="form-group">
+                            <label for="art-source">Source / Author Name</label>
+                            <input type="text" id="art-source" class="form-control" placeholder="e.g. Welcome East Gwillimbury">
+                        </div>
+                        <div class="form-group">
+                            <label for="art-location">Community / Location</label>
+                            <input type="text" id="art-location" class="form-control" value="East Gwillimbury, ON" placeholder="East Gwillimbury, ON">
+                        </div>
+                        <div class="form-group">
+                            <label for="art-link">Source / Read-More URL (optional)</label>
+                            <input type="url" id="art-link" class="form-control" placeholder="https://example.ca/article">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="art-summary">Article Body / Summary *</label>
+                        <textarea id="art-summary" class="form-control" rows="4" required placeholder="Write or paste the news/blog article text..."></textarea>
+                    </div>
+                    <div class="src-grid" style="margin-bottom: 14px;">
+                        <div class="form-group">
+                            <label for="art-hero-file">Hero Image Upload (optional)</label>
+                            <input type="file" id="art-hero-file" accept="image/*" class="form-control">
+                            <input type="url" id="art-hero-url" class="form-control" style="margin-top: 6px;" placeholder="Or paste hero image URL (https://...)">
+                            <div id="art-hero-status" style="font-size: 12px; font-weight: 700; color: #047857; margin-top: 4px;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="art-gallery-files">Gallery Images Upload (multiple, optional)</label>
+                            <input type="file" id="art-gallery-files" accept="image/*" multiple class="form-control">
+                            <div id="art-gallery-status" style="font-size: 12px; font-weight: 700; color: #047857; margin-top: 4px;"></div>
+                            <div id="art-gallery-preview" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <button type="submit" id="btn-publish-article" class="btn btn-primary" style="background: #047857; border-color: #047857;">&#128240; Publish Article to Newsroom</button>
+                        <button type="button" id="btn-clear-article" class="btn btn-secondary btn-sm">Clear Form</button>
+                        <span id="art-publish-status" style="font-size: 13px; font-weight: 700; color: #047857;"></span>
+                    </div>
+                </form>
+            </div>
 
             <!-- ADD SOURCE URL FORM -->
             <div class="card" style="margin-bottom: 24px;">
@@ -371,15 +445,6 @@
             const nextStatus = r.status === "approved" ? "paused" : "approved";
             const { error } = await writeScrapeSource(id, { status: nextStatus });
             if (error) { showAlert("Update failed: " + escapeHtml(error.message), "danger"); return; }
-            document.getElementById("blacklist-form").addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const urlVal = document.getElementById("bl-url").value.trim();
-                const matchVal = document.getElementById("bl-match").value;
-                const reasonVal = document.getElementById("bl-reason").value.trim();
-                await addBlacklistRule(urlVal, matchVal, "Newsroom & RSS Sources", reasonVal);
-                document.getElementById("blacklist-form").reset();
-            });
-
             await Promise.all([loadSources(), loadBlacklist()]);
         };
 
@@ -392,15 +457,6 @@
             window.scrollTo({ top: 180, behavior: "smooth" });
             await runOneTimeScrape();
             await writeScrapeSource(id, { last_scraped_at: new Date().toISOString() });
-            document.getElementById("blacklist-form").addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const urlVal = document.getElementById("bl-url").value.trim();
-                const matchVal = document.getElementById("bl-match").value;
-                const reasonVal = document.getElementById("bl-reason").value.trim();
-                await addBlacklistRule(urlVal, matchVal, "Newsroom & RSS Sources", reasonVal);
-                document.getElementById("blacklist-form").reset();
-            });
-
             await Promise.all([loadSources(), loadBlacklist()]);
         };
 
@@ -487,15 +543,6 @@
             const { error } = await writeScrapeSource(id, null);
             if (error) { showAlert("Delete failed: " + escapeHtml(error.message), "danger"); return; }
             showAlert("Source removed from schedule.", "success");
-            document.getElementById("blacklist-form").addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const urlVal = document.getElementById("bl-url").value.trim();
-                const matchVal = document.getElementById("bl-match").value;
-                const reasonVal = document.getElementById("bl-reason").value.trim();
-                await addBlacklistRule(urlVal, matchVal, "Newsroom & RSS Sources", reasonVal);
-                document.getElementById("blacklist-form").reset();
-            });
-
             await Promise.all([loadSources(), loadBlacklist()]);
         };
 
@@ -519,10 +566,10 @@
             statusEl.textContent = "Extracting stories from URL...";
             try {
                 const { data, error } = await sbClient.functions.invoke("admin-extract-listing", {
-                    body: { url, kind: "event" }
+                    body: { url, hint: "news", mode: "listing" }
                 });
                 if (error || data?.error) throw new Error(data?.error || error?.message || "Extraction failed.");
-                const items = Array.isArray(data?.items) ? data.items : (Array.isArray(data?.listings) ? data.listings : []);
+                const items = Array.isArray(data?.listings) ? data.listings : (Array.isArray(data?.items) ? data.items : []);
                 if (!items.length) {
                     statusEl.textContent = "No stories extracted from that URL.";
                     document.getElementById("one-time-results").style.display = "none";
@@ -532,18 +579,22 @@
                     title: (it.title || "").trim(),
                     summary: (it.summary || it.description || "").trim(),
                     link: (it.link || url).trim(),
+                    image_url: (it.image_url || "").trim(),
                     business_name: name,
                     date: (it.event_start_date || it.date || new Date().toISOString().slice(0, 10)).slice(0, 10)
                 })).filter((it) => it.title);
 
                 document.getElementById("one-time-list").innerHTML = extractedItems.map((it, idx) => `
-                    <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e2e8f0;cursor:pointer;">
-                        <input type="checkbox" class="one-time-cb" value="${idx}" checked style="margin-top:3px;">
-                        <div>
-                            <div style="font-weight:800;font-size:13.5px;color:#0f172a;">${escapeHtml(it.title)}</div>
-                            <div style="font-size:12px;color:#475569;">${escapeHtml(it.date)} &bull; ${escapeHtml(it.summary.slice(0, 160))}</div>
-                        </div>
-                    </label>
+                    <div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e2e8f0;">
+                        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1;">
+                            <input type="checkbox" class="one-time-cb" value="${idx}" checked style="margin-top:3px;">
+                            <div>
+                                <div style="font-weight:800;font-size:13.5px;color:#0f172a;">${escapeHtml(it.title)}</div>
+                                <div style="font-size:12px;color:#475569;">${escapeHtml(it.date)} &bull; ${escapeHtml(it.summary.slice(0, 160))}</div>
+                            </div>
+                        </label>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="loadExtractedIntoWriter(${idx})">Edit &amp; Add Images</button>
+                    </div>
                 `).join("");
                 document.getElementById("one-time-results").style.display = "block";
                 statusEl.textContent = `Found ${extractedItems.length} item(s). Review and click Publish Selected to Newsroom.`;
@@ -573,6 +624,7 @@
                     expires_after: expIso,
                     location: document.getElementById("src-location").value.trim() || "East Gwillimbury, ON",
                     link: it.link,
+                    image_url: it.image_url || null,
                     summary: it.summary.slice(0, 500),
                     category: "local_news",
                     status: "approved"
@@ -583,6 +635,58 @@
             document.getElementById("one-time-results").style.display = "none";
             document.getElementById("scrape-status").textContent = "";
             showAlert(`Published ${rows.length} story/stories to the Newsroom!`, "success");
+        }
+
+        let articleGalleryUrls = [];
+
+        function renderArticleGalleryPreview() {
+            const wrap = document.getElementById("art-gallery-preview");
+            if (!wrap) return;
+            wrap.innerHTML = articleGalleryUrls.map((u, idx) => `
+                <div style="position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;">
+                    <img src="${escapeHtml(u)}" alt="Gallery ${idx + 1}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="removeArticleGalleryImg(${idx})" aria-label="Remove image" style="position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:none;border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:800;cursor:pointer;line-height:1;">&times;</button>
+                </div>
+            `).join("");
+        }
+
+        window.removeArticleGalleryImg = function (idx) {
+            articleGalleryUrls.splice(idx, 1);
+            renderArticleGalleryPreview();
+        };
+
+        window.loadExtractedIntoWriter = function (idx) {
+            const it = extractedItems[idx];
+            if (!it) return;
+            document.getElementById("art-title").value = it.title || "";
+            document.getElementById("art-date").value = /^\d{4}-\d{2}-\d{2}$/.test(it.date) ? it.date : new Date().toISOString().slice(0, 10);
+            document.getElementById("art-source").value = it.business_name || "";
+            document.getElementById("art-link").value = it.link || "";
+            document.getElementById("art-summary").value = it.summary || "";
+            if (it.image_url) document.getElementById("art-hero-url").value = it.image_url;
+            document.getElementById("one-time-article-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+
+        async function uploadNewsImage(file, prefix) {
+            const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+            const safeBase = (file.name || "news").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+            const path = `newsroom/${Date.now()}-${prefix}-${safeBase}.${ext}`;
+            const { error } = await sbClient.storage.from("press-images").upload(path, file, { upsert: true });
+            if (error) throw error;
+            const { data: pub } = sbClient.storage.from("press-images").getPublicUrl(path);
+            return pub?.publicUrl || "";
+        }
+
+        function resetArticleForm() {
+            document.getElementById("one-time-article-form")?.reset();
+            document.getElementById("art-date").value = new Date().toISOString().slice(0, 10);
+            document.getElementById("art-location").value = (window.SITE_CONFIG && window.SITE_CONFIG.defaultLocation) || "East Gwillimbury, ON";
+            document.getElementById("art-source").value = (window.SITE_CONFIG && window.SITE_CONFIG.siteName) || "Welcome East Gwillimbury";
+            document.getElementById("art-hero-status").textContent = "";
+            document.getElementById("art-gallery-status").textContent = "";
+            document.getElementById("news-scan-status").textContent = "";
+            articleGalleryUrls = [];
+            renderArticleGalleryPreview();
         }
 
         async function initPage() {
@@ -610,6 +714,117 @@
             document.getElementById("btn-publish-extracted").addEventListener("click", publishExtracted);
             document.getElementById("btn-cancel-edit").addEventListener("click", resetForm);
 
+            resetArticleForm();
+            document.getElementById("btn-clear-article").addEventListener("click", resetArticleForm);
+
+            document.getElementById("news-scan-file").addEventListener("change", async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const statusEl = document.getElementById("news-scan-status");
+                statusEl.textContent = "Scanning with AI...";
+                try {
+                    const b64 = await new Promise((resolve, reject) => {
+                        const r = new FileReader();
+                        r.onload = () => resolve(String(r.result || ""));
+                        r.onerror = () => reject(new Error("Could not read file"));
+                        r.readAsDataURL(file);
+                    });
+                    const { data, error } = await sbClient.functions.invoke("admin-extract-media", {
+                        body: { target_kind: "event", image_base64: b64, mime_type: file.type || "image/jpeg" }
+                    });
+                    if (error || data?.error) throw new Error(data?.error || error?.message || "Scan failed");
+                    const item = (Array.isArray(data?.listings) && data.listings[0]) || (Array.isArray(data?.items) && data.items[0]) || data || {};
+                    if (item.title) document.getElementById("art-title").value = item.title;
+                    if (item.event_start_date || item.date) document.getElementById("art-date").value = String(item.event_start_date || item.date).slice(0, 10);
+                    if (item.business_name) document.getElementById("art-source").value = item.business_name;
+                    if (item.summary || item.description || data.raw_text) document.getElementById("art-summary").value = item.summary || item.description || data.raw_text || "";
+                    statusEl.textContent = "Extracted! Review and publish below.";
+                } catch (err) {
+                    statusEl.textContent = "";
+                    showAlert("Scan to Read failed: " + escapeHtml(err.message || String(err)), "danger");
+                } finally {
+                    e.target.value = "";
+                }
+            });
+
+            document.getElementById("art-hero-file").addEventListener("change", async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const statusEl = document.getElementById("art-hero-status");
+                statusEl.textContent = "Uploading hero image...";
+                try {
+                    const url = await uploadNewsImage(file, "hero");
+                    if (url) {
+                        document.getElementById("art-hero-url").value = url;
+                        statusEl.textContent = "Hero image uploaded!";
+                    }
+                } catch (err) {
+                    statusEl.textContent = "Upload failed: " + (err.message || String(err));
+                }
+            });
+
+            document.getElementById("art-gallery-files").addEventListener("change", async (e) => {
+                const files = Array.from(e.target.files || []);
+                if (!files.length) return;
+                const statusEl = document.getElementById("art-gallery-status");
+                let added = 0;
+                for (let i = 0; i < files.length; i++) {
+                    statusEl.textContent = `Uploading gallery image ${i + 1} of ${files.length}...`;
+                    try {
+                        const url = await uploadNewsImage(files[i], `gal-${i}`);
+                        if (url) { articleGalleryUrls.push(url); added++; }
+                    } catch (err) {
+                        statusEl.textContent = "Gallery upload failed: " + (err.message || String(err));
+                        return;
+                    }
+                }
+                renderArticleGalleryPreview();
+                statusEl.textContent = `Uploaded ${added} gallery image(s).`;
+                e.target.value = "";
+            });
+
+            document.getElementById("one-time-article-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const title = document.getElementById("art-title").value.trim();
+                const dateVal = document.getElementById("art-date").value || new Date().toISOString().slice(0, 10);
+                const sourceName = document.getElementById("art-source").value.trim() || ((window.SITE_CONFIG && window.SITE_CONFIG.siteName) || "Welcome East Gwillimbury");
+                const location = document.getElementById("art-location").value.trim() || "East Gwillimbury, ON";
+                const link = document.getElementById("art-link").value.trim() || null;
+                const summary = document.getElementById("art-summary").value.trim();
+                const imageUrl = document.getElementById("art-hero-url").value.trim() || null;
+                if (!title || !summary) { showAlert("Headline and article body are required.", "warning"); return; }
+
+                const expDate = new Date(dateVal + "T00:00:00Z");
+                expDate.setUTCDate(expDate.getUTCDate() + 366);
+                const btn = document.getElementById("btn-publish-article");
+                btn.disabled = true;
+                try {
+                    const row = {
+                        business_name: sourceName,
+                        submitter_email: userEmail || "admin@welcomeeg.ca",
+                        title,
+                        event_date_label: dateVal,
+                        event_start_date: dateVal,
+                        expires_after: expDate.toISOString().slice(0, 10),
+                        location,
+                        link,
+                        summary,
+                        image_url: imageUrl,
+                        gallery_urls: articleGalleryUrls.length ? articleGalleryUrls : null,
+                        category: "local_news",
+                        status: "approved"
+                    };
+                    const { error } = await sbClient.from("vendor_events").insert([row]);
+                    if (error) throw error;
+                    showAlert(`Published <strong>${escapeHtml(title)}</strong> to the <a href="/news/newsroom.html" style="font-weight:800;text-decoration:underline;">Newsroom</a>!`, "success");
+                    resetArticleForm();
+                } catch (err) {
+                    showAlert("Publish failed: " + escapeHtml(err.message || String(err)), "danger");
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
             document.getElementById("source-form").addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const id = document.getElementById("src-id").value.trim();
@@ -636,16 +851,7 @@
                 if (res.error) { showAlert("Save failed: " + escapeHtml(res.error.message), "danger"); return; }
                 showAlert(id ? "Scheduled source updated." : "Added to Regular Scraper Schedule!", "success");
                 resetForm();
-                document.getElementById("blacklist-form").addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const urlVal = document.getElementById("bl-url").value.trim();
-                const matchVal = document.getElementById("bl-match").value;
-                const reasonVal = document.getElementById("bl-reason").value.trim();
-                await addBlacklistRule(urlVal, matchVal, "Newsroom & RSS Sources", reasonVal);
-                document.getElementById("blacklist-form").reset();
-            });
-
-            await Promise.all([loadSources(), loadBlacklist()]);
+                await Promise.all([loadSources(), loadBlacklist()]);
             });
 
             document.getElementById("blacklist-form").addEventListener("submit", async (e) => {

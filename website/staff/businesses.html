@@ -12,17 +12,16 @@
     <style>
         .biz-top-controls {
             margin-bottom: 16px;
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 12px;
             align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
         }
         .biz-view-group {
             display: flex;
             gap: 10px;
             align-items: center;
-            flex: 1 1 360px;
+            width: 100%;
             min-width: 0;
         }
         .biz-view-group select {
@@ -30,15 +29,16 @@
             min-height: 48px;
             font-weight: 700;
             flex: 1;
-            min-width: 240px;
-            max-width: 460px;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
         }
         .biz-actions-select {
             font-size: 18px;
             min-height: 48px;
             font-weight: 700;
-            min-width: 260px;
-            width: auto;
+            width: 100%;
+            min-width: 0;
         }
         #biz-table-wrap table.data-table,
         #biz-table-wrap table.data-table td {
@@ -47,8 +47,7 @@
         }
         @media (max-width: 1024px) {
             .biz-top-controls {
-                flex-direction: column;
-                align-items: stretch;
+                grid-template-columns: 1fr;
             }
             .biz-view-group {
                 flex: 1 1 100%;
@@ -1063,73 +1062,95 @@
                 panel.scrollIntoView({ behavior: "smooth", block: "center" });
             }
             if (stopBtn) { stopBtn.style.display = "inline-block"; stopBtn.disabled = false; stopBtn.textContent = "Stop"; }
-            const updateProgress = (done, total, currentLabel, u, s, h, m, l) => {
+            const updateProgress = (done, total, currentLabel, u, s, f, h, m, l, lastErr) => {
                 const pct = total ? Math.round((done / total) * 100) : 0;
                 const isDone = total > 0 && done >= total;
                 if (pBar) {
                     pBar.style.width = pct + "%";
-                    pBar.style.background = isDone ? "#16a34a" : "linear-gradient(90deg,#0284c7,#2563eb)";
+                    pBar.style.background = isDone ? (f > 0 && u === 0 ? "#dc2626" : "#16a34a") : "linear-gradient(90deg,#0284c7,#2563eb)";
                 }
                 if (pPct) {
                     pPct.textContent = `${done} / ${total} (${pct}%)`;
-                    pPct.style.color = isDone ? "#15803d" : "#0284c7";
+                    pPct.style.color = isDone ? (f > 0 && u === 0 ? "#b91c1c" : "#15803d") : "#0284c7";
                 }
                 if (doneBadge) doneBadge.style.display = isDone ? "inline-block" : "none";
                 if (stopBtn && isDone) stopBtn.style.display = "none";
                 if (pSub) pSub.textContent = currentLabel;
-                if (pStats) pStats.innerHTML = `<span>Updated: ${u}</span><span>Skipped: ${s}</span><span style="color:#047857;">High: ${h}</span><span style="color:#b45309;">Medium: ${m}</span><span style="color:#b91c1c;">Low: ${l}</span>`;
+                if (pStats) {
+                    pStats.innerHTML = `<span>Updated: ${u}</span><span>Skipped: ${s}</span>${f > 0 ? `<span style="color:#dc2626;">Failed: ${f}</span>` : ""}<span style="color:#047857;">High: ${h}</span><span style="color:#b45309;">Medium: ${m}</span><span style="color:#b91c1c;">Low: ${l}</span>${lastErr ? `<span style="color:#b91c1c;flex-basis:100%;font-weight:600;">Last error: ${escapeHtml(lastErr)}</span>` : ""}`;
+                }
             };
-            let updated = 0, skipped = 0, highCnt = 0, medCnt = 0, lowCnt = 0;
-            updateProgress(0, batch.length, "Starting crawler & AI extraction...", 0, 0, 0, 0, 0);
-            for (let i = 0; i < batch.length; i++) {
-                if (window.__STOP_AUTOFILL_DESC__) break;
-                const b = batch[i];
-                updateProgress(i, batch.length, `Crawling & extracting (${i + 1}/${batch.length}): ${b.name || b.link}`, updated, skipped, highCnt, medCnt, lowCnt);
-                try {
-                    const { data, error } = await sbClient.functions.invoke("admin-extract-listing", {
-                        body: { url: b.link, hint: "business", mode: "business" }
-                    });
-                    if (error || !data) { skipped++; }
-                    else {
-                        const bizList = Array.isArray(data.businesses) ? data.businesses : [];
-                        const extractedNotes = String((bizList.find(x => x && String(x.notes || "").trim()) || {}).notes || "").trim();
-                        if (extractedNotes) {
-                            const { error: upErr } = await sbClient
-                                .from("directory_listings")
-                                .update({ notes: extractedNotes })
-                                .eq("id", b.id);
-                            if (!upErr) {
-                                updated++;
-                                const conf = scoreExtractedDescription(b.name, extractedNotes, data.page_notes || "");
-                                setDescConfidence(b.id, conf);
-                                if (conf.tier === "high") highCnt++;
-                                else if (conf.tier === "medium") medCnt++;
-                                else lowCnt++;
-                            } else skipped++;
+            let updated = 0, skipped = 0, failed = 0, highCnt = 0, medCnt = 0, lowCnt = 0, processed = 0, lastErrorMsg = "";
+            const failReasons = [];
+            const invokeWithTimeout = (fnName, body, ms = 25000) => Promise.race([
+                sbClient.functions.invoke(fnName, { body }),
+                new Promise((_, reject) => setTimeout(() => reject(new Error(`Timed out after ${Math.round(ms / 1000)}s`)), ms))
+            ]);
+            updateProgress(0, batch.length, "Starting crawler & AI extraction...", 0, 0, 0, 0, 0, 0, "");
+            try {
+                for (let i = 0; i < batch.length; i++) {
+                    if (window.__STOP_AUTOFILL_DESC__) break;
+                    const b = batch[i];
+                    updateProgress(i, batch.length, `Crawling & extracting (${i + 1}/${batch.length}): ${b.name || b.link}`, updated, skipped, failed, highCnt, medCnt, lowCnt, lastErrorMsg);
+                    try {
+                        const { data, error } = await invokeWithTimeout("admin-extract-listing", {
+                            url: b.link, hint: "business", mode: "business"
+                        });
+                        if (error || !data || data.error) {
+                            failed++;
+                            lastErrorMsg = (data && data.error) || (error && error.message) || "Edge function returned no data";
+                            failReasons.push(`${b.name || b.link}: ${lastErrorMsg}`);
                         } else {
-                            skipped++;
+                            const bizList = Array.isArray(data.businesses) ? data.businesses : [];
+                            const extractedNotes = String((bizList.find(x => x && String(x.notes || "").trim()) || {}).notes || "").trim();
+                            if (extractedNotes) {
+                                const { error: upErr } = await sbClient
+                                    .from("directory_listings")
+                                    .update({ notes: extractedNotes })
+                                    .eq("id", b.id);
+                                if (!upErr) {
+                                    updated++;
+                                    const conf = scoreExtractedDescription(b.name, extractedNotes, data.page_notes || "");
+                                    setDescConfidence(b.id, conf);
+                                    if (conf.tier === "high") highCnt++;
+                                    else if (conf.tier === "medium") medCnt++;
+                                    else lowCnt++;
+                                } else {
+                                    failed++;
+                                    lastErrorMsg = upErr.message || "Database update failed";
+                                    failReasons.push(`${b.name || b.link}: ${lastErrorMsg}`);
+                                }
+                            } else {
+                                skipped++;
+                            }
                         }
+                    } catch (err) {
+                        failed++;
+                        lastErrorMsg = (err && err.message) ? err.message : String(err);
+                        failReasons.push(`${b.name || b.link}: ${lastErrorMsg}`);
                     }
-                } catch (_) {
-                    skipped++;
+                    processed = i + 1;
+                    updateProgress(processed, batch.length, processed >= batch.length ? "Batch complete." : `Completed ${b.name || b.link}`, updated, skipped, failed, highCnt, medCnt, lowCnt, lastErrorMsg);
+                    if (i < batch.length - 1 && !window.__STOP_AUTOFILL_DESC__) {
+                        await new Promise(r => setTimeout(r, 1200));
+                    }
                 }
-                updateProgress(i + 1, batch.length, i + 1 >= batch.length ? "Batch complete." : `Completed ${b.name || b.link}`, updated, skipped, highCnt, medCnt, lowCnt);
-                if (i < batch.length - 1 && !window.__STOP_AUTOFILL_DESC__) {
-                    await new Promise(r => setTimeout(r, 1200));
+            } finally {
+                if (stopBtn) stopBtn.disabled = true;
+                if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
+                await loadBusinesses();
+                const remaining = Math.max(0, candidates.length - batch.length);
+                if (nextSteps) {
+                    nextSteps.style.display = "flex";
+                    nextSteps.innerHTML = `<strong style="font-size:18px;color:#0f172a;">Next:</strong>
+                        <button type="button" class="btn btn-primary btn-sm" style="font-size:18px;min-height:44px;" onclick="setReviewFilter('desc_review');document.getElementById('biz-table-wrap')?.scrollIntoView({behavior:'smooth',block:'start'});">&#128269; Review AI Descriptions (${updated})</button>
+                        ${remaining > 0 ? `<button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="autoFillMissingDescriptions(false)">&#10024; Run Next Batch (${remaining} left)</button>` : ""}
+                        <button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`;
                 }
+                const errSummary = failReasons.length ? ` Failures (${failReasons.length}): ${failReasons.slice(0, 3).map(escapeHtml).join(" | ")}${failReasons.length > 3 ? " …" : ""}` : "";
+                const alertType = failed > 0 && updated === 0 ? "danger" : (updated > 0 ? "success" : "warning");
+                showAlert(`Auto-fill ${window.__STOP_AUTOFILL_DESC__ ? "stopped" : "complete"}: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}, failed ${failed}. Remaining untried: ${remaining}.${errSummary}`, alertType);
             }
-            if (stopBtn) stopBtn.disabled = true;
-            if (btn) { btn.disabled = false; btn.innerHTML = "&#10024; Auto-Fill Missing Descriptions"; }
-            await loadBusinesses();
-            const remaining = Math.max(0, candidates.length - batch.length);
-            if (nextSteps) {
-                nextSteps.style.display = "flex";
-                nextSteps.innerHTML = `<strong style="font-size:18px;color:#0f172a;">Next:</strong>
-                    <button type="button" class="btn btn-primary btn-sm" style="font-size:18px;min-height:44px;" onclick="setReviewFilter('desc_review');document.getElementById('biz-table-wrap')?.scrollIntoView({behavior:'smooth',block:'start'});">&#128269; Review AI Descriptions (${updated})</button>
-                    ${remaining > 0 ? `<button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="autoFillMissingDescriptions(false)">&#10024; Run Next Batch (${remaining} left)</button>` : ""}
-                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:18px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`;
-            }
-            showAlert(`Auto-fill complete: updated ${updated} (High: ${highCnt}, Medium: ${medCnt}, Low: ${lowCnt}), skipped ${skipped}. Remaining untried: ${remaining}.`, updated > 0 ? "success" : "warning");
         };
 
         window.syncBusinessesToCategories = async function () {
@@ -3522,21 +3543,29 @@
                 if (updErr) throw updErr;
 
                 // Re-link any events/dining/sales from duplicate business to surviving primary business
-                await sbClient.from("vendor_events").update({ directory_listing_id: k.id, business_name: merged.name || k.name }).eq("directory_listing_id", d.id).catch(() => {});
+                try { await sbClient.from("vendor_events").update({ directory_listing_id: k.id, business_name: merged.name || k.name }).eq("directory_listing_id", d.id); } catch (_) {}
                 if (d.name) {
-                    await sbClient.from("vendor_events").update({ directory_listing_id: k.id, business_name: merged.name || k.name }).ilike("business_name", d.name).catch(() => {});
+                    try { await sbClient.from("vendor_events").update({ directory_listing_id: k.id, business_name: merged.name || k.name }).ilike("business_name", d.name); } catch (_) {}
                 }
-                await sbClient.from("business_scrape_state").delete().eq("directory_listing_id", d.id).catch(() => {});
+                try { await sbClient.from("business_scrape_state").delete().eq("directory_listing_id", d.id); } catch (_) {}
 
                 const { error: delErr } = await sbClient.from("directory_listings").delete().eq("id", d.id);
                 if (delErr) throw delErr;
 
                 selectedBizIds.delete(String(d.id));
                 closeMergeBizModal();
-                showAlert(`Merged <strong>${escapeHtml(d.name)}</strong> into <strong>${escapeHtml(merged.name || k.name)}</strong> and preserved redirect alias <code>${escapeHtml(d.slug || "")}</code>.`, "success");
+                showAlert(`Merge complete: merged <strong>${escapeHtml(d.name)}</strong> into <strong>${escapeHtml(merged.name || k.name)}</strong>${d.slug ? ` and preserved redirect alias <code>${escapeHtml(d.slug)}</code>` : ""}.`, "success");
+                document.getElementById("page-alert")?.scrollIntoView({ behavior: "smooth", block: "center" });
                 await loadBusinesses();
             } catch (err) {
-                showAlert("Merge failed: " + escapeHtml(err.message || String(err)), "danger");
+                const errMsg = escapeHtml(err && err.message ? err.message : String(err));
+                const wrap = document.getElementById("merge-biz-fields-wrap");
+                if (wrap) {
+                    const existingErr = wrap.querySelector(".merge-inline-error");
+                    if (existingErr) existingErr.remove();
+                    wrap.insertAdjacentHTML("afterbegin", `<div class="merge-inline-error" style="margin-bottom:10px;padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-weight:700;">Merge failed: ${errMsg}</div>`);
+                }
+                showAlert("Merge failed: " + errMsg, "danger");
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = "Merge Listings & Remove Duplicate"; }
             }
