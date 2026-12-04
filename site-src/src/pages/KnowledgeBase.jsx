@@ -347,6 +347,10 @@ export default function KnowledgeBase() {
                     <span className="text-emerald-600 font-black">&#10003;</span>
                     <span><strong>Auto-Crawl &amp; Weekly Business Sync:</strong> Approved public calendars and directory business websites are synced automatically (including Monday morning dining specials, dated events, and retail sales syncs) and deduplicated before publication.</span>
                   </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-emerald-600 font-black">&#10003;</span>
+                    <span><strong>Trusted Publishers &amp; Profanity / Prohibited Word Filter:</strong> Verified business accounts granted <strong>Trusted Publisher</strong> status publish immediately without waiting in the review queue. Every submission passes through a hybrid blocklist + AI profanity filter: on a <strong>1st detected prohibited word</strong>, you get a specific warning (with the 2nd &amp; 3rd characters masked as <code>**</code>, e.g., <code>s**t</code>) so you can update your wording and publish; on a <strong>2nd attempt</strong> (repeated or new prohibited word), the post is held as <strong>Pending</strong> for admin review and adds a strike to the account (repeat offenders may be suspended or banned).</span>
+                  </li>
                 </ul>
               </div>
             </div>

@@ -82,6 +82,17 @@
                     </div>
                     <button type="button" id="btn-refresh" class="tp-btn">&#8635; Refresh</button>
                 </div>
+                <details class="wg-admin-guide" style="margin-top:14px;">
+                    <summary>&#128214; Help Guide: Trusted Publishers &amp; Profanity / Prohibited Word Filter</summary>
+                    <div class="wg-admin-guide-body">
+                        <ol>
+                            <li><strong>Grant, Suspend, or Deny:</strong> Click <strong>Grant</strong> (or check the Trusted Publisher box in <em>Business Directory Editor</em>) to allow verified owners/claimants of a business to publish immediately without review. Click <strong>Suspend</strong> to pause immediate publication or <strong>Deny / Ban</strong> to block it permanently.</li>
+                            <li><strong>Hybrid Profanity &amp; Prohibited Word Filter:</strong> Every submission is checked by both the AI moderation endpoint (<code>profanity-check</code>) and the server-side normalized blocklist.</li>
+                            <li><strong>1st Attempt Warning:</strong> If a prohibited word is detected, submission pauses with a humorous warning naming the specific word with its 2nd &amp; 3rd characters masked (e.g., <code>s**t</code>, <code>f**k</code>) so the user can clean up their wording and publish.</li>
+                            <li><strong>2nd Attempt Hold &amp; Strikes:</strong> If a prohibited word is still present on the 2nd attempt (same, repeated, or new), the post is automatically held as <strong>Pending</strong> in <em>Approvals Queue</em> and increments the business&rsquo;s <strong>Strikes</strong> counter here. Use the <strong>&#9888;&#65039; Strikes (&gt; 0)</strong> tab to review repeat offenders and <strong>Suspend</strong> or <strong>Deny / Ban</strong> them.</li>
+                        </ol>
+                    </div>
+                </details>
             </div>
 
             <div id="page-alert" style="display:none;margin-bottom:16px;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:700;"></div>
