@@ -17,3 +17,4 @@ These rules apply to **every** turn, edit, build, and release across both reposi
    - Preserve locked sizing (`>= 16px` text & inputs, `>= 44px` touch targets, `19px` desktop top navigation; `site-src/tests/mobile_sizing_lock.test.js` and `site-src/tests/form_lock.test.js` must pass).
    - No automatic scroll-to-top behavior anywhere unless explicitly requested.
 8. **Role-Based Admin Sign-In:** Only Super Admins (`cheerfulweb@gmail.com`, `contact@welcomeeg.ca`) use password sign-in on `/staff/login.html`; all other staff roles use Email Magic Link.
+9. **End-of-Batch Responsive & Lock QA:** At the end of each group of coding requests, run `site-src/tests/mobile_sizing_lock.test.js`, `site-src/tests/form_lock.test.js`, `site-src/tests/header_footer_lock.test.js`, and the Playwright responsive/navigation/admin/accessibility smoke suite (`PW_TIER=smoke`), review the results, and fix any failures before reporting completion.
