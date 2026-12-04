@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { supabase } from './supabaseClient';
 import { 
   resolveUserRole, 
@@ -216,12 +216,26 @@ function ProtectedRoute({ children, checkPermission, fallbackPath = '/login' }) 
   return children;
 }
 
+function DetailScrollReset() {
+  const { pathname } = useLocation();
+  const navType = useNavigationType();
+  React.useEffect(() => {
+    if (navType === 'PUSH' && /^\/(events|dining|restaurant|sales|businesses|press|pressroom)\/[^/]+/.test(pathname)) {
+      try { window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (_) {}
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    }
+  }, [pathname, navType]);
+  return null;
+}
+
 function App() {
   const isEmbed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === '1';
 
   return (
 
     <Router>
+      <DetailScrollReset />
       <RouteMetaHandler />
       <div className={`min-h-screen bg-gray-50 flex flex-col font-sans text-gray-900 w-full max-w-full overflow-x-clip ${isEmbed ? 'pb-0' : 'pb-16 lg:pb-0'}`}>
 

@@ -108,14 +108,14 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
         <div class="auth-container">
             <div id="signin-box" class="auth-card">
                 <div class="auth-header">
-                    <span class="badge-pill">&#128737;&#65039; Restricted Staff Area</span>
+                    <span class="badge-pill" style="max-width:100%;white-space:normal;text-align:center;">&#128737;&#65039; Restricted Staff Area</span>
                     <h1>Admin &amp; Staff Sign In</h1>
                     <p>Super Admins sign in with a password. All other staff &amp; admin roles (2nd Admin, Content Admin, Viewer) use Email Magic Link.</p>
                 </div>
 
                 <div style="display:flex;gap:8px;margin-bottom:18px;" role="tablist" aria-label="Sign in method">
-                    <button type="button" id="tab-magic" class="btn btn-primary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('magic')">Email Magic Link</button>
-                    <button type="button" id="tab-password" class="btn btn-secondary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('password')">Super Admin (Password)</button>
+                    <button type="button" id="tab-magic" role="tab" aria-selected="true" class="btn btn-primary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('magic')">Email Magic Link</button>
+                    <button type="button" id="tab-password" role="tab" aria-selected="false" class="btn btn-secondary" style="flex:1;padding:9px 10px;font-size:13px;" onclick="setStaffAuthMode('password')">Super Admin (Password)</button>
                 </div>
 
                 <form id="staff-magic-form">
@@ -292,8 +292,14 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
             const tabPass = document.getElementById("tab-password");
             if (magicForm) magicForm.style.display = isMagic ? "block" : "none";
             if (passForm) passForm.style.display = isMagic ? "none" : "block";
-            if (tabMagic) tabMagic.className = "btn " + (isMagic ? "btn-primary" : "btn-secondary");
-            if (tabPass) tabPass.className = "btn " + (isMagic ? "btn-secondary" : "btn-primary");
+            if (tabMagic) {
+                tabMagic.className = "btn " + (isMagic ? "btn-primary" : "btn-secondary");
+                tabMagic.setAttribute("aria-selected", isMagic ? "true" : "false");
+            }
+            if (tabPass) {
+                tabPass.className = "btn " + (isMagic ? "btn-secondary" : "btn-primary");
+                tabPass.setAttribute("aria-selected", isMagic ? "false" : "true");
+            }
         };
 
         async function getStaffAuthStatus(client, user) {
