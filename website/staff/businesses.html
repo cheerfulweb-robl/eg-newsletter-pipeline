@@ -1841,23 +1841,44 @@
             const reader = new FileReader();
             reader.onload = function (ev) {
                 const img = new Image();
-                img.onload = function () {
+                img.onload = async function () {
                     const TARGET_WIDTH = 400;
                     let w = img.width, h = img.height;
                     if (w > TARGET_WIDTH) { h = Math.round(h * (TARGET_WIDTH / w)); w = TARGET_WIDTH; }
                     const canvas = document.createElement("canvas");
                     canvas.width = w; canvas.height = h;
                     canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                    let dataUrl = canvas.toDataURL("image/webp", 0.85);
-                    if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+                    const url = await uploadCanvasToEventImages(canvas, 0.85, "biz-default");
                     const el = document.getElementById("edit-biz-default-image-url");
-                    if (el) el.value = dataUrl;
+                    if (el) el.value = url;
                     syncBizDefaultPhotoPreview();
                 };
                 img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         };
+
+        async function uploadCanvasToEventImages(canvas, quality, prefix) {
+            let blob = await new Promise((r) => canvas.toBlob(r, "image/webp", quality));
+            let ext = "webp";
+            let mime = "image/webp";
+            if (!blob) {
+                blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
+                ext = "jpg";
+                mime = "image/jpeg";
+            }
+            if (blob && client && client.storage) {
+                const path = `business-photos/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                const { error } = await client.storage.from("event-images").upload(path, blob, { upsert: true, contentType: mime, cacheControl: "31536000" });
+                if (!error) {
+                    const { data: pub } = client.storage.from("event-images").getPublicUrl(path);
+                    if (pub && pub.publicUrl) return pub.publicUrl;
+                }
+            }
+            let dataUrl = canvas.toDataURL("image/webp", quality);
+            if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", quality);
+            return dataUrl;
+        }
 
         window.clearBizPhoto = function () {
             document.getElementById("edit-biz-image-url").value = "";
@@ -1882,7 +1903,7 @@
             const reader = new FileReader();
             reader.onload = function (ev) {
                 const img = new Image();
-                img.onload = function () {
+                img.onload = async function () {
                     const TARGET_WIDTH = 400;
                     let w = img.width, h = img.height;
                     if (w > TARGET_WIDTH) {
@@ -1893,12 +1914,9 @@
                     canvas.width = w;
                     canvas.height = h;
                     canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                    let dataUrl = canvas.toDataURL("image/webp", 0.85);
-                    if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-                    document.getElementById("edit-biz-image-url").value = dataUrl;
+                    const url = await uploadCanvasToEventImages(canvas, 0.85, "biz-main");
+                    document.getElementById("edit-biz-image-url").value = url;
                     syncBizPhotoPreview();
-            currentBizGallery = Array.isArray(b?.gallery_urls) ? b.gallery_urls.slice(0, 6) : [];
-            renderBizGallery();
                 };
                 img.src = ev.target.result;
             };
@@ -1931,17 +1949,16 @@
                 const reader = new FileReader();
                 reader.onload = function (ev) {
                     const img = new Image();
-                    img.onload = function () {
+                    img.onload = async function () {
                         const TARGET_WIDTH = 600;
                         let w = img.width, h = img.height;
                         if (w > TARGET_WIDTH) { h = Math.round(h * (TARGET_WIDTH / w)); w = TARGET_WIDTH; }
                         const canvas = document.createElement("canvas");
                         canvas.width = w; canvas.height = h;
                         canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                        let dataUrl = canvas.toDataURL("image/webp", 0.82);
-                        if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+                        const url = await uploadCanvasToEventImages(canvas, 0.82, "biz-gal");
                         if (currentBizGallery.length < 6) {
-                            currentBizGallery.push(dataUrl);
+                            currentBizGallery.push(url);
                             renderBizGallery();
                         }
                     };
