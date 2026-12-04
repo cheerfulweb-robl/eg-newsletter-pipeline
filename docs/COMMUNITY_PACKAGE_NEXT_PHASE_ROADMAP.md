@@ -30,3 +30,27 @@ When starting `welcome-newmarket` (or refreshing the modularized Community Packa
    - Replace `up.is_admin = true` (column does not exist on `user_profiles`) with `(coalesce(up.active, true) = true and lower(coalesce(up.role, '')) in ('admin', 'super_admin', 'staff'))` in `public.wg_weekly_advertiser_rollup` so `scripts/send_weekly_advertiser_reports.py` does not fail with HTTP 400.
 5. **`/staff/businesses.html` — Merge Duplicate Business Listings Modal:**
    - Do not chain `.catch(() => {})` on `sbClient.from(...)` PostgREST builders (use `try { await ... } catch (_) {}`), surface inline errors inside `#merge-biz-fields-wrap`, and call `closeMergeBizModal()` + scroll `#page-alert` into view on success.
+
+---
+
+## 4. v3.17–v3.19 Updates Required for Modularization / `welcome-newmarket`
+When starting `welcome-newmarket` (or refreshing the modularized Community Package template from `v3.16` to `v3.19`), ensure these updates are included:
+1. **Mobile Business & Dining Detail Layout + Owner Sign-In Placement (`BusinessPanel.jsx`, `BusinessPage.jsx`, `DiningDetails.jsx`):**
+   - Reorder the 2-column grid on `< sm` mobile so Description, Special Notice, and Hours appear **above** the photo (preserving 50/50 image-left / details-right on `sm+`).
+   - Move `Owner / Editor Sign In` (`/business/index.html`) out of the top bar into the bottom **"Own or manage ...?"** Claim box on both `BusinessPage.jsx` (`page="business"`) and `DiningDetails.jsx` (`page="dining"`).
+2. **Multi-Spotlight Display-Count Rotation (`20270205_active_spotlights_rotate.sql`, `Home.jsx`, `/staff/spotlight.html`):**
+   - Deploy `wg_active_spotlights()` RPC (`search_path = public, pg_temp`) and rotate evenly by `localStorage` display count + 8s interval when multiple spotlights are scheduled.
+   - In `/staff/spotlight.html`, rank listings with active specials first, fix mobile picker row wrapping (`flex: 1 1 220px`), remove the duplicate blocking `window.confirm()` on save, and update Help Guide step 2.
+   - Remove the floating lower-left `BUG REPORTS` pill from `/staff/audit.html` (bottom nav `Bugs` opens the modal).
+3. **Supabase Egress Prevention (CDN Storage Uploads Only):**
+   - Never store base64 `data:image/...` strings in Postgres (`directory_listings` / `vendor_events`). Upload compressed WebP/JPEG blobs to `event-images` Storage with `cacheControl: "31536000"` (`businesses.html`).
+4. **Trusted Auto-Approve Permissions & Hybrid Profanity Filter (`20270206`, `20270207`, `profanity-check` Edge Function, `/staff/trusted-publishers.html`):**
+   - Per-business `auto_approve_posts` / `auto_approve_status` (`none | granted | suspended | denied`) with checkbox in `businesses.html` and full manager under **Reports & Tools → Trusted Auto-Approve Permissions** (`trusted-publishers.html`, restricted to `admin`/`super_admin`/`second_admin`).
+   - Hardened `wg_is_auto_approve_allowed()` (verifies `business_name` matches `directory_listings.name`, requires `is_admin()`, `business_accounts`, or approved `business_claims`) and `wg_vendor_events_guard_insert()` (resets `is_spotlight`, `admin_notes`, `redirect_to_slug`).
+   - Hybrid Profanity Filter: `profanity-check` Edge Function (normalized blocklist + AI moderation) + Postgres trigger enforcement. 1st attempt shows a humorous warning with the specific word masked (`2nd & 3rd chars` as `**`, e.g. `s**t`) so the user can edit; 2nd attempt holds as `pending`, increments `profanity_strikes`, and logs to `profanity_incidents`.
+5. **Detail-Page Forward Scroll Reset, `/staff/login.html` QA Fixes & Header/Footer Integrity Lock:**
+   - Add `DetailScrollReset` in `App.jsx` using `useNavigationType() === 'PUSH'` on detail routes so clicking a listing from a scrolled page opens at `y = 0` while keeping Back (`POP`) scroll restoration.
+   - Add `role="tab"` + `aria-selected` on `#tab-magic` / `#tab-password` and `max-width:100%; white-space:normal;` on `.badge-pill` in `/staff/login.html` so Playwright `responsive.spec.ts` + `accessibility.spec.ts` pass 44/44.
+   - Add `site-src/tests/header_footer_lock.test.js` (SHA-256 lock on `Navbar.jsx`, `Footer.jsx`, `HeroGallery.jsx`) and Rule 9 in `.agents/rules/guardrails.md` requiring end-of-batch `PW_TIER=smoke` + lock test verification.
+   - Update `KnowledgeBase.jsx` and staff Help Guides (`businesses.html`, `admin-approvals.html`, `trusted-publishers.html`) with Trusted Publishers & Profanity Filter documentation.
+   - CI/CD workflows added: `deploy_production.yml` (`ftps`), `deploy_supabase.yml` (validates `FN_NAME`), and `responsive-testing.yml` on `push` to `main`.
