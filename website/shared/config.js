@@ -761,6 +761,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/press", "Public Pressroom", "&#128240;", "editorial"]
         ] },
         { title: "Reports & Tools", items: [
+            ["/staff/trusted-publishers.html", "Trusted Auto-Approve Permissions", "&#9989;", "admin"],
             ["/staff/corrections.html", "Statements of Correction", "&#9878;&#65039;", "editorial"],
             ["/staff/clicks.html", "Click Report", "&#128200;", "admin"],
             ["/business/index.html", "Business & Admin Stats Portal", "&#128202;", "admin"],

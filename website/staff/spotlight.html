@@ -562,6 +562,13 @@
             if (q) {
                 list = list.filter(l => `${l.title || ""} ${l.business_name || ""} ${l.location || ""} ${l.community || ""} ${l.category || ""}`.toLowerCase().includes(q));
             }
+            // Smart Spotlight Candidate Ranking: listings with active/upcoming specials appear first
+            list.sort((a, b) => {
+                const sa = getActiveSpecialsForListing(a).length;
+                const sb = getActiveSpecialsForListing(b).length;
+                if (sa !== sb) return sb - sa;
+                return listingLabel(a).localeCompare(listingLabel(b));
+            });
             if (current && byId[current] && !list.some(l => l.id === current)) {
                 list.unshift(byId[current]);
             }

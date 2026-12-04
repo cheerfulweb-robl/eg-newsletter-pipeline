@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trusted Auto-Approve Permissions — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/shared/config.js?v=73.1"></script>
+    <style>
+        .admin-shell { display: block; background: #f8fafc; }
+        .admin-content-area { max-width: 1440px; margin: 0 auto; padding: 24px 20px; }
+        html, body { max-width: 100%; overflow-x: hidden; }
+        @supports (overflow: clip) { html, body { overflow-x: clip; } }
+        .tp-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .tp-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; }
+        .tp-kpi-num { font-size: 26px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+        .tp-kpi-lbl { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-top: 4px; }
+        .tp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .tp-tab { min-height: 44px; padding: 8px 16px; border-radius: 9999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 800; cursor: pointer; }
+        .tp-tab.active { background: #00008b; color: #fff; border-color: #00008b; }
+        .tp-row { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px; }
+        .tp-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 800; }
+        .tp-badge-granted { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .tp-badge-suspended { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+        .tp-badge-denied { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .tp-badge-none { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .tp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .tp-btn { min-height: 44px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+        .tp-btn:hover { background: #f8fafc; }
+        .tp-btn-grant { background: #047857; color: #fff; border-color: #047857; }
+        .tp-btn-grant:hover { background: #065f46; }
+        .tp-btn-suspend { background: #fffbeb; color: #b45309; border-color: #fcd34d; }
+        .tp-btn-deny { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Announcing the SOFT LAUNCH of WelcomeEG.ca. You are invited to create an account and publish your events, dining offers and local business sales, but be aware that during this time some features may change, be added or deleted. Please use the Bug Report to let us know of any errors or improvements you would like to see.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/"><img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';"></a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/"><img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height:32px;width:auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';"></a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display:none;padding:6px 14px;border-radius:9999px;background:#eff6ff;color:#1e3a8a;font-size:12px;font-weight:800;border:1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display:none;padding:7px 18px;border-radius:8px;background:#e11d48;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div class="nav-drawer-backdrop" id="nav-drawer-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="admin-content-area">
+            <div class="card" style="margin-bottom: 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h1 style="margin:0;font-size:24px;color:#0f172a;">&#9989; Trusted Auto-Approve Permissions</h1>
+                        <p style="margin:6px 0 0;font-size:14px;color:#475569;max-width:780px;">
+                            Review, grant, suspend, or deny immediate publication permissions for verified business publishers. When <strong>Granted</strong>, signed-in owners or approved editors of that business publish events, dining specials, and sales immediately without waiting in the review queue.
+                        </p>
+                    </div>
+                    <button type="button" id="btn-refresh" class="tp-btn">&#8635; Refresh</button>
+                </div>
+            </div>
+
+            <div id="page-alert" style="display:none;margin-bottom:16px;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:700;"></div>
+
+            <div class="tp-kpi-grid">
+                <div class="tp-kpi"><div class="tp-kpi-num" id="kpi-granted">0</div><div class="tp-kpi-lbl">Granted (Auto-Publish)</div></div>
+                <div class="tp-kpi"><div class="tp-kpi-num" id="kpi-claimed">0</div><div class="tp-kpi-lbl">Claimed / Ready to Review</div></div>
+                <div class="tp-kpi"><div class="tp-kpi-num" id="kpi-suspended">0</div><div class="tp-kpi-lbl">Suspended</div></div>
+                <div class="tp-kpi"><div class="tp-kpi-num" id="kpi-denied">0</div><div class="tp-kpi-lbl">Denied</div></div>
+            </div>
+
+            <div class="card" style="margin-bottom:18px;">
+                <div class="tp-tabs" id="tp-tabs">
+                    <button type="button" class="tp-tab active" data-filter="all">All Eligible &amp; Configured</button>
+                    <button type="button" class="tp-tab" data-filter="granted">&#9989; Granted</button>
+                    <button type="button" class="tp-tab" data-filter="claimed">&#128274; Claimed (Not Set)</button>
+                    <button type="button" class="tp-tab" data-filter="suspended">&#9208;&#65039; Suspended</button>
+                    <button type="button" class="tp-tab" data-filter="denied">&#10060; Denied</button>
+                    <button type="button" class="tp-tab" data-filter="everyone">All Approved Businesses</button>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <input type="search" id="tp-search" class="form-control" style="flex:1;min-width:220px;min-height:44px;font-size:16px;" placeholder="Search by business name, community, category, or owner email...">
+                </div>
+            </div>
+
+            <div id="tp-list" style="display:grid;gap:12px;"></div>
+        </main>
+    </div>
+
+    <script>
+        let sbClient = null;
+        let currentUserId = null;
+        let allBusinesses = [];
+        let claimsByBiz = {};
+        let accountsByBiz = {};
+        let activeFilter = "all";
+
+        function esc(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function showAlert(msg, kind) {
+            const el = document.getElementById("page-alert");
+            if (!el) return;
+            el.style.display = "block";
+            el.textContent = msg;
+            if (kind === "danger") { el.style.background = "#fef2f2"; el.style.color = "#991b1b"; el.style.border = "1px solid #fecaca"; }
+            else if (kind === "warning") { el.style.background = "#fffbeb"; el.style.color = "#92400e"; el.style.border = "1px solid #fde68a"; }
+            else { el.style.background = "#ecfdf5"; el.style.color = "#065f46"; el.style.border = "1px solid #a7f3d0"; }
+        }
+
+        function hasClaimOrOwner(b) {
+            return Boolean((accountsByBiz[b.id] && accountsByBiz[b.id].length) || (claimsByBiz[b.id] && claimsByBiz[b.id].length) || b.contact_email);
+        }
+
+        function statusOf(b) {
+            if (b.auto_approve_posts && b.auto_approve_status === "granted") return "granted";
+            if (b.auto_approve_status === "suspended") return "suspended";
+            if (b.auto_approve_status === "denied") return "denied";
+            return "none";
+        }
+
+        function renderKpis() {
+            let granted = 0, claimed = 0, suspended = 0, denied = 0;
+            for (const b of allBusinesses) {
+                const st = statusOf(b);
+                if (st === "granted") granted++;
+                else if (st === "suspended") suspended++;
+                else if (st === "denied") denied++;
+                else if (hasClaimOrOwner(b)) claimed++;
+            }
+            document.getElementById("kpi-granted").textContent = granted;
+            document.getElementById("kpi-claimed").textContent = claimed;
+            document.getElementById("kpi-suspended").textContent = suspended;
+            document.getElementById("kpi-denied").textContent = denied;
+        }
+
+        function renderList() {
+            const q = (document.getElementById("tp-search").value || "").trim().toLowerCase();
+            const listEl = document.getElementById("tp-list");
+
+            const filtered = allBusinesses.filter((b) => {
+                const st = statusOf(b);
+                const hasOwner = hasClaimOrOwner(b);
+                if (activeFilter === "granted" && st !== "granted") return false;
+                if (activeFilter === "suspended" && st !== "suspended") return false;
+                if (activeFilter === "denied" && st !== "denied") return false;
+                if (activeFilter === "claimed" && (st !== "none" || !hasOwner)) return false;
+                if (activeFilter === "all" && st === "none" && !hasOwner) return false;
+                if (q) {
+                    const owners = [...(claimsByBiz[b.id] || []), b.contact_email || ""].join(" ");
+                    const hay = `${b.name || ""} ${b.community || ""} ${b.category || ""} ${owners}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="card" style="text-align:center;padding:28px;color:#64748b;">No businesses match this filter. Switch to <strong>All Approved Businesses</strong> to grant permissions to any business.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.slice(0, 200).map((b) => {
+                const st = statusOf(b);
+                const badge = st === "granted"
+                    ? `<span class="tp-badge tp-badge-granted">&#9989; Granted — Immediate Publish</span>`
+                    : st === "suspended"
+                    ? `<span class="tp-badge tp-badge-suspended">&#9208;&#65039; Suspended</span>`
+                    : st === "denied"
+                    ? `<span class="tp-badge tp-badge-denied">&#10060; Denied</span>`
+                    : `<span class="tp-badge tp-badge-none">Not Set (Manual Review)</span>`;
+
+                const emails = Array.from(new Set([...(claimsByBiz[b.id] || []), b.contact_email || ""].filter(Boolean)));
+                const acctCount = (accountsByBiz[b.id] || []).length;
+                const ownerSummary = emails.length
+                    ? `Verified / Contact: <strong>${esc(emails.join(", "))}</strong>${acctCount ? ` (${acctCount} linked account${acctCount > 1 ? "s" : ""})` : ""}`
+                    : (acctCount ? `${acctCount} linked owner account(s)` : `<span style="color:#b45309;">No claimed owner email on file yet</span>`);
+
+                return `<div class="tp-row" data-biz-id="${esc(b.id)}">
+                    <div style="min-width:240px;flex:1 1 320px;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                            ${badge}
+                            <span style="font-size:12px;color:#64748b;font-weight:700;">${esc(b.community || "East Gwillimbury")} &bull; ${esc(b.category || "Business")}</span>
+                        </div>
+                        <div style="font-size:17px;font-weight:900;color:#0f172a;">${esc(b.name)}</div>
+                        <div style="font-size:13px;color:#475569;margin-top:3px;">${ownerSummary}</div>
+                        ${b.auto_approve_notes ? `<div style="font-size:12.5px;color:#334155;margin-top:6px;background:#f8fafc;padding:6px 10px;border-radius:8px;border:1px solid #e2e8f0;">Note: ${esc(b.auto_approve_notes)}</div>` : ""}
+                        ${b.auto_approve_updated_at ? `<div style="font-size:11.5px;color:#94a3b8;margin-top:4px;">Updated ${new Date(b.auto_approve_updated_at).toLocaleString()}</div>` : ""}
+                    </div>
+                    <div class="tp-actions">
+                        ${st !== "granted" ? `<button type="button" class="tp-btn tp-btn-grant" data-action="grant">&#9989; Grant</button>` : ""}
+                        ${st === "granted" ? `<button type="button" class="tp-btn tp-btn-suspend" data-action="suspend">&#9208;&#65039; Suspend</button>` : ""}
+                        ${st !== "denied" ? `<button type="button" class="tp-btn tp-btn-deny" data-action="deny">&#10060; Deny</button>` : ""}
+                        <button type="button" class="tp-btn" data-action="note">&#128221; Note</button>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        async function updatePermission(bizId, nextStatus, promptNote) {
+            const b = allBusinesses.find((x) => x.id === bizId);
+            if (!b) return;
+            if (nextStatus === "granted" && !window.confirm(`Grant immediate publication without review for "${b.name}"?\n\nVerified owners/editors of this business will have new submissions published live immediately.`)) {
+                return;
+            }
+            let notesVal = b.auto_approve_notes || null;
+            if (promptNote) {
+                const entered = window.prompt(`Staff note for "${b.name}" (optional):`, b.auto_approve_notes || "");
+                if (entered === null) return;
+                notesVal = entered.trim() || null;
+            }
+            const payload = {
+                auto_approve_posts: nextStatus === "granted",
+                auto_approve_status: nextStatus,
+                auto_approve_notes: notesVal,
+                auto_approve_updated_at: new Date().toISOString(),
+                auto_approve_updated_by: currentUserId
+            };
+            const { error } = await sbClient.from("directory_listings").update(payload).eq("id", bizId);
+            if (error) {
+                showAlert("Failed to update permission: " + error.message, "danger");
+                return;
+            }
+            Object.assign(b, payload);
+            renderKpis();
+            renderList();
+            showAlert(`Updated "${b.name}" to ${nextStatus.toUpperCase()}.`, "success");
+        }
+
+        async function loadAll() {
+            const [bizRes, claimRes, acctRes] = await Promise.all([
+                sbClient.from("directory_listings").select("id,name,community,category,contact_email,status,auto_approve_posts,auto_approve_status,auto_approve_notes,auto_approve_updated_at").eq("status", "approved").order("name", { ascending: true }).limit(2000),
+                sbClient.from("business_claims").select("business_id,claimant_email,status").eq("status", "approved"),
+                sbClient.from("business_accounts").select("business_id,user_id")
+            ]);
+            if (bizRes.error) { showAlert("Error loading businesses: " + bizRes.error.message, "danger"); return; }
+            allBusinesses = bizRes.data || [];
+            claimsByBiz = {};
+            for (const c of claimRes.data || []) {
+                if (!claimsByBiz[c.business_id]) claimsByBiz[c.business_id] = [];
+                if (c.claimant_email) claimsByBiz[c.business_id].push(c.claimant_email);
+            }
+            accountsByBiz = {};
+            for (const a of acctRes.data || []) {
+                if (!accountsByBiz[a.business_id]) accountsByBiz[a.business_id] = [];
+                accountsByBiz[a.business_id].push(a.user_id);
+            }
+            renderKpis();
+            renderList();
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            sbClient = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
+            if (!sbClient) return;
+            const { data: sess } = await sbClient.auth.getSession();
+            currentUserId = sess?.session?.user?.id || null;
+
+            document.getElementById("tp-tabs").addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-filter]");
+                if (!btn) return;
+                activeFilter = btn.dataset.filter;
+                document.querySelectorAll("#tp-tabs .tp-tab").forEach((t) => t.classList.toggle("active", t === btn));
+                renderList();
+            });
+            document.getElementById("tp-search").addEventListener("input", renderList);
+            document.getElementById("btn-refresh").addEventListener("click", loadAll);
+            document.getElementById("tp-list").addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-action]");
+                if (!btn) return;
+                const row = btn.closest("[data-biz-id]");
+                if (!row) return;
+                const id = row.dataset.bizId;
+                const act = btn.dataset.action;
+                if (act === "grant") updatePermission(id, "granted", false);
+                else if (act === "suspend") updatePermission(id, "suspended", true);
+                else if (act === "deny") updatePermission(id, "denied", true);
+                else if (act === "note") updatePermission(id, statusOf(allBusinesses.find((x) => x.id === id) || {}), true);
+            });
+
+            await loadAll();
+        });
+    </script>
+</body>
+</html>

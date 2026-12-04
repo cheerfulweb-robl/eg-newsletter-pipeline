@@ -1,6 +1,11 @@
 name: Responsive Layout Testing
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'site-src/**'
+      - 'website/**'
   pull_request:
     branches: [main]
   workflow_dispatch:

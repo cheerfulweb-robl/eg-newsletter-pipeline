@@ -381,6 +381,16 @@
                         </select>
                     </div>
                 </div>
+                <div class="form-group" style="padding:12px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;margin-bottom:12px;">
+                    <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:0;">
+                        <input type="checkbox" id="edit-biz-auto-approve" style="width:20px;height:20px;margin-top:2px;flex-shrink:0;" onchange="confirmBizAutoApproveToggle(this)">
+                        <span style="font-size:13.5px;line-height:1.4;color:#065f46;">
+                            <strong>&#9989; Allow immediate publication without review (Trusted Publisher)</strong><br>
+                            <span style="font-size:12px;color:#047857;">When checked, signed-in verified owners/editors of this business publish events, dining specials, and sales immediately. <a href="/staff/trusted-publishers.html" target="_blank" style="color:#00008b;font-weight:800;text-decoration:underline;">Manage all permissions &rarr;</a></span>
+                        </span>
+                    </label>
+                    <div id="edit-biz-auto-approve-badge" style="margin-top:6px;font-size:12px;font-weight:700;color:#475569;"></div>
+                </div>
                 <div class="form-group" style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                         <label style="margin:0;font-weight:800;font-size:13px;color:#0f172a;">&#128248; Business Photo</label>
@@ -2143,6 +2153,23 @@
             }
             srcSel.value = srcVal;
             document.getElementById("edit-biz-status").value = b ? (b.status || "approved") : "approved";
+            const aaEl = document.getElementById("edit-biz-auto-approve");
+            const aaBadge = document.getElementById("edit-biz-auto-approve-badge");
+            const isGranted = !!(b && b.auto_approve_posts && b.auto_approve_status === "granted");
+            if (aaEl) {
+                aaEl.checked = isGranted;
+                aaEl.dataset.initial = isGranted ? "1" : "0";
+            }
+            if (aaBadge) {
+                const st = b?.auto_approve_status || "none";
+                aaBadge.textContent = st === "granted"
+                    ? "Current permission: GRANTED (Immediate publication enabled)"
+                    : st === "suspended"
+                    ? "Current permission: SUSPENDED (Requires manual review)"
+                    : st === "denied"
+                    ? "Current permission: DENIED (Requires manual review)"
+                    : "Current permission: Not set (Manual review)";
+            }
             document.getElementById("edit-biz-image-url").value = b ? (b.image_url || "") : "";
             const bizExpEl = document.getElementById("edit-biz-image-expires");
             if (bizExpEl) bizExpEl.value = b ? (b.image_expires_at || "") : "";
@@ -2429,6 +2456,14 @@
             }
         };
 
+        window.confirmBizAutoApproveToggle = function (cb) {
+            if (!cb || !cb.checked) return;
+            const bizName = (document.getElementById("edit-biz-name")?.value || "this business").trim();
+            if (!window.confirm(`Allow immediate publication without review for "${bizName}"?\n\nVerified owners/editors of this business will have new posts published live immediately.`)) {
+                cb.checked = false;
+            }
+        };
+
         window.saveBusiness = async function (e) {
             e.preventDefault();
             if (!sbClient) return;
@@ -2459,6 +2494,12 @@
                 window.appendDatedBizAdminNote();
             }
             let adminNotes = document.getElementById("edit-biz-admin-notes").value.trim();
+            const existingBiz = id ? allBusinesses.find(x => x.id === id) : null;
+            const autoApproveChecked = !!document.getElementById("edit-biz-auto-approve")?.checked;
+            const prevAutoGranted = !!(existingBiz && existingBiz.auto_approve_posts && existingBiz.auto_approve_status === "granted");
+            let nextAutoStatus = existingBiz?.auto_approve_status || "none";
+            if (autoApproveChecked) nextAutoStatus = "granted";
+            else if (prevAutoGranted) nextAutoStatus = "suspended";
             const adminLocked = Boolean(document.getElementById("edit-biz-admin-notes-locked")?.checked);
             if (adminNotes && !/^\[\d{4}-\d{2}-\d{2}\]/.test(adminNotes)) {
                 const stamp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
@@ -2471,7 +2512,6 @@
             }
 
             const selectedSvc = Array.from(document.querySelectorAll(".edit-biz-svc-opt:checked")).map((el) => el.value);
-            const existingBiz = id ? allBusinesses.find(x => x.id === id) : null;
             const mergedMenu = { ...(existingBiz?.menu_items && typeof existingBiz.menu_items === "object" ? existingBiz.menu_items : {}) };
             if (selectedSvc.length) mergedMenu.service_options = selectedSvc;
             else delete mergedMenu.service_options;
@@ -2499,6 +2539,9 @@
                 special_notice: special_notice || null,
                 special_notice_expires_at: special_notice_expires_at || null,
                 notes: notes || null,
+                auto_approve_posts: autoApproveChecked,
+                auto_approve_status: nextAutoStatus,
+                ...(autoApproveChecked !== prevAutoGranted ? { auto_approve_updated_at: new Date().toISOString() } : {}),
                 menu_items: Object.keys(mergedMenu).length ? mergedMenu : null,
                 ...(editedMenuSections.length ? { menu_updated_at: new Date().toISOString() } : {})
             };
