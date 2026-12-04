@@ -2,9 +2,10 @@ name: Cloud Disaster Recovery Backup (On-Demand + Weekly)
 
 on:
   workflow_dispatch:
-  schedule:
-    # Weekly full backup every Sunday at 06:00 UTC (1:00 AM EST / 2:00 AM EDT)
-    - cron: '0 6 * * 0'
+  # Temporarily disabled until 2026-12-09 to avoid Supabase egress before Dec 8 billing reset
+  # schedule:
+  #   # Weekly full backup every Sunday at 06:00 UTC (1:00 AM EST / 2:00 AM EDT)
+  #   - cron: '0 6 * * 0'
 
 jobs:
   backup:
