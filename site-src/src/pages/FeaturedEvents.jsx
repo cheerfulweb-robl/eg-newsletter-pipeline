@@ -87,13 +87,13 @@ export default function FeaturedEvents() {
 
   const handleCopyFacebookPost = async (evt, kind) => {
     const path = detailPath(evt) || `/events/${evt.slug || evt.id}`;
-    const origin = (typeof window !== 'undefined' && window.location?.origin) || 'https://welcomeeg.ca';
+    const origin = (typeof window !== 'undefined' && window.location?.origin) || 'https://welcomegeorgina.ca';
     const url = `${origin}${path}${path.includes('?') ? '&' : '?'}utm_source=facebook&utm_medium=social&utm_campaign=spotlight`;
     const titleClean = String(evt.title || 'Local Spotlight').replace(/^\[Sale\]\s*/i, '');
-    const hashtags = `#WelcomeEG #EastGwillimbury ${kind === 'dining' ? '#EastGwillimburyDining' : kind === 'sales' ? '#ShopLocalEG' : '#EastGwillimburyEvents'} #YorkRegion #CommunitySpotlight`;
+    const hashtags = `#WelcomeGeorgina #GeorginaON ${kind === 'dining' ? '#GeorginaDining' : kind === 'sales' ? '#ShopLocalGeorgina' : '#GeorginaEvents'} #LakeSimcoe #CommunitySpotlight`;
     const lines = [
       hashtags,
-      `🔦 ${toFacebookBold('WELCOME EAST GWILLIMBURY • COMMUNITY SPOTLIGHT')} ⭐`,
+      `🔦 ${toFacebookBold('WELCOME GEORGINA • COMMUNITY SPOTLIGHT')} ⭐`,
       `📌 ${toFacebookBold(titleClean)}`,
     ];
     if (evt.business_name && evt.business_name !== titleClean) lines.push(`🏷️ Business / Host: ${evt.business_name}`);
@@ -130,7 +130,7 @@ export default function FeaturedEvents() {
         <div className="relative z-10 max-w-4xl min-w-0">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lake-900/80 border border-lake-600/70 text-sun-200 text-xs sm:text-sm font-bold mb-4 shadow-sm backdrop-blur-sm max-w-full flex-wrap">
             <span className="w-2.5 h-2.5 rounded-full bg-sun-400 animate-pulse shrink-0" aria-hidden="true"></span>
-            <span className="whitespace-normal text-left">⭐ Signature Community Showcase • East Gwillimbury Spotlight</span>
+            <span className="whitespace-normal text-left">⭐ Signature Community Showcase • Georgina Spotlight</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight font-display text-white leading-[1.1] mb-4 break-words">
@@ -138,7 +138,7 @@ export default function FeaturedEvents() {
           </h1>
 
           <p className="text-blue-100 text-sm sm:text-base md:text-lg font-medium leading-relaxed max-w-2xl mb-8">
-            Discover East Gwillimbury&apos;s current spotlight business features alongside past events and community highlights selected for the Spotlight over the last 13 months.
+            Discover Georgina&apos;s current spotlight business features alongside past events and community highlights selected for the Spotlight over the last 13 months.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -180,7 +180,7 @@ export default function FeaturedEvents() {
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-dashed border-slate-300 text-center space-y-2">
               <p className="text-base font-black text-slate-800">No Current Spotlight Business Active Right Now</p>
               <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-                Check back soon for our next featured East Gwillimbury business spotlight, or browse our past 13 months of selected spotlight highlights below.
+                Check back soon for our next featured Georgina business spotlight, or browse our past 13 months of selected spotlight highlights below.
               </p>
             </div>
           ) : (
@@ -280,86 +280,6 @@ export default function FeaturedEvents() {
                         )}
                       </button>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* PAST SPOTLIGHT EVENTS (LAST 13 MONTHS) */}
-        <section className="space-y-6 min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
-            <div className="min-w-0">
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                📜 Past Spotlight Events (Last 13 Months)
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Past events from the last 13 months that were selected as Welcome East Gwillimbury spotlight features.
-              </p>
-            </div>
-            {/* Search Input */}
-            <div className="relative w-full sm:w-72 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search past spotlight events..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#00008b]"
-              />
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="text-center py-16 text-slate-400 font-bold text-sm">
-              Loading past spotlight events...
-            </div>
-          ) : spotlightHistory.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200 text-slate-500 text-sm px-4">
-              {searchTerm.trim()
-                ? 'No past spotlight events from the last 13 months match your search.'
-                : 'No past spotlight events from the last 13 months yet.'}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
-              {spotlightHistory.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow-md transition flex flex-col justify-between min-w-0 max-w-full overflow-hidden"
-                >
-                  <div className="space-y-2 min-w-0">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-black uppercase tracking-wider bg-blue-50 text-[#00008b] border border-blue-100 max-w-full truncate">
-                        {item.category ? item.category.replace(/_/g, ' ') : 'Spotlight Feature'}
-                      </span>
-                      <span className="text-xs font-bold text-slate-500 shrink-0">
-                        {item.event_start_date || 'Past Spotlight'}
-                      </span>
-                    </div>
-                    <h4 className="text-base font-black text-slate-900 leading-snug break-words">
-                      {item.title}
-                    </h4>
-                    {item.business_name && (
-                      <p className="text-xs font-bold text-slate-600 break-words">
-                        {item.business_name}
-                      </p>
-                    )}
-                    <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed break-words">
-                      {item.summary}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
-                    <span className="text-xs font-bold text-slate-500 truncate min-w-0">
-                      📍 {item.location || 'East Gwillimbury, ON'}
-                    </span>
-                    <Link
-                      to={detailPath(item) || (item.slug ? `/events/${item.slug}` : `/events/${item.id}`)}
-                      className="text-xs font-black text-[#00008b] hover:underline shrink-0"
-                    >
-                      Details &rarr;
-                    </Link>
                   </div>
                 </div>
               ))}

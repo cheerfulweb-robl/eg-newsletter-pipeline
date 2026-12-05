@@ -18,7 +18,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Quick links"
-      className="fixed bottom-0 inset-x-0 bg-lake-950 text-white border-t-4 border-coral-500 z-40 px-1 pb-[env(safe-area-inset-bottom)] flex items-stretch justify-around lg:hidden"
+      className="fixed bottom-0 inset-x-0 bg-lake-950 text-white border-t-4 border-coral-500 z-40 px-1 pb-[env(safe-area-inset-bottom)] flex items-stretch justify-around"
     >
       <button
         type="button"

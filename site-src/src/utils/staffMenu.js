@@ -29,6 +29,7 @@ export const STAFF_MENU = [
   ] },
   { title: 'Directory & Newsroom', items: [
     { href: '/staff/businesses.html', label: 'Business Directory Editor', tier: 'admin' },
+    { href: '/staff/claimed-businesses.html', label: 'Claimed Business Manager', tier: 'admin' },
     { href: '/hamper/admin.html', label: 'Welcome Hamper Admin', tier: 'admin' },
     { href: '/staff/sources.html', label: 'Newsroom & RSS Sources', tier: 'admin' },
     { href: '/news/newsroom.html', label: '90-Day Newsroom Calendar', tier: 'editorial' },
@@ -41,6 +42,7 @@ export const STAFF_MENU = [
     { href: '/business/index.html', label: 'Business & Admin Stats Portal', tier: 'admin' },
     { href: '/staff/lead-hunter.html', label: 'Lead Hunter (Google Import)', tier: 'admin' },
     { href: '/staff/audit.html', label: 'Crawl Audit & Pipeline Runner', tier: 'admin' },
+    { href: '/staff/sitemap.html', label: 'Sitemap & IndexNow', tier: 'admin' },
     { href: '/staff/blacklist.html', label: 'URL Blacklist Manager', tier: 'admin' },
     { href: '/staff/backup.html', label: 'Full Backup & Recovery', tier: 'admin' },
     { href: '/staff/create-account.html', label: 'Create Account (Admins)', tier: 'super_admin' },

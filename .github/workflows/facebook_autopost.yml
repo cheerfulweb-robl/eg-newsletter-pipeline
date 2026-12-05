@@ -13,6 +13,7 @@ on:
         type: choice
         options:
           - auto
+          - daily_digest
           - morning
           - midday
           - afternoon
@@ -22,8 +23,9 @@ on:
         default: false
         type: boolean
   schedule:
-    # 6x daily in Toronto time (~8:17 AM, 10:47 AM, 1:17 PM, 3:47 PM, 6:17 PM, 8:47 PM EST)
+    # 7:07 AM EST daily event digest (today + tomorrow) + 6x daily rotation
     # Staggered off :00/:30 to avoid GitHub Actions top/half-hour queue delays
+    - cron: '7 12 * * *'
     - cron: '17 13 * * *'
     - cron: '47 15 * * *'
     - cron: '17 18 * * *'

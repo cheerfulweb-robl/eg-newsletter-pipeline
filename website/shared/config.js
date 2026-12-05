@@ -583,12 +583,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 font-size: 18px;
                 line-height: 1;
             }
-            @media (min-width: 1024px) {
-                #wg-mobile-bottom-nav { display: none !important; }
-            }
-            @media (max-width: 1023px) {
-                body { padding-bottom: 68px; }
-            }
+            body { padding-bottom: 68px; }
         `;
         document.head.appendChild(style);
 
@@ -677,6 +672,27 @@ document.addEventListener("DOMContentLoaded", async function () {
                         const c = window.GeorginaStore && window.GeorginaStore.getClient();
                         if (c) { const { error } = await c.from("bug_reports").insert([payload]); if (!error) ok = true; }
                     } catch (_) {}
+                    if (!ok) {
+                        try {
+                            const cfg = window.WG_CONFIG || {};
+                            if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+                                const efRes = await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/functions/v1/send-email", {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                        "apikey": cfg.supabaseAnonKey,
+                                        "Authorization": "Bearer " + cfg.supabaseAnonKey
+                                    },
+                                    body: JSON.stringify({
+                                        to: payload.recipient || "contact@welcomeeg.ca",
+                                        subject: "[Bug Report] " + payload.page_url,
+                                        html: "<p><strong>From:</strong> " + escapeHtmlSafe(payload.email || "Anonymous") + "</p><p><strong>Page:</strong> " + escapeHtmlSafe(payload.page_url) + "</p><p>" + escapeHtmlSafe(payload.message) + "</p>"
+                                    })
+                                });
+                                if (efRes.ok) ok = true;
+                            }
+                        } catch (_) {}
+                    }
                     if (subBtn) subBtn.disabled = false;
                     if (ok) {
                         if (stEl) { stEl.style.color = "#047857"; stEl.textContent = "Thank you! Your bug report was sent."; }
@@ -754,6 +770,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         ] },
         { title: "Directory & Newsroom", items: [
             ["/staff/businesses.html", "Business Directory Editor", "&#127970;", "admin"],
+            ["/staff/claimed-businesses.html", "Claimed Business Manager", "&#128188;", "admin"],
             ["/hamper/admin.html", "Welcome Hamper Admin", "&#127873;", "admin"],
             ["/staff/sources.html", "Newsroom & RSS Sources", "&#128240;", "admin"],
             ["/news/newsroom.html", "90-Day Newsroom Calendar", "&#128240;", "editorial"],
@@ -767,6 +784,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             ["/business/index.html", "Business & Admin Stats Portal", "&#128202;", "admin"],
             ["/staff/lead-hunter.html", "Lead Hunter (Google Import)", "&#127919;", "admin"],
             ["/staff/audit.html", "Crawl Audit & Pipeline Runner", "&#9881;&#65039;", "admin"],
+            ["/staff/sitemap.html", "Sitemap & IndexNow", "&#128506;", "admin"],
             ["/staff/blacklist.html", "URL Blacklist Manager", "&#128683;", "admin"],
             ["/staff/backup.html", "Full Backup & Recovery", "&#128190;", "admin"],
             ["/staff/create-account.html", "Create Account (Admins)", "&#128100;", "super_admin"]
@@ -939,14 +957,19 @@ document.addEventListener("DOMContentLoaded", async function () {
                 const fbStyle = document.createElement("style");
                 fbStyle.id = "wg-admin-bar-fallback-css";
                 fbStyle.textContent = `
-                    .wg-admin-bar { background: #0b3b5c !important; color: #ffffff !important; border-top: 1px solid rgba(255,255,255,0.16) !important; width: 100% !important; max-width: 100% !important; }
+                    .wg-admin-bar { position: relative !important; z-index: 950 !important; background: #0b3b5c !important; color: #ffffff !important; border-top: 1px solid rgba(255,255,255,0.16) !important; width: 100% !important; max-width: 100% !important; }
                     .wg-admin-bar-row { max-width: 1440px; margin: 0 auto; padding: 6px 12px; display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
                     @media (min-width: 1025px) { .wg-admin-bar-row { justify-content: center; } }
                     .wg-admin-bar-approvals { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 9999px; background: #fcd34d !important; color: #051b2e !important; font-size: max(16px, 1rem) !important; font-weight: 900 !important; text-decoration: none !important; white-space: nowrap; }
                     .wg-admin-bar-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 6px 12px; border-radius: 9999px !important; border: none !important; background: transparent !important; color: #ffffff !important; font-size: max(16px, 1rem) !important; font-weight: 700 !important; cursor: pointer; white-space: nowrap; }
                     .wg-admin-bar-btn:hover { background: rgba(255,255,255,0.14) !important; }
                     .wg-admin-bar-btn.active { background: #ffffff !important; color: #0b3b5c !important; }
-                    .wg-admin-bar-panel { background: #ffffff !important; color: #0f172a !important; border-top: 1px solid #e2e8f0 !important; box-shadow: 0 12px 24px -10px rgba(8,43,69,0.25) !important; }
+                    .wg-admin-bar-panel { position: absolute !important; left: 0 !important; right: 0 !important; top: 100% !important; z-index: 999 !important; max-height: 75vh !important; overflow-y: auto !important; background: #ffffff !important; color: #0f172a !important; border-top: 1px solid #e2e8f0 !important; border-bottom: 2px solid #cbd5e1 !important; box-shadow: 0 18px 36px -10px rgba(8,43,69,0.32) !important; }
+                    @media (max-width: 1024px) {
+                        .wg-admin-bar-panel { left: 0 !important; right: 0 !important; width: 100% !important; }
+                        body.wg-staff-mobile-clean .site-header-nav > a.nav-link,
+                        body.wg-staff-mobile-clean .site-header-nav > .site-nav-more-dropdown { display: none !important; }
+                    }
                     .wg-admin-bar-grid { max-width: 1440px; margin: 0 auto; padding: 12px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
                     .wg-admin-bar-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #f1f5f9; font-size: max(16px, 1rem) !important; font-weight: 700 !important; color: #1f2937 !important; text-decoration: none !important; }
                     .wg-admin-bar-link:hover, .wg-admin-bar-link.current { background: #eff6ff !important; color: #00008b !important; border-color: #bfdbfe !important; }
@@ -1039,6 +1062,25 @@ document.addEventListener("DOMContentLoaded", async function () {
                 document.addEventListener("click", function (ev) {
                     if (!bar.contains(ev.target)) closePanel();
                 });
+            }
+
+            // Populate mobile hamburger drawer with >=16px Staff Operations menu when on /staff/ pages
+            const drawerNav = document.querySelector(".site-header-nav");
+            if (drawerNav) {
+                let staffDrawerWrap = document.getElementById("wg-mobile-staff-menu-wrap");
+                if (!staffDrawerWrap) {
+                    staffDrawerWrap = document.createElement("div");
+                    staffDrawerWrap.id = "wg-mobile-staff-menu-wrap";
+                    staffDrawerWrap.className = "wg-nav-mobile-only";
+                    staffDrawerWrap.style.cssText = "width:100%;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px;";
+                    const logoutWrap = document.getElementById("wg-mobile-drawer-logout-wrap");
+                    if (logoutWrap && logoutWrap.parentNode === drawerNav) {
+                        logoutWrap.insertAdjacentElement("afterend", staffDrawerWrap);
+                    } else {
+                        drawerNav.appendChild(staffDrawerWrap);
+                    }
+                }
+                staffDrawerWrap.innerHTML = `<div style="padding:4px 16px 6px;font-size:16px;font-weight:900;color:#0b3b5c;text-transform:uppercase;letter-spacing:0.04em;">Admin &amp; Staff Menu</div>` + buildStaffMenuHtml(role);
             }
         }
         renderAdminMenuBar(showStaff, staffRole);

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sitemap &amp; IndexNow Manager — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+    <script src="/shared/config.js?v=73.1"></script>
+    <style>
+        .sm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .sm-stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
+        .sm-stat-label { font-size: 15px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+        .sm-stat-val { font-size: 24px; font-weight: 900; color: #0f172a; margin-top: 6px; }
+        .sm-stat-sub { font-size: 15px; color: #475569; margin-top: 4px; }
+        .sm-progress-wrap { background: #e2e8f0; border-radius: 9999px; height: 18px; overflow: hidden; margin: 12px 0; }
+        .sm-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7, #10b981); transition: width 0.35s ease; }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Announcing the SOFT LAUNCH of WelcomeEG.ca. You are invited to create an account and publish your events, dining offers and local business sales, but be aware that during this time some features may change, be added or deleted. Please use the Bug Report to let us know of any errors or improvements you would like to see.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
+                </a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
+                    </a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none; padding: 6px 14px; border-radius: 9999px; background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 800; border: 1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-size: 12px; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container" style="max-width:1280px;margin:0 auto;padding:24px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                <div>
+                    <h1 style="margin:0;">&#128506; Sitemap &amp; IndexNow Manager</h1>
+                    <p style="margin:6px 0 0;font-size:16px;color:#475569;">Regenerate <code>/sitemap.xml</code>, track creation progress, ping IndexNow, and verify Google Search Console readiness.</p>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="/sitemap.xml" target="_blank" rel="noopener" class="btn btn-secondary" style="font-size:16px;min-height:44px;display:inline-flex;align-items:center;">View /sitemap.xml &#8599;</a>
+                    <button type="button" id="btn-run-sitemap" class="btn btn-primary" style="font-size:16px;min-height:44px;" onclick="runSitemapRegen()">&#128506; Regenerate &amp; Ping IndexNow</button>
+                </div>
+            </div>
+
+            <div id="sm-alert" class="alert" style="display:none;margin-bottom:16px;font-size:16px;"></div>
+
+            <section id="sm-progress-card" class="card" style="margin-bottom:18px;display:none;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong id="sm-progress-step" style="font-size:16px;color:#0f172a;">Preparing sitemap...</strong>
+                    <span id="sm-progress-pct" style="font-size:16px;font-weight:900;color:#0284c7;">0%</span>
+                </div>
+                <div class="sm-progress-wrap">
+                    <div id="sm-progress-bar" class="sm-progress-bar"></div>
+                </div>
+            </section>
+
+            <div class="sm-grid">
+                <div class="sm-stat">
+                    <div class="sm-stat-label">Pages Submitted</div>
+                    <div class="sm-stat-val" id="sm-total-urls">&mdash;</div>
+                    <div class="sm-stat-sub" id="sm-breakdown">Businesses: &mdash; &bull; Listings: &mdash; &bull; Press: &mdash;</div>
+                </div>
+                <div class="sm-stat">
+                    <div class="sm-stat-label">Last Created On</div>
+                    <div class="sm-stat-val" id="sm-last-created" style="font-size:19px;">&mdash;</div>
+                    <div class="sm-stat-sub" id="sm-created-by">By: &mdash;</div>
+                </div>
+                <div class="sm-stat">
+                    <div class="sm-stat-label">Last IndexNow Submission</div>
+                    <div class="sm-stat-val" id="sm-indexnow-status" style="font-size:19px;">&mdash;</div>
+                    <div class="sm-stat-sub" id="sm-last-submitted">&mdash;</div>
+                </div>
+                <div class="sm-stat">
+                    <div class="sm-stat-label">Google Search Console (GSC)</div>
+                    <div class="sm-stat-val" id="sm-gsc-status" style="font-size:19px;">Checking...</div>
+                    <div class="sm-stat-sub">
+                        <a id="sm-gsc-link" href="https://search.google.com/search-console" target="_blank" rel="noopener">Open Search Console &#8599;</a>
+                    </div>
+                </div>
+            </div>
+
+            <section class="card">
+                <h2 style="margin:0 0 12px 0;font-size:20px;">Sitemap Generation &amp; Submission History</h2>
+                <div id="sm-history-wrap" style="overflow-x:auto;">
+                    <p style="font-size:16px;color:#64748b;">Loading history...</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+    (function () {
+        const sb = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
+        let currentUserEmail = "";
+
+        function esc(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function setProgress(pct, label) {
+            const card = document.getElementById("sm-progress-card");
+            card.style.display = "block";
+            document.getElementById("sm-progress-bar").style.width = pct + "%";
+            document.getElementById("sm-progress-pct").textContent = pct + "%";
+            document.getElementById("sm-progress-step").textContent = label;
+        }
+
+        function showAlert(msg, type) {
+            const el = document.getElementById("sm-alert");
+            el.className = "alert alert-" + (type || "info");
+            el.innerHTML = msg;
+            el.style.display = "block";
+        }
+
+        async function checkGscReadiness() {
+            const host = window.location.hostname.replace(/^www\./, "");
+            document.getElementById("sm-gsc-link").href = "https://search.google.com/search-console/sitemaps?resource_id=" + encodeURIComponent("sc-domain:" + host);
+            try {
+                const [smRes, robRes] = await Promise.all([
+                    fetch("/sitemap.xml", { cache: "no-store" }),
+                    fetch("/robots.txt", { cache: "no-store" })
+                ]);
+                const smText = smRes.ok ? await smRes.text() : "";
+                const robText = robRes.ok ? await robRes.text() : "";
+                const urlMatches = smText.match(/<url>/g) || [];
+                const hasRob = /Sitemap:\s*https?:\/\/\S+sitemap\.xml/i.test(robText);
+                if (smRes.ok && urlMatches.length > 0 && hasRob) {
+                    document.getElementById("sm-gsc-status").innerHTML = `<span style="color:#047857;">Ready (${urlMatches.length} URLs live)</span>`;
+                    return "ready_live";
+                } else if (smRes.ok && urlMatches.length > 0) {
+                    document.getElementById("sm-gsc-status").innerHTML = `<span style="color:#b45309;">Live (${urlMatches.length} URLs, check robots.txt)</span>`;
+                    return "live_no_robots";
+                } else {
+                    document.getElementById("sm-gsc-status").innerHTML = `<span style="color:#b91c1c;">Missing / Empty</span>`;
+                    return "missing";
+                }
+            } catch (_) {
+                document.getElementById("sm-gsc-status").textContent = "Check Unavailable";
+                return "error";
+            }
+        }
+
+        async function loadHistory() {
+            if (!sb) { window.location.href = "/staff/login.html"; return; }
+            const { data } = await sb.auth.getSession();
+            const user = data?.session?.user;
+            if (!user) { window.location.href = "/staff/login.html"; return; }
+            currentUserEmail = user.email || "";
+
+            const { data: prof } = await sb.from("user_profiles").select("role,active").eq("id", user.id).maybeSingle();
+            const role = String(prof?.role || "").toLowerCase();
+            if (!prof?.active || !["super_admin", "second_admin", "admin", "staff", "content_admin", "editorial"].includes(role)) {
+                window.location.href = "/staff/login.html";
+                return;
+            }
+
+            await checkGscReadiness();
+
+            const { data: runs, error } = await sb
+                .from("sitemap_runs")
+                .select("*")
+                .order("created_at", { ascending: false })
+                .limit(20);
+
+            if (error) {
+                document.getElementById("sm-history-wrap").innerHTML = `<p style="color:#b91c1c;font-size:16px;">Could not load history: ${esc(error.message)}</p>`;
+                return;
+            }
+
+            if (runs && runs.length > 0) {
+                const latest = runs[0];
+                document.getElementById("sm-total-urls").textContent = latest.total_urls;
+                document.getElementById("sm-breakdown").textContent = `Businesses: ${latest.businesses_count} • Listings: ${latest.listings_count} • Press: ${latest.press_count}`;
+                document.getElementById("sm-last-created").textContent = new Date(latest.created_at).toLocaleString();
+                document.getElementById("sm-created-by").textContent = "By: " + (latest.created_by_email || "Staff");
+                document.getElementById("sm-indexnow-status").textContent = latest.indexnow_status || "—";
+                document.getElementById("sm-last-submitted").textContent = latest.indexnow_submitted_at ? new Date(latest.indexnow_submitted_at).toLocaleString() : "Not submitted";
+            }
+
+            const wrap = document.getElementById("sm-history-wrap");
+            if (!runs || runs.length === 0) {
+                wrap.innerHTML = `<p style="font-size:16px;color:#64748b;">No sitemap runs recorded yet. Click <strong>Regenerate &amp; Ping IndexNow</strong> above.</p>`;
+                return;
+            }
+
+            wrap.innerHTML = `
+                <table class="data-table" style="width:100%;border-collapse:collapse;font-size:16px;">
+                    <thead>
+                        <tr>
+                            <th>Created On</th>
+                            <th>Pages Submitted</th>
+                            <th>IndexNow Status</th>
+                            <th>GSC Status</th>
+                            <th>Run By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${runs.map(r => `
+                            <tr>
+                                <td>${new Date(r.created_at).toLocaleString()}</td>
+                                <td><strong>${r.total_urls}</strong> (${r.businesses_count} biz, ${r.listings_count} listings, ${r.press_count} press)</td>
+                                <td>${esc(r.indexnow_status || "—")}</td>
+                                <td>${esc(r.gsc_status || "—")}</td>
+                                <td>${esc(r.created_by_email || "—")}</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        window.runSitemapRegen = async function () {
+            const btn = document.getElementById("btn-run-sitemap");
+            btn.disabled = true;
+            btn.textContent = "Running...";
+            setProgress(20, "Authenticating staff session...");
+
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                if (!session || !session.access_token) throw new Error("Not signed in");
+
+                setProgress(45, "Fetching live businesses, listings, and press releases & building sitemap.xml...");
+                const res = await fetch("/api/regenerate_sitemap.php", {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + session.access_token }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.error || `HTTP ${res.status}`);
+
+                setProgress(80, "Verifying Google Search Console readiness & recording run...");
+                const gscSt = await checkGscReadiness();
+
+                await sb.from("sitemap_runs").insert([{
+                    created_by_email: currentUserEmail,
+                    total_urls: json.total_urls || 0,
+                    businesses_count: json.businesses || 0,
+                    listings_count: json.listings || 0,
+                    press_count: json.press || 0,
+                    indexnow_status: json.indexnow_status || "attempted",
+                    indexnow_submitted_at: new Date().toISOString(),
+                    gsc_status: gscSt,
+                    gsc_checked_at: new Date().toISOString()
+                }]);
+
+                setProgress(100, `Complete! ${json.total_urls} URLs written to /sitemap.xml & IndexNow notified (${json.indexnow_status}).`);
+                showAlert(`Regenerated <strong>/sitemap.xml</strong> with <strong>${json.total_urls}</strong> pages. IndexNow: <strong>${esc(json.indexnow_status)}</strong>.`, "success");
+                await loadHistory();
+            } catch (err) {
+                setProgress(100, "Failed: " + err.message);
+                showAlert("Sitemap regeneration failed: " + esc(err.message), "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "&#128506; Regenerate &amp; Ping IndexNow";
+            }
+        };
+
+        loadHistory();
+    })();
+    </script>
+</body>
+</html>

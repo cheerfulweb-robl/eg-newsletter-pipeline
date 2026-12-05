@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claimed Business Manager — Welcome East Gwillimbury</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="stylesheet" href="/staff/assets/styles.css?v=73.1">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+    <script src="/shared/config.js?v=73.1"></script>
+    <style>
+        .cbm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+        .cbm-casl { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-size: 16px; color: #1e3a8a; line-height: 1.5; }
+        .cbm-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9999px; font-size: 15px; font-weight: 800; }
+        .cbm-badge-on { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .cbm-badge-off { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .cbm-badge-info { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .cbm-modal-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
+        .cbm-modal { background: #fff; border-radius: 16px; max-width: 760px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 48px rgba(0,0,0,0.28); }
+    </style>
+</head>
+<body>
+    <div class="site-announcement-bar">
+        <div class="wg-ticker"><span class="wg-ticker-track">
+            Announcing the SOFT LAUNCH of WelcomeEG.ca. You are invited to create an account and publish your events, dining offers and local business sales, but be aware that during this time some features may change, be added or deleted. Please use the Bug Report to let us know of any errors or improvements you would like to see.
+        </span></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/">
+                    <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" class="site-header-logo" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
+                </a>
+            </div>
+            <nav class="site-header-nav" id="unverified-nav-links">
+                <div class="drawer-header-mobile">
+                    <a href="/">
+                        <img src="/welcomeeg-logo-header.png" alt="Welcome East Gwillimbury" style="height: 32px; width: auto;" onerror="this.onerror=null; this.src='welcomeeg-logo-header.png';">
+                    </a>
+                    <button type="button" class="drawer-close-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu">&times;</button>
+                </div>
+                <a href="/events" class="nav-link" onclick="toggleNavDrawer(false)">Events</a>
+                <a href="/dining" class="nav-link" onclick="toggleNavDrawer(false)">Dining</a>
+                <a href="/sales" class="nav-link" onclick="toggleNavDrawer(false)">Sales</a>
+                <a href="/directory" class="nav-link" onclick="toggleNavDrawer(false)">Businesses</a>
+                <a href="/weather" class="nav-link" onclick="toggleNavDrawer(false)">&#9728;&#65039; Weather</a>
+                <a href="/hamper/" class="nav-link" onclick="toggleNavDrawer(false)">Hamper</a>
+                <a href="/news/newsroom.html" class="nav-link" onclick="toggleNavDrawer(false)">News</a>
+                <div class="site-header-auth">
+                    <a href="/staff/login.html" class="nav-login-btn" id="nav-login-btn" onclick="toggleNavDrawer(false)">Login</a>
+                    <span id="user-badge" style="display: none; padding: 6px 14px; border-radius: 9999px; background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 800; border: 1px solid #bfdbfe;"></span>
+                    <button type="button" id="btn-logout" style="display: none; padding: 7px 18px; border-radius: 8px; background: #e11d48; color: #ffffff; font-size: 12px; font-weight: 800; border: none; cursor: pointer;" onclick="toggleNavDrawer(false)">Log Out</button>
+                </div>
+            </nav>
+            <button type="button" class="mobile-nav-toggle-btn" id="btn-mobile-nav" onclick="toggleNavDrawer()" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+    </header>
+    <div id="nav-backdrop" class="nav-backdrop" onclick="toggleNavDrawer(false)"></div>
+
+    <div class="admin-shell">
+        <main class="container" style="max-width:1400px;margin:0 auto;padding:24px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                <div>
+                    <h1 style="margin:0;">&#128188; Claimed Business Manager</h1>
+                    <p style="margin:6px 0 0;font-size:16px;color:#475569;">Manage claimed business accounts, current &amp; archived listings, newsletter status, stats reports (pause/activate/send now), and owner communications.</p>
+                </div>
+                <a href="/staff/businesses.html" class="btn btn-secondary" style="font-size:16px;min-height:44px;display:inline-flex;align-items:center;">&larr; Business Directory Editor</a>
+            </div>
+
+            <div class="cbm-casl">
+                <strong>&#9878;&#65039; CASL Existing Business Relationship Notice:</strong> Under Canada&rsquo;s Anti-Spam Legislation (CASL), once a business has claimed its listing or entered an active business relationship with us, implied email permission is granted until withdrawn. All stats reports and direct communications sent from this manager include a clear withdrawal/unsubscribe notice.
+            </div>
+
+            <div id="cbm-alert" class="alert" style="display:none;margin-bottom:16px;font-size:16px;"></div>
+
+            <section class="cbm-card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+                <input type="search" id="cbm-search" class="form-control" placeholder="Search business name, claimant, email, or community..." style="max-width:460px;font-size:16px;min-height:44px;" oninput="renderClaimedList()">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <select id="cbm-filter" class="form-control" style="font-size:16px;min-height:44px;" onchange="renderClaimedList()">
+                        <option value="all">All Claimed Businesses</option>
+                        <option value="weekly_on">Weekly Reports Active</option>
+                        <option value="monthly_on">Monthly Reports Active</option>
+                        <option value="paused">All Reports Paused</option>
+                        <option value="nl_sub">Newsletter Subscribed</option>
+                    </select>
+                    <button type="button" class="btn btn-primary" style="font-size:16px;min-height:44px;" onclick="loadClaimedData()">&#8635; Refresh</button>
+                </div>
+            </section>
+
+            <section class="cbm-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <h2 style="margin:0;font-size:20px;">Claimed Accounts (<span id="cbm-count">0</span>)</h2>
+                </div>
+                <div id="cbm-table-wrap" style="overflow-x:auto;">
+                    <p style="font-size:16px;color:#64748b;">Loading claimed businesses...</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="cbm-listings-modal" class="cbm-modal-backdrop" onclick="if(event.target===this)this.style.display='none'">
+        <div class="cbm-modal">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 id="cbm-lm-title" style="margin:0;font-size:20px;">Listings &amp; Archive</h3>
+                <button type="button" class="btn btn-secondary" style="min-height:44px;" onclick="document.getElementById('cbm-listings-modal').style.display='none'">Close</button>
+            </div>
+            <div id="cbm-lm-body" style="font-size:16px;"></div>
+        </div>
+    </div>
+
+    <div id="cbm-email-modal" class="cbm-modal-backdrop" onclick="if(event.target===this)this.style.display='none'">
+        <div class="cbm-modal">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 id="cbm-em-title" style="margin:0;font-size:20px;">Message / Send Report</h3>
+                <button type="button" class="btn btn-secondary" style="min-height:44px;" onclick="document.getElementById('cbm-email-modal').style.display='none'">Close</button>
+            </div>
+            <div class="cbm-casl" style="font-size:15px;">
+                <strong>CASL Compliance:</strong> Implied permission applies under an existing business relationship until withdrawn. An unsubscribe/withdraw notice is automatically appended to this email.
+            </div>
+            <form onsubmit="submitClaimedEmail(event)" style="display:grid;gap:12px;">
+                <input type="hidden" id="cbm-em-biz-id">
+                <label style="font-size:16px;font-weight:700;">Recipient Email
+                    <input type="email" id="cbm-em-to" class="form-control" required style="font-size:16px;min-height:44px;">
+                </label>
+                <label style="font-size:16px;font-weight:700;">Report / Message Template
+                    <select id="cbm-em-template" class="form-control" style="font-size:16px;min-height:44px;" onchange="applyEmailTemplate()">
+                        <option value="custom">Custom Communication</option>
+                        <option value="weekly">Weekly Visibility &amp; Stats Report (Send Now)</option>
+                        <option value="monthly">Monthly Visibility &amp; Stats Report (Send Now)</option>
+                        <option value="update_reminder">Listing Update &amp; Special Offer Check-In</option>
+                    </select>
+                </label>
+                <label style="font-size:16px;font-weight:700;">Subject
+                    <input type="text" id="cbm-em-subject" class="form-control" required style="font-size:16px;min-height:44px;">
+                </label>
+                <label style="font-size:16px;font-weight:700;">Message Body
+                    <textarea id="cbm-em-body" class="form-control" rows="7" required style="font-size:16px;"></textarea>
+                </label>
+                <button type="submit" id="cbm-em-send-btn" class="btn btn-primary" style="font-size:16px;min-height:48px;">&#128232; Send Email Now</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const sb = window.GeorginaStore ? window.GeorginaStore.getClient() : null;
+        let claimedRecords = [];
+        let eventsByBiz = {};
+        let subscribersSet = new Set();
+        let prefsByBiz = {};
+
+        function esc(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function showAlert(msg, type) {
+            const el = document.getElementById("cbm-alert");
+            el.className = "alert alert-" + (type || "info");
+            el.innerHTML = msg;
+            el.style.display = "block";
+        }
+
+        async function requireAdmin() {
+            if (!sb) { window.location.href = "/staff/login.html"; return false; }
+            const { data } = await sb.auth.getSession();
+            const user = data?.session?.user;
+            if (!user) { window.location.href = "/staff/login.html"; return false; }
+            const { data: prof } = await sb.from("user_profiles").select("role,active").eq("id", user.id).maybeSingle();
+            const role = String(prof?.role || "").toLowerCase();
+            if (!prof?.active || !["super_admin", "second_admin", "admin", "staff", "content_admin"].includes(role)) {
+                window.location.href = "/staff/login.html";
+                return false;
+            }
+            return true;
+        }
+
+        window.loadClaimedData = async function () {
+            const ok = await requireAdmin();
+            if (!ok) return;
+
+            const [bizRes, claimsRes, prefsRes, nlRes, evRes] = await Promise.all([
+                sb.from("directory_listings").select("id,name,slug,community,phone,link,contact_email,view_count,weekly_report_enabled,monthly_report_enabled,updated_at,status").order("name", { ascending: true }).limit(2000),
+                sb.from("business_claims").select("*").eq("status", "approved").order("reviewed_at", { ascending: false }).limit(1000),
+                sb.from("advertiser_report_prefs").select("*").limit(2000),
+                sb.from("newsletter_subscribers").select("email,status").limit(5000),
+                sb.from("vendor_events").select("id,title,category,business_name,directory_listing_id,event_start_date,expires_after,status,slug").order("event_start_date", { ascending: false }).limit(2500)
+            ]);
+
+            const claimByBiz = {};
+            (claimsRes.data || []).forEach(c => {
+                if (c.business_id && !claimByBiz[c.business_id]) claimByBiz[c.business_id] = c;
+            });
+
+            prefsByBiz = {};
+            (prefsRes.data || []).forEach(p => {
+                if (p.business_id) prefsByBiz[p.business_id] = p;
+            });
+
+            subscribersSet = new Set(
+                (nlRes.data || [])
+                    .filter(s => !s.status || s.status === "active" || s.status === "subscribed")
+                    .map(s => String(s.email || "").trim().toLowerCase())
+                    .filter(Boolean)
+            );
+
+            eventsByBiz = {};
+            (evRes.data || []).forEach(ev => {
+                if (ev.directory_listing_id) {
+                    if (!eventsByBiz[ev.directory_listing_id]) eventsByBiz[ev.directory_listing_id] = [];
+                    eventsByBiz[ev.directory_listing_id].push(ev);
+                }
+            });
+
+            claimedRecords = (bizRes.data || []).filter(b => {
+                return Boolean(claimByBiz[b.id] || String(b.contact_email || "").trim() || prefsByBiz[b.id]);
+            }).map(b => ({
+                biz: b,
+                claim: claimByBiz[b.id] || null,
+                pref: prefsByBiz[b.id] || null
+            }));
+
+            renderClaimedList();
+        };
+
+        window.renderClaimedList = function () {
+            const q = (document.getElementById("cbm-search").value || "").trim().toLowerCase();
+            const f = document.getElementById("cbm-filter").value;
+            const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+
+            const filtered = claimedRecords.filter(({ biz, claim, pref }) => {
+                const email = String(biz.contact_email || claim?.claimant_email || pref?.email || "").trim().toLowerCase();
+                const wkOn = pref ? pref.subscribed === true : biz.weekly_report_enabled === true;
+                const moOn = pref ? pref.monthly_subscribed === true : biz.monthly_report_enabled === true;
+                const nlOn = email && subscribersSet.has(email);
+                if (f === "weekly_on" && !wkOn) return false;
+                if (f === "monthly_on" && !moOn) return false;
+                if (f === "paused" && (wkOn || moOn)) return false;
+                if (f === "nl_sub" && !nlOn) return false;
+                if (q) {
+                    const hay = `${biz.name} ${biz.community || ""} ${email} ${claim?.claimant_name || ""}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById("cbm-count").textContent = filtered.length;
+            const wrap = document.getElementById("cbm-table-wrap");
+            if (filtered.length === 0) {
+                wrap.innerHTML = `<p style="font-size:16px;color:#64748b;">No claimed businesses match your filter.</p>`;
+                return;
+            }
+
+            wrap.innerHTML = `
+                <table class="data-table" style="width:100%;border-collapse:collapse;font-size:16px;">
+                    <thead>
+                        <tr>
+                            <th>Business &amp; Account</th>
+                            <th>Listings &amp; Archive</th>
+                            <th>Stats &amp; Newsletter</th>
+                            <th>Reports (Pause / Activate / Send Now)</th>
+                            <th>Communicate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map(({ biz, claim, pref }) => {
+                            const email = String(biz.contact_email || claim?.claimant_email || pref?.email || "").trim();
+                            const wkOn = pref ? pref.subscribed === true : biz.weekly_report_enabled === true;
+                            const moOn = pref ? pref.monthly_subscribed === true : biz.monthly_report_enabled === true;
+                            const nlOn = email && subscribersSet.has(email.toLowerCase());
+                            const evs = eventsByBiz[biz.id] || [];
+                            const activeEvs = evs.filter(e => e.status === "approved" && (!e.expires_after || e.expires_after >= todayIso) && (!e.event_start_date || e.event_start_date >= todayIso || e.expires_after >= todayIso));
+                            const archivedEvs = evs.filter(e => !activeEvs.includes(e));
+                            return `
+                                <tr>
+                                    <td>
+                                        <strong style="font-size:17px;">${esc(biz.name)}</strong>
+                                        <div style="font-size:15px;color:#475569;">${esc(biz.community || "East Gwillimbury")} &bull; ${esc(biz.phone || "No phone")}</div>
+                                        <div style="font-size:15px;color:#1d4ed8;word-break:break-all;">${esc(email || "No email on file")}</div>
+                                        ${claim ? `<div style="font-size:14px;color:#047857;font-weight:700;">Claimed by ${esc(claim.claimant_name || "Owner")} (${esc(claim.claimant_role || "Owner")})</div>` : ""}
+                                        <div style="font-size:14px;color:#64748b;">Updated: ${biz.updated_at ? new Date(biz.updated_at).toLocaleDateString() : "—"}</div>
+                                        <a href="/businesses/${encodeURIComponent(biz.slug || "")}" target="_blank" rel="noopener" style="font-size:15px;">View Page &#8599;</a>
+                                    </td>
+                                    <td>
+                                        <div><strong>${activeEvs.length}</strong> Current &bull; <strong>${archivedEvs.length}</strong> Archived</div>
+                                        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;font-size:15px;min-height:44px;" onclick="openListingsModal('${esc(biz.id)}')">View Listings &amp; Archive</button>
+                                    </td>
+                                    <td>
+                                        <div><strong>${Number(biz.view_count || 0)}</strong> Page Views</div>
+                                        <div style="margin-top:6px;">
+                                            <span class="cbm-badge ${nlOn ? "cbm-badge-on" : "cbm-badge-info"}">Newsletter: ${nlOn ? "Subscribed" : "Not Subscribed"}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="display:flex;flex-direction:column;gap:6px;">
+                                            <button type="button" class="btn btn-sm ${wkOn ? "btn-success" : "btn-secondary"}" style="font-size:15px;min-height:44px;" onclick="toggleReportPref('${esc(biz.id)}','weekly',${!wkOn})">Weekly: ${wkOn ? "ACTIVE (Pause)" : "PAUSED (Activate)"}</button>
+                                            <button type="button" class="btn btn-sm ${moOn ? "btn-success" : "btn-secondary"}" style="font-size:15px;min-height:44px;" onclick="toggleReportPref('${esc(biz.id)}','monthly',${!moOn})">Monthly: ${moOn ? "ACTIVE (Pause)" : "PAUSED (Activate)"}</button>
+                                            <div style="font-size:14px;color:#64748b;">Last Weekly: ${esc(pref?.last_sent_week_end || "Never")} &bull; Monthly: ${esc(pref?.last_sent_month || "Never")}</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="display:flex;flex-direction:column;gap:6px;">
+                                            <button type="button" class="btn btn-primary btn-sm" style="font-size:15px;min-height:44px;" onclick="openEmailModal('${esc(biz.id)}','weekly')">&#128232; Send Report Now</button>
+                                            <button type="button" class="btn btn-secondary btn-sm" style="font-size:15px;min-height:44px;" onclick="openEmailModal('${esc(biz.id)}','custom')">&#9993;&#65039; Message Owner</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("")}
+                    </tbody>
+                </table>
+            `;
+        };
+
+        window.toggleReportPref = async function (bizId, kind, enable) {
+            const rec = claimedRecords.find(r => r.biz.id === bizId);
+            if (!rec) return;
+            const col = kind === "weekly" ? "weekly_report_enabled" : "monthly_report_enabled";
+            const { error } = await sb.from("directory_listings").update({ [col]: enable }).eq("id", bizId);
+            if (error) { showAlert("Failed to update report status: " + esc(error.message), "danger"); return; }
+            const email = String(rec.biz.contact_email || rec.claim?.claimant_email || "").trim().toLowerCase();
+            if (email) {
+                const prefCol = kind === "weekly" ? "subscribed" : "monthly_subscribed";
+                await sb.from("advertiser_report_prefs").upsert({
+                    email,
+                    business_id: bizId,
+                    [prefCol]: enable,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: "email" }).catch(() => {});
+            }
+            showAlert(`${esc(rec.biz.name)} ${kind} report ${enable ? "activated" : "paused"}.`, "success");
+            await loadClaimedData();
+        };
+
+        window.openListingsModal = function (bizId) {
+            const rec = claimedRecords.find(r => r.biz.id === bizId);
+            if (!rec) return;
+            const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+            const evs = eventsByBiz[bizId] || [];
+            const activeEvs = evs.filter(e => e.status === "approved" && (!e.expires_after || e.expires_after >= todayIso) && (!e.event_start_date || e.event_start_date >= todayIso || e.expires_after >= todayIso));
+            const archivedEvs = evs.filter(e => !activeEvs.includes(e));
+
+            document.getElementById("cbm-lm-title").textContent = rec.biz.name + " — Listings & Archive";
+            const fmt = (list) => list.length ? `<ul style="padding-left:20px;margin:8px 0;">` + list.map(e => `<li style="margin-bottom:6px;"><strong>${esc(e.title)}</strong> (${esc(e.category)}) &mdash; ${esc(e.event_start_date || "No date")} [${esc(e.status)}]</li>`).join("") + `</ul>` : `<p style="color:#64748b;">None.</p>`;
+            document.getElementById("cbm-lm-body").innerHTML = `
+                <h4 style="margin:0 0 6px;">Current Active Listings (${activeEvs.length})</h4>
+                ${fmt(activeEvs)}
+                <h4 style="margin:16px 0 6px;">Listing Archive (${archivedEvs.length})</h4>
+                ${fmt(archivedEvs)}
+            `;
+            document.getElementById("cbm-listings-modal").style.display = "flex";
+        };
+
+        window.openEmailModal = function (bizId, template) {
+            const rec = claimedRecords.find(r => r.biz.id === bizId);
+            if (!rec) return;
+            const email = String(rec.biz.contact_email || rec.claim?.claimant_email || rec.pref?.email || "").trim();
+            document.getElementById("cbm-em-biz-id").value = bizId;
+            document.getElementById("cbm-em-to").value = email;
+            document.getElementById("cbm-em-template").value = template || "custom";
+            applyEmailTemplate();
+            document.getElementById("cbm-email-modal").style.display = "flex";
+        };
+
+        window.applyEmailTemplate = function () {
+            const bizId = document.getElementById("cbm-em-biz-id").value;
+            const tpl = document.getElementById("cbm-em-template").value;
+            const rec = claimedRecords.find(r => r.biz.id === bizId);
+            if (!rec) return;
+            const name = rec.biz.name;
+            const views = Number(rec.biz.view_count || 0);
+            const evCount = (eventsByBiz[bizId] || []).length;
+            const site = window.location.origin;
+            const pageUrl = `${site}/businesses/${rec.biz.slug || ""}`;
+
+            if (tpl === "weekly") {
+                document.getElementById("cbm-em-subject").value = `Weekly Visibility Report for ${name}`;
+                document.getElementById("cbm-em-body").value = `Hi ${rec.claim?.claimant_name || name} team,\n\nHere is your current visibility snapshot on ${window.location.hostname}:\n- Total Directory Page Views: ${views}\n- Total Listings / Specials Recorded: ${evCount}\n- Your Page: ${pageUrl}\n\nNeed to post a new event, dining special, or sale? Just reply or submit anytime at ${site}/submission.`;
+            } else if (tpl === "monthly") {
+                document.getElementById("cbm-em-subject").value = `Monthly Visibility Report for ${name}`;
+                document.getElementById("cbm-em-body").value = `Hi ${rec.claim?.claimant_name || name} team,\n\nHere is your monthly performance summary on ${window.location.hostname}:\n- Cumulative Directory Views: ${views}\n- Total Listings / Specials: ${evCount}\n- Public Page: ${pageUrl}\n\nReply anytime if you would like help updating your hours, photos, or specials!`;
+            } else if (tpl === "update_reminder") {
+                document.getElementById("cbm-em-subject").value = `Quick check-in for ${name}`;
+                document.getElementById("cbm-em-body").value = `Hi ${rec.claim?.claimant_name || name} team,\n\nWe wanted to check if you have any upcoming events, specials, or updated hours you'd like featured for free on ${window.location.hostname}.\n\nYour page: ${pageUrl}`;
+            } else {
+                document.getElementById("cbm-em-subject").value = `Message regarding ${name}`;
+                document.getElementById("cbm-em-body").value = `Hi ${rec.claim?.claimant_name || name} team,\n\n`;
+            }
+        };
+
+        window.submitClaimedEmail = async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById("cbm-em-send-btn");
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+            const to = document.getElementById("cbm-em-to").value.trim();
+            const subject = document.getElementById("cbm-em-subject").value.trim();
+            const body = document.getElementById("cbm-em-body").value.trim();
+            const caslFooter = `<hr style="margin:24px 0;border:none;border-top:1px solid #e2e8f0;"><p style="font-size:12px;color:#64748b;">CASL Notice: You are receiving this message because of an existing business relationship regarding your claimed listing on ${esc(window.location.hostname)}. Permission is granted until withdrawn. Reply with "UNSUBSCRIBE" or manage your preferences anytime to withdraw consent.</p>`;
+            const html = `<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#0f172a;">${esc(body).replace(/\n/g, "<br>")}${caslFooter}</div>`;
+
+            try {
+                const { error } = await sb.functions.invoke("send-email", { body: { to, subject, html } });
+                if (error) throw error;
+                showAlert(`Email sent to <strong>${esc(to)}</strong>.`, "success");
+                document.getElementById("cbm-email-modal").style.display = "none";
+            } catch (err) {
+                showAlert("Failed to send email: " + esc(err.message), "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "&#128232; Send Email Now";
+            }
+        };
+
+        loadClaimedData();
+    })();
+    </script>
+</body>
+</html>

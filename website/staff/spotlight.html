@@ -72,10 +72,11 @@
         <main class="container admin-content-area">
         <div id="page-alert" role="status" aria-live="polite" style="display: none;"></div>
 <details class="wg-admin-guide">
-    <summary><span>&#128214; Help Guide: How to Feature a Business Spotlight</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+    <summary><span>&#128214; Help Guide: Current vs. Potential Spotlights</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
     <ol>
-        <li><strong>Pick a Business &amp; Dates:</strong> Choose which East Gwillimbury business you want to spotlight and set the start and end dates.</li>
-        <li><strong>Shown on the Home Page &amp; Attached Cards:</strong> Active spotlights appear on the Home page Spotlight banner and stay linked to their attached event, dining, sale, or business card. If multiple spotlights are scheduled for the same time period, they rotate evenly between themselves by display count.</li>
+        <li><strong>Current Spotlights (Live Now):</strong> Scheduled spotlights whose start/end window is active right now appear on the Home page Spotlight banner and on <a href="/spotlight" target="_blank" rel="noopener">/spotlight</a>. When multiple spotlights are active, they rotate automatically with a live countdown timer.</li>
+        <li><strong>Potential Spotlights (Today &amp; Tomorrow + Scheduled Future):</strong> If no spotlight is manually scheduled, or alongside active spotlights, the Home page automatically includes today&rsquo;s events (or tomorrow&rsquo;s events if none are today) so a spotlight is always shown. Future-dated rows below are labeled <em>Potential Spotlight (Scheduled)</em>.</li>
+        <li><strong>No Spotlight Archive:</strong> Ended spotlights are no longer shown in a public archive on /spotlight.</li>
     </ol>
 </details>
 
@@ -94,9 +95,7 @@
                         &#128203; Copy Spotlight Facebook Post
                     </button>
                 </div>
-                <p id="now-showing" style="margin: 10px 0 0 0; font-size: 13px; font-weight: 700;"></p>
             </div>
-
             <div class="card" style="margin-bottom: 20px;">
                 <h2 id="form-title" style="margin: 0 0 12px 0; font-size: 18px;">Schedule a spotlight</h2>
                 <form id="spot-form" autocomplete="off">
@@ -177,15 +176,42 @@
                 </form>
             </div>
 
-            <div class="card">
+            <div class="card" style="margin-bottom: 20px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                    <h2 style="margin: 0; font-size: 18px;">All scheduled spotlights</h2>
+                    <h2 style="margin: 0; font-size: 18px;">Current &amp; Upcoming Spotlights</h2>
                     <button type="button" id="btn-refresh" class="btn btn-secondary btn-sm">&#8635; Refresh</button>
                 </div>
                 <div class="table-wrap">
                     <table class="data-table">
-                        <thead><tr><th>Listing</th><th>Type</th><th>Shows</th><th>Status</th><th>Facebook</th><th></th></tr></thead>
+                        <thead><tr>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('listing')">Listing &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('type')">Type &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('shows')">Shows &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('status')">Status &#8597;</th>
+                            <th>Facebook</th>
+                            <th></th>
+                        </tr></thead>
                         <tbody id="spot-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                    <h2 style="margin: 0; font-size: 18px;">Ended Spotlights Archive (<span id="spot-archive-count">0</span>)</h2>
+                    <input type="search" id="spot-archive-search" class="form-control" placeholder="Search ended spotlights..." style="max-width: 320px; font-size: 16px; min-height: 44px;" oninput="render()">
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('listing')">Listing &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('type')">Type &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('shows')">Shows &#8597;</th>
+                            <th style="cursor:pointer;" onclick="toggleSpotSort('status')">Status &#8597;</th>
+                            <th>Facebook</th>
+                            <th></th>
+                        </tr></thead>
+                        <tbody id="spot-archive-tbody"></tbody>
                     </table>
                 </div>
             </div>
@@ -539,9 +565,9 @@
             const now = Date.now();
             if (!byId[r.listing_id]) return ["Listing not approved", "badge-pill"];
             if (!r.active) return ["Paused", "badge-pill"];
-            if (now < new Date(r.starts_at).getTime()) return ["Scheduled", "badge-pill badge-pill-purple"];
+            if (now < new Date(r.starts_at).getTime()) return ["Potential Spotlight (Scheduled)", "badge-pill badge-pill-purple"];
             if (now >= new Date(r.ends_at).getTime()) return ["Ended", "badge-pill"];
-            return ["Live", "badge-pill badge-pill-success"];
+            return ["Current Spotlight (Live Now)", "badge-pill badge-pill-success"];
         }
 
         function selectListing(id) {
@@ -873,40 +899,89 @@
 
             listings = [...currentVendor, ...syntheticBusinesses];
 
-            const nowId = !live.error && typeof live.data === "string" ? live.data : null;
-            document.getElementById("now-showing").innerHTML = nowId && byId[nowId]
-                ? `Showing now: <a href="${escapeHtml(listingUrl(byId[nowId]))}" target="_blank" rel="noopener">${escapeHtml(byId[nowId].title)}</a> &middot; <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="openFacebookModalForListing(byId['${escapeHtml(nowId)}'])">&#128203; Copy FB Post</button>`
-                : "Nothing scheduled right now: /spotlight only displays scheduled or flagged spotlight items.";
             renderListingOptions();
             render();
         }
 
+        let spotSortCol = "shows";
+        let spotSortDir = -1;
+        window.toggleSpotSort = function (col) {
+            if (spotSortCol === col) spotSortDir *= -1;
+            else { spotSortCol = col; spotSortDir = 1; }
+            render();
+        };
+
+        function sortSpotRows(list) {
+            return [...list].sort((a, b) => {
+                const la = byId[a.listing_id];
+                const lb = byId[b.listing_id];
+                let va = "", vb = "";
+                if (spotSortCol === "listing") {
+                    va = (la?.title || "").toLowerCase();
+                    vb = (lb?.title || "").toLowerCase();
+                } else if (spotSortCol === "type") {
+                    va = la ? (KIND_LABEL[kindOf(la)] || "") : "";
+                    vb = lb ? (KIND_LABEL[kindOf(lb)] || "") : "";
+                } else if (spotSortCol === "status") {
+                    va = statusOf(a)[0];
+                    vb = statusOf(b)[0];
+                } else {
+                    va = new Date(a.starts_at || 0).getTime();
+                    vb = new Date(b.starts_at || 0).getTime();
+                }
+                if (va < vb) return -1 * spotSortDir;
+                if (va > vb) return 1 * spotSortDir;
+                return 0;
+            });
+        }
+
+        function renderSpotRow(r) {
+            const [label, cls] = statusOf(r);
+            const l = byId[r.listing_id];
+            const autoFb = hasAutoFbFlag(r.notes);
+            const cleanNotes = stripAutoFbFlag(r.notes);
+            return `<tr>
+                <td>
+                    ${l ? `<a href="${escapeHtml(listingUrl(l))}" target="_blank" rel="noopener"><strong>${escapeHtml(l.title)}</strong></a>${l.business_name && l.business_name !== l.title ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(l.business_name)}</span>` : ""}` : `<em>Listing no longer approved</em>`}
+                    ${cleanNotes ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(cleanNotes)}</span>` : ""}
+                </td>
+                <td>${l ? KIND_LABEL[kindOf(l)] : "&mdash;"}</td>
+                <td style="font-size:12px; white-space:nowrap;">${escapeHtml(fmtWhen(r.starts_at))}<br>to ${escapeHtml(fmtWhen(r.ends_at))}</td>
+                <td><span class="${cls}">${label}</span>${r.priority ? `<br><span style="font-size:11px; color:var(--muted);">priority ${Number(r.priority)}</span>` : ""}</td>
+                <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" data-fb-copy="${escapeHtml(r.id)}" title="Copy formatted Facebook post text">&#128203; Copy FB Post</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-fb="${escapeHtml(r.id)}" title="Toggle automatic Facebook publishing when spotlight goes live" style="font-size:11px;">
+                        ${autoFb ? "&#128227; Auto-FB: ON" : "Auto-FB: Off"}
+                    </button>
+                </td>
+                <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit="${escapeHtml(r.id)}">Edit</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle="${escapeHtml(r.id)}">${r.active ? "Pause" : "Turn on"}</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-delete="${escapeHtml(r.id)}">Delete</button>
+                </td></tr>`;
+        }
+
         function render() {
-            document.getElementById("spot-tbody").innerHTML = rows.map(r => {
-                const [label, cls] = statusOf(r);
-                const l = byId[r.listing_id];
-                const autoFb = hasAutoFbFlag(r.notes);
-                const cleanNotes = stripAutoFbFlag(r.notes);
-                return `<tr>
-                    <td>
-                        ${l ? `<a href="${escapeHtml(listingUrl(l))}" target="_blank" rel="noopener"><strong>${escapeHtml(l.title)}</strong></a>${l.business_name && l.business_name !== l.title ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(l.business_name)}</span>` : ""}` : `<em>Listing no longer approved</em>`}
-                        ${cleanNotes ? `<br><span style="font-size:11px; color:var(--muted);">${escapeHtml(cleanNotes)}</span>` : ""}
-                    </td>
-                    <td>${l ? KIND_LABEL[kindOf(l)] : "&mdash;"}</td>
-                    <td style="font-size:12px; white-space:nowrap;">${escapeHtml(fmtWhen(r.starts_at))}<br>to ${escapeHtml(fmtWhen(r.ends_at))}</td>
-                    <td><span class="${cls}">${label}</span>${r.priority ? `<br><span style="font-size:11px; color:var(--muted);">priority ${Number(r.priority)}</span>` : ""}</td>
-                    <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-sm" style="background:#1877f2; color:#fff; border:none; font-weight:800;" data-fb-copy="${escapeHtml(r.id)}" title="Copy formatted Facebook post text">&#128203; Copy FB Post</button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-toggle-fb="${escapeHtml(r.id)}" title="Toggle automatic Facebook publishing when spotlight goes live" style="font-size:11px;">
-                            ${autoFb ? "&#128227; Auto-FB: ON" : "Auto-FB: Off"}
-                        </button>
-                    </td>
-                    <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-secondary btn-sm" data-edit="${escapeHtml(r.id)}">Edit</button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-toggle="${escapeHtml(r.id)}">${r.active ? "Pause" : "Turn on"}</button>
-                        <button type="button" class="btn btn-danger btn-sm" data-delete="${escapeHtml(r.id)}">Delete</button>
-                    </td></tr>`;
-            }).join("") || `<tr><td colspan="6" style="color:var(--muted); text-align:center;">Nothing scheduled yet. Add one above.</td></tr>`;
+            const sorted = sortSpotRows(rows);
+            const activeRows = sorted.filter(r => statusOf(r)[0] !== "Ended");
+            const endedRows = sorted.filter(r => statusOf(r)[0] === "Ended");
+
+            document.getElementById("spot-tbody").innerHTML = activeRows.map(renderSpotRow).join("") || `<tr><td colspan="6" style="color:var(--muted); text-align:center;">No active or upcoming spotlights scheduled.</td></tr>`;
+
+            const aq = (document.getElementById("spot-archive-search")?.value || "").trim().toLowerCase();
+            const filteredEnded = aq
+                ? endedRows.filter(r => {
+                    const l = byId[r.listing_id];
+                    const hay = `${l?.title || ""} ${l?.business_name || ""} ${r.notes || ""}`.toLowerCase();
+                    return hay.includes(aq);
+                })
+                : endedRows;
+            const cntEl = document.getElementById("spot-archive-count");
+            if (cntEl) cntEl.textContent = filteredEnded.length;
+            const archBody = document.getElementById("spot-archive-tbody");
+            if (archBody) {
+                archBody.innerHTML = filteredEnded.map(renderSpotRow).join("") || `<tr><td colspan="6" style="color:var(--muted); text-align:center;">No ended spotlights match your search.</td></tr>`;
+            }
         }
 
         function setDaySchedulePreset(preset) {

@@ -227,11 +227,58 @@ if (@file_put_contents($target, $xml, LOCK_EX) === false) {
     exit;
 }
 
+// Ping IndexNow (Bing / Yandex / Seznam / Naver) if an IndexNow key file exists in webroot
+$indexNowStatus = 'no_key_file';
+$indexNowCode = 0;
+$keyFiles = glob(dirname(__DIR__) . '/*.txt') ?: [];
+$indexNowKey = '';
+foreach ($keyFiles as $kf) {
+    $base = basename($kf, '.txt');
+    if (preg_match('/^[a-f0-9]{16,64}$/i', $base)) {
+        $content = trim((string) @file_get_contents($kf));
+        if ($content === $base) {
+            $indexNowKey = $base;
+            break;
+        }
+    }
+}
+if ($indexNowKey !== '') {
+    $host = parse_url(WG_SITE, PHP_URL_HOST) ?: 'welcomeeg.ca';
+    $urlList = array_slice(array_map(fn($u) => $u['loc'], $urls), 0, 500);
+    $payload = json_encode([
+        'host' => $host,
+        'key' => $indexNowKey,
+        'keyLocation' => WG_SITE . '/' . $indexNowKey . '.txt',
+        'urlList' => $urlList,
+    ]);
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://api.indexnow.org/indexnow');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        curl_exec($ch);
+        $indexNowCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $indexNowStatus = ($indexNowCode >= 200 && $indexNowCode < 300) ? 'submitted' : ('http_' . $indexNowCode);
+    }
+} else {
+    [$bingCode] = wg_http_get('https://www.bing.com/ping?sitemap=' . rawurlencode(WG_SITE . '/sitemap.xml'), ['Accept: */*']);
+    $indexNowCode = $bingCode;
+    $indexNowStatus = ($bingCode >= 200 && $bingCode < 300) ? 'bing_pinged' : ('ping_http_' . $bingCode);
+}
+
 echo json_encode([
     'success' => true,
     'total_urls' => count($urls),
     'businesses' => $bizCount,
     'listings' => $listingCount,
     'press' => $pressCount,
+    'sitemap_bytes' => strlen($xml),
+    'indexnow_status' => $indexNowStatus,
+    'indexnow_http' => $indexNowCode,
     'generated_at' => gmdate('c'),
 ]);

@@ -77,6 +77,23 @@
 
             <section id="blast-console" style="display: none;">
                 <div class="card" style="margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 8px 0;">&#129302; Facebook Autoposter — Current Schedule &amp; Recent Actions</h2>
+                    <p style="margin: 0 0 12px 0; color: var(--muted); font-size: 16px;">
+                        Active daily sequence (Toronto time): <strong>7:07 AM Daily Events Digest (Today &amp; Tomorrow)</strong> + <strong>6x Daily Rotation</strong> (~8:17 AM, 10:47 AM, 1:17 PM, 3:47 PM, 6:17 PM, 8:47 PM).
+                    </p>
+                    <div id="autoposter-log-wrap" style="overflow-x:auto;margin-bottom:16px;">
+                        <p style="font-size:16px;color:var(--muted);">Loading recent autoposter activity...</p>
+                    </div>
+                    <div style="border-top:1px solid #e2e8f0;padding-top:14px;">
+                        <h3 style="margin:0 0 8px 0;font-size:18px;">&#128269; Search Any Business or Event to Trigger a Post</h3>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <input type="search" id="fb-entity-search" class="form-control" placeholder="Search business name, event title, or community..." style="max-width:440px;font-size:16px;min-height:44px;" oninput="searchFbEntities()">
+                        </div>
+                        <div id="fb-entity-results" style="display:grid;gap:8px;"></div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
                     <h1 style="margin: 0 0 6px 0;">&#128227; Facebook Post Blast</h1>
                     <p style="margin: 0 0 16px 0; color: var(--muted); max-width: 860px;">
                         Create, save, and schedule advertiser posts for the automated Facebook Page autoposter.
@@ -589,7 +606,88 @@
 
             resetForm();
             await loadAll();
+            await loadAutoposterLog();
         }
+
+        async function loadAutoposterLog() {
+            const wrap = document.getElementById("autoposter-log-wrap");
+            if (!wrap || !client) return;
+            try {
+                const { data, error } = await client
+                    .from("facebook_post_log")
+                    .select("posted_at,slot,source_table,label,target_url")
+                    .order("posted_at", { ascending: false })
+                    .limit(10);
+                if (error) throw error;
+                if (!data || !data.length) {
+                    wrap.innerHTML = `<p style="font-size:16px;color:var(--muted);">No autoposter posts logged yet.</p>`;
+                    return;
+                }
+                wrap.innerHTML = `<table class="data-table" style="width:100%;border-collapse:collapse;font-size:16px;"><thead><tr><th>Posted At</th><th>Slot</th><th>Source</th><th>Item</th></tr></thead><tbody>` +
+                    data.map(r => `<tr><td>${new Date(r.posted_at).toLocaleString()}</td><td><strong>${escapeHtml(r.slot || "auto")}</strong></td><td>${escapeHtml(r.source_table || "")}</td><td>${r.target_url ? `<a href="${escapeHtml(r.target_url)}" target="_blank" rel="noopener">${escapeHtml(r.label || r.target_url)} &#8599;</a>` : escapeHtml(r.label || "")}</td></tr>`).join("") +
+                    `</tbody></table>`;
+            } catch (err) {
+                wrap.innerHTML = `<p style="font-size:16px;color:var(--muted);">Autoposter log unavailable (${escapeHtml(err.message)}).</p>`;
+            }
+        }
+
+        let fbSearchTimer = null;
+        window.searchFbEntities = function () {
+            clearTimeout(fbSearchTimer);
+            fbSearchTimer = setTimeout(async () => {
+                const q = (document.getElementById("fb-entity-search")?.value || "").trim();
+                const out = document.getElementById("fb-entity-results");
+                if (!out) return;
+                if (q.length < 2) { out.innerHTML = ""; return; }
+                const like = `%${q}%`;
+                const [evRes, bizRes] = await Promise.all([
+                    client.from("vendor_events").select("id,title,business_name,category,slug,event_start_date,location,summary").eq("status", "approved").or(`title.ilike.${like},business_name.ilike.${like}`).limit(8),
+                    client.from("directory_listings").select("id,name,slug,category,community,location,notes").eq("status", "approved").ilike("name", like).limit(8)
+                ]);
+                const items = [
+                    ...(evRes.data || []).map(e => ({
+                        kind: "Event / Listing",
+                        title: e.title,
+                        sub: `${e.business_name || ""} • ${e.event_start_date || "Upcoming"} • ${e.location || ""}`,
+                        url: `${window.location.origin}/events/${e.slug || e.id}`,
+                        copy: `✨ ${e.title}${e.business_name ? " — " + e.business_name : ""}\n📅 ${e.event_start_date || "Happening soon"}${e.location ? " at " + e.location : ""}\n${e.summary ? "\n" + String(e.summary).slice(0, 200) : ""}\n\n👉 Details: ${window.location.origin}/events/${e.slug || e.id}`
+                    })),
+                    ...(bizRes.data || []).map(b => ({
+                        kind: "Business",
+                        title: b.name,
+                        sub: `${b.category || "Local Business"} • ${b.community || ""}`,
+                        url: `${window.location.origin}/businesses/${b.slug || b.id}`,
+                        copy: `🏪 Local Spotlight: ${b.name} (${b.community || "Local"})\n${b.notes ? String(b.notes).slice(0, 220) + "\n" : ""}\n👉 Visit page: ${window.location.origin}/businesses/${b.slug || b.id}`
+                    }))
+                ];
+                if (!items.length) {
+                    out.innerHTML = `<p style="font-size:16px;color:var(--muted);">No matching approved businesses or events found.</p>`;
+                    return;
+                }
+                window._fbSearchItems = items;
+                out.innerHTML = items.map((it, idx) => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+                        <div>
+                            <span style="font-size:13px;font-weight:800;color:#1d4ed8;text-transform:uppercase;">${escapeHtml(it.kind)}</span>
+                            <div style="font-size:17px;font-weight:800;color:#0f172a;">${escapeHtml(it.title)}</div>
+                            <div style="font-size:15px;color:#475569;">${escapeHtml(it.sub)}</div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" style="font-size:15px;min-height:44px;" onclick="loadSearchEntityToBlast(${idx})">&#128227; Load &amp; Schedule Post</button>
+                    </div>
+                `).join("");
+            }, 220);
+        };
+
+        window.loadSearchEntityToBlast = function (idx) {
+            const it = (window._fbSearchItems || [])[idx];
+            if (!it) return;
+            document.getElementById("blast-title").value = it.title;
+            document.getElementById("blast-advertiser").value = it.title;
+            document.getElementById("blast-link").value = it.url;
+            document.getElementById("blast-message").value = it.copy;
+            document.getElementById("blast-char-count").textContent = `${it.copy.length} / 3000 characters`;
+            document.getElementById("blast-form").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
         window.addEventListener("DOMContentLoaded", initPage);
     </script>
 </body>

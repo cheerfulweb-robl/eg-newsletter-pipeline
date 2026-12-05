@@ -13,7 +13,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Auto-post Welcome community content to Facebook Page")
     parser.add_argument(
         "--slot",
-        choices=["auto", "morning", "midday", "afternoon"],
+        choices=["auto", "daily_digest", "morning", "midday", "afternoon"],
         default=os.environ.get("FB_POST_SLOT", "auto"),
         help="Time-of-day slot (auto picks by Toronto local hour).",
     )

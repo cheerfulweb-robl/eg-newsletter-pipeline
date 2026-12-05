@@ -67,9 +67,11 @@ def _toronto_now(now: Optional[datetime] = None) -> datetime:
 
 def resolve_slot(requested: str = "auto", now: Optional[datetime] = None) -> str:
     slot = (requested or "auto").strip().lower()
-    if slot in ("morning", "midday", "afternoon"):
+    if slot in ("daily_digest", "morning", "midday", "afternoon"):
         return slot
     hour = _toronto_now(now).hour
+    if hour == 7:
+        return "daily_digest"
     if hour < 10:
         return "morning"
     if hour < 13:
@@ -714,6 +716,46 @@ def pick_candidate(slot: str = "auto", now: Optional[datetime] = None, skip_rece
             "limit": "300",
         },
     )
+
+    if resolved_slot == "daily_digest":
+        tomorrow_date = today + timedelta(days=1)
+        today_list: List[Dict[str, Any]] = []
+        tmrw_list: List[Dict[str, Any]] = []
+        for r in vendor_rows:
+            if _is_news_row(r) or _is_out_of_area(r) or is_expired(r, today):
+                continue
+            if category_group(r.get("category") or "") not in ("events", "community"):
+                continue
+            days = occurrence_days(r, window_start=today, window_end=tomorrow_date)
+            if today in days or str(r.get("event_start_date") or "")[:10] == today_iso:
+                today_list.append(r)
+            elif tomorrow_date in days or str(r.get("event_start_date") or "")[:10] == tomorrow_iso:
+                tmrw_list.append(r)
+        if today_list or tmrw_list:
+            site_name = _site_name()
+            events_url = with_utm(f"{_site_domain()}/events", "daily_digest")
+            lines = [f"📅 {site_name} — Events for Today & Tomorrow ({today.strftime('%b %d')}–{tomorrow_date.strftime('%b %d')})"]
+            if today_list:
+                lines.append("\n✨ TODAY:")
+                for ev in today_list[:8]:
+                    title = _clean_title(ev.get("title") or "")
+                    loc = (ev.get("location") or "").strip()
+                    lines.append(f"• {title}" + (f" ({loc})" if loc else ""))
+            if tmrw_list:
+                lines.append("\n🌅 TOMORROW:")
+                for ev in tmrw_list[:8]:
+                    title = _clean_title(ev.get("title") or "")
+                    loc = (ev.get("location") or "").strip()
+                    lines.append(f"• {title}" + (f" ({loc})" if loc else ""))
+            lines.append(f"\n👉 Full details & times: {events_url}")
+            return PostCandidate(
+                source_table="daily_digest",
+                source_id=f"digest_{today_iso}",
+                slot="daily_digest",
+                caption="\n".join(lines),
+                target_url=events_url,
+                label=f"7am Daily Events Digest ({len(today_list)} today, {len(tmrw_list)} tomorrow)",
+            )
     partner_rows = _supabase_get(
         "partners",
         {

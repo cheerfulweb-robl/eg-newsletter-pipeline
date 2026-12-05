@@ -154,7 +154,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         const resolved = dir.data && dir.data.length ? dir.data[0] : null;
         const resolvedId = resolved?.id || dirId;
         const matchRefName = resolved?.name || businessName;
-        const rawEvRows = more.error
+        let rawEvRows = more.error
           ? (await (() => {
               let fb = supabase.from('vendor_events')
                 .select('id, slug, title, category, business_name, event_date_label, event_start_date, expires_after, date_type, recurrence_rule, price_text, summary')
@@ -167,7 +167,9 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               return fb;
             })()).data || []
           : (more.data || []);
+        const NEWS_CATS = new Set(['local_news', 'municipal_news', 'news', 'press_release', 'press', 'community_update']);
         const evRows = rawEvRows.filter((row) => {
+          if (NEWS_CATS.has(String(row.category || '').toLowerCase().trim())) return false;
           if (isListingExpired(row)) return false;
           if (resolvedId && ((row.directory_listing_id && row.directory_listing_id === resolvedId) || (row.venue_directory_listing_id && row.venue_directory_listing_id === resolvedId))) return true;
           return businessesMatch(matchRefName, row.business_name) || businessesMatch(businessName, row.business_name);
@@ -228,6 +230,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               const allBizRows = archRes.data;
               if (!alive || !Array.isArray(allBizRows)) return;
               const pastOnly = allBizRows.filter((r) =>
+                !NEWS_CATS.has(String(r.category || '').toLowerCase().trim()) &&
                 isListingExpired(r) &&
                 ((r.directory_listing_id && r.directory_listing_id === resolved.id) || businessesMatch(resolved.name, r.business_name))
               );
@@ -243,8 +246,8 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
   }, [businessName, excludeId, listingProp]);
 
   const isGenericMenuRow = (item) => /^(regular menu(\s*(&|•)\s*(local\s*)?dining\s*info)?|menu\s*&\s*(local\s*)?dining\s*info|no current special(s)?|dining\s*listing)$/i.test(String(item?.title || '').trim());
-  const activeRelated = related.filter((it) => !isListingExpired(it));
-  const rawFilteredRelated = hideDiningSpecials ? activeRelated.filter((it) => kindOf(it) !== 'dining') : activeRelated;
+  const nonExpiredRelated = related.filter((it) => !isListingExpired(it));
+  const rawFilteredRelated = hideDiningSpecials ? nonExpiredRelated.filter((it) => kindOf(it) !== 'dining') : nonExpiredRelated;
   const visibleRelated = rawFilteredRelated.filter((it) => !(kindOf(it) === 'dining' && isGenericMenuRow(it)));
 
   if (!listing && visibleRelated.length === 0 && page !== 'business') return null;
@@ -256,7 +259,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
   const siteLink = listing && hasMerchantLink(listing.link)
     ? (trackedLink('directory', listing.id, page === 'business' ? 'business-page' : 'event-details-business') || safeHref(listing.link))
     : null;
-  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(east gwillimbury|, on )/i.test(`${listing.location} ${listing.community}`) ? '' : ', East Gwillimbury, ON') : '';
+  const mapQuery = listing ? [listing.name, listing.location, listing.community].filter(Boolean).join(', ') + (/(georgina|, on )/i.test(`${listing.location} ${listing.community}`) ? '' : ', Georgina, ON') : '';
 
   const eventKind = event ? kindOf(event) : '';
   const fromState = page !== 'business' ? {
@@ -647,16 +650,16 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
       })()}
 
       {(page === 'business' || page === 'dining') && listing?.id && (
-        <div className="pt-4 border-t border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-100">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-gray-900 break-words">Own or manage {listing?.name || businessName}?</p>
-            <p className="text-xs text-gray-600 mt-0.5 break-words">
+        <div className="pt-4 border-t border-gray-100 flex flex-col gap-4 bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-100 w-full">
+          <div className="w-full min-w-0">
+            <p className="text-base font-black text-gray-900 break-words">Own or manage {listing?.name || businessName}?</p>
+            <p className="text-sm text-gray-700 mt-1 break-words leading-relaxed">
               {alreadyClaimed
                 ? 'Manage your listing, post free events or specials, and view your free traffic & click reports (subject to account verification) or full advertiser analytics.'
                 : 'Claim this business to unlock free weekly & monthly view and click reports (subject to account verification), post free events, dining specials, or sales—or get full impression, view & click reporting as an advertiser.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
             {listing?.id && (
               <button
                 type="button"

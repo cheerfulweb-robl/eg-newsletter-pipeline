@@ -174,14 +174,12 @@ input, textarea, select {
   .wg-shimmer::after { display: none; }
 }
 
-/* Home's fixed mobile tab bar (lg:hidden): lift floating buttons above it */
+/* Fixed bottom navigation bar across mobile, tablet, and desktop */
 html.wg-has-bottom-bar {
   --wg-bottom-bar: calc(64px + env(safe-area-inset-bottom));
 }
-@media (min-width: 1024px) {
-  html.wg-has-bottom-bar {
-    --wg-bottom-bar: 0px;
-  }
+html.wg-has-bottom-bar body {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {

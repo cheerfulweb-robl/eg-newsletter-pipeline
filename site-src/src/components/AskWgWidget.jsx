@@ -445,27 +445,13 @@ export default function AskWgWidget() {
 
   return (
     <>
-      {/* Floating Launcher (desktop only; mobile/tablet uses Ask button in bottom nav) */}
-      {!open && (
-        <button
-          ref={launcherRef}
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open Ask WEG local discovery assistant"
-          className="hidden lg:inline-flex fixed bottom-6 right-6 z-40 items-center gap-2 px-4 py-3 rounded-full bg-[#00008b] hover:bg-blue-900 text-white font-black text-base shadow-lg border border-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00008b] transition-transform motion-reduce:transition-none hover:scale-[1.02]"
-        >
-          <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Ask WEG</span>
-        </button>
-      )}
-
-      {/* Accessible Drawer */}
+      {/* Accessible Drawer (opened via Ask button in bottom nav) */}
       {open && (
         <section
           role="dialog"
           aria-modal="true"
           aria-label="Ask WEG Local Discovery Assistant"
-          className="fixed bottom-[80px] right-3 left-3 sm:left-auto sm:right-5 lg:bottom-6 lg:right-6 sm:w-[410px] max-h-[78vh] z-50 flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
+          className="fixed bottom-[80px] right-3 left-3 sm:left-auto sm:right-5 lg:bottom-[80px] lg:right-6 sm:w-[410px] max-h-[78vh] z-50 flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
         >
           {/* Header */}
           <header className="flex items-center justify-between px-4 py-3 bg-[#00008b] text-white shrink-0">

@@ -1,11 +1,11 @@
-// Ask WEG: discovery-chat Edge Function
-// Anonymous-by-default, grounded local discovery assistant for WelcomeEG.ca.
+// Ask WG: discovery-chat Edge Function
+// Anonymous-by-default, grounded local discovery assistant for WelcomeGeorgina.ca.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const SITE_DOMAIN = Deno.env.get("SITE_DOMAIN") || "welcomeeg.ca";
-const SITE_NAME = Deno.env.get("SITE_NAME") || "Welcome EG";
-const MUNICIPALITY = Deno.env.get("SITE_MUNICIPALITY") || "East Gwillimbury";
+const SITE_DOMAIN = Deno.env.get("SITE_DOMAIN") || "welcomegeorgina.ca";
+const SITE_NAME = Deno.env.get("SITE_NAME") || "Welcome Georgina";
+const MUNICIPALITY = Deno.env.get("SITE_MUNICIPALITY") || "Georgina";
 
 const ALLOWED_ORIGINS = new Set([
   `https://${SITE_DOMAIN}`,
@@ -15,15 +15,20 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const DEFAULT_COMMUNITIES = [
-  "Holland Landing",
-  "Mount Albert",
-  "Queensville",
-  "Sharon",
-  "River Drive Park",
-  "Holt",
-  "Franklin",
+  "Jackson's Point",
+  "Roches Point",
+  "Port Bolster",
+  "Willow Beach",
+  "Island Grove",
   "Brown Hill",
-  "Ravenshoe",
+  "Keswick",
+  "Sutton",
+  "Pefferlaw",
+  "Udora",
+  "Baldwin",
+  "Belhaven",
+  "Virginia",
+  "Egypt",
 ];
 const ENV_COMMUNITIES = (Deno.env.get("SITE_COMMUNITIES") || "")
   .split(",")
@@ -34,7 +39,7 @@ const GEORGINA_COMMUNITIES = ENV_COMMUNITIES.length ? ENV_COMMUNITIES : DEFAULT_
 const STOP_WORDS = new Set([
   "what", "whats", "what's", "when", "where", "which", "who", "how", "any", "are", "is",
   "the", "a", "an", "in", "on", "at", "to", "for", "of", "and", "or", "with", "near",
-  "around", "this", "next", "coming", "upcoming", "east", "gwillimbury", "ontario", "please", "can",
+  "around", "this", "next", "coming", "upcoming", "georgina", "ontario", "please", "can",
   "you", "tell", "me", "find", "show", "things", "do", "does", "doing", "happening", "going", "places",
   "looking", "need", "want", "someone", "anyone", "best", "good", "local", "offer", "offers",
   "provide", "provides", "have", "has", "there", "that", "they", "them", "from", "into",
@@ -193,11 +198,11 @@ function detectIntentAndFilters(message: string) {
 }
 
 function buildFollowUps(intent: string, community: string | null): string[] {
-  if (intent === "promote") return ["See advertising options", "Weekend events in East Gwillimbury"];
+  if (intent === "promote") return ["See advertising options", "Weekend events in Georgina"];
   if (intent === "hamper") return ["What offers are in the Welcome Hamper?", "Upcoming community events"];
   if (intent === "dining") {
     return [
-      community ? `Any dining deals in ${community}?` : "Dining spots in Mount Albert",
+      community ? `Any dining deals in ${community}?` : "Dining spots in Sutton",
       "Weekend events",
     ];
   }
@@ -212,8 +217,9 @@ const GENERIC_QUERY_WORDS = new Set([
   "day", "days", "night", "nights", "morning", "afternoon", "evening",
   "event", "events", "dining", "eat", "food", "restaurant", "restaurants", "spots", "spot",
   "deal", "deals", "sale", "sales", "offer", "offers", "business", "businesses", "local",
-  "news", "free", "weekend", "today", "tomorrow", "week", "holland", "landing", "mount", "albert",
-  "queensville", "sharon", "river", "drive", "park", "holt", "franklin", "brown", "hill", "ravenshoe",
+  "news", "free", "weekend", "today", "tomorrow", "week", "keswick", "sutton", "pefferlaw",
+  "udora", "jackson", "jacksons", "point", "baldwin", "belhaven", "virginia", "egypt",
+  "willow", "beach", "port", "bolster", "roches", "island", "grove", "brown", "hill",
 ]);
 
 const DINING_PATTERN = /\b(?:food|dining|restaurant|restaurants|cafe|bakery|pizza|pub|bar|eatery|bistro|grill|diner|coffee|tea|ice\s*cream|catering|takeout|take-out|breakfast|brunch|lunch|dinner|kitchen|sushi|thai|chinese|indian|italian|mexican|burger|wings|chip\s*truck|fish\s*&\s*chips)\b/i;
@@ -366,23 +372,15 @@ async function fetchCandidates(filters: ReturnType<typeof detectIntentAndFilters
     : communityFiltered;
 
   const minScore = specificKeywords.length > 0 ? 15 : 20;
-  let confident = intentFiltered.filter((r) => {
+  const confident = intentFiltered.filter((r) => {
     const score = scoreRecord(r, filters, specificKeywords);
     if (score < minScore) return false;
     if (specificKeywords.length > 0) {
       const blob = `${r.title || ""} ${r.business_name || ""} ${r.summary || ""} ${r.category || ""} ${r.location || ""}`.toLowerCase();
-      return specificKeywords.every((kw) => blobMatchesKeyword(blob, kw));
+      return specificKeywords.some((kw) => blobMatchesKeyword(blob, kw));
     }
     return true;
   });
-  if (confident.length === 0 && specificKeywords.length > 1) {
-    confident = intentFiltered.filter((r) => {
-      const score = scoreRecord(r, filters, specificKeywords);
-      if (score < minScore) return false;
-      const blob = `${r.title || ""} ${r.business_name || ""} ${r.summary || ""} ${r.category || ""} ${r.location || ""}`.toLowerCase();
-      return specificKeywords.some((kw) => blobMatchesKeyword(blob, kw));
-    });
-  }
 
   confident.sort((a, b) => scoreRecord(b, filters, specificKeywords) - scoreRecord(a, filters, specificKeywords));
   return confident.slice(0, 6);
@@ -565,6 +563,131 @@ async function generateGroundedAiAnswer(
   }
 }
 
+interface AdminKbEntry {
+  keywords: string[];
+  tier: "editorial" | "admin" | "super_admin";
+  title: string;
+  path: string;
+  how: string;
+}
+
+const ADMIN_KB: AdminKbEntry[] = [
+  { keywords: ["approve", "approval", "queue", "pending", "reject", "submission"], tier: "editorial", title: "Approvals Queue", path: "/staff/admin-approvals.html", how: "Review, edit, approve, or reject pending events, dining specials, sales, and business submissions." },
+  { keywords: ["import", "url", "scrape", "link"], tier: "editorial", title: "Import from URL", path: "/staff/admin-approvals.html?view=import", how: "Paste a business, event, dining, or news URL to extract listings automatically with AI." },
+  { keywords: ["image", "photo", "flyer", "poster", "snap"], tier: "editorial", title: "Import by Image", path: "/staff/snap-read.html", how: "Upload a flyer or poster image to extract event/sale details into the queue." },
+  { keywords: ["unverified", "email verify", "confirm"], tier: "editorial", title: "Unverified Submissions", path: "/staff/unverified.html", how: "View and manage submissions waiting for email verification." },
+  { keywords: ["special edition", "newsletter", "studio"], tier: "editorial", title: "Special Edition Studio", path: "/staff/special-edition.html", how: "Compose and send a special edition community newsletter." },
+  { keywords: ["newsroom", "rss", "news calendar", "90-day"], tier: "editorial", title: "90-Day Newsroom Calendar", path: "/news/newsroom.html", how: "Browse and manage community news stories in the 90-day newsroom calendar." },
+  { keywords: ["correction", "statement"], tier: "editorial", title: "Statements of Correction", path: "/staff/corrections.html", how: "Publish or manage editorial statements of correction." },
+  { keywords: ["facebook copy", "social copy"], tier: "editorial", title: "Facebook Post Copy", path: "/staff/admin-approvals.html?view=facebook", how: "Copy ready-to-post Facebook text for approved listings." },
+  { keywords: ["business", "directory", "slug", "description", "autofill"], tier: "admin", title: "Business Directory Editor", path: "/staff/businesses.html", how: "Edit approved/pending businesses, auto-fill missing descriptions, filter by column headers, and manage directory listings." },
+  { keywords: ["claimed", "claim", "owner", "casl", "stats report", "pause report", "send now"], tier: "admin", title: "Claimed Business Manager", path: "/staff/claimed-businesses.html", how: "Inspect claimed business accounts, current & archived listings, newsletter/stats options, pause/activate/send reports now, and send CASL-compliant owner communications." },
+  { keywords: ["spotlight", "feature", "countdown", "weekend spotlight"], tier: "admin", title: "Spotlight Schedule", path: "/staff/spotlight.html", how: "Schedule current or upcoming spotlights, preview active vs potential spotlights, and toggle Facebook auto-publish." },
+  { keywords: ["sitemap", "indexnow", "google", "gsc", "search console", "seo"], tier: "admin", title: "Sitemap & IndexNow", path: "/staff/sitemap.html", how: "Regenerate sitemap.xml with a live progress bar, view pages submitted and last created date, ping IndexNow, and check Google Search Console status." },
+  { keywords: ["sponsor", "quick search"], tier: "admin", title: "Quick Search Sponsors", path: "/staff/search-sponsors.html", how: "Manage sponsored keywords in the Quick Search bar." },
+  { keywords: ["gallery", "hero", "banner"], tier: "admin", title: "Home Gallery Ads", path: "/staff/gallery.html", how: "Upload and schedule Home page photo gallery ads." },
+  { keywords: ["newsletter ad", "ad insert"], tier: "admin", title: "Newsletter Ad Inserts", path: "/staff/newsletter-ads.html", how: "Manage sponsor banners inside the weekly newsletter." },
+  { keywords: ["facebook blast", "blast", "autopost"], tier: "admin", title: "Facebook Post Blast", path: "/staff/facebook-blast.html", how: "Publish or schedule Facebook Page blasts." },
+  { keywords: ["subscriber", "subscribers", "mailing list"], tier: "admin", title: "Newsletter Subscribers", path: "/staff/subscribers.html", how: "View, search, and export newsletter subscribers." },
+  { keywords: ["test newsletter", "test email"], tier: "admin", title: "Test Newsletter Dispatch", path: "/staff/test.html", how: "Send a test newsletter to verify layout before weekly dispatch." },
+  { keywords: ["hamper", "welcome hamper", "redemption"], tier: "admin", title: "Welcome Hamper Admin", path: "/hamper/admin.html", how: "Approve Welcome Hamper business offers and resident applications." },
+  { keywords: ["source", "rss source"], tier: "admin", title: "Newsroom & RSS Sources", path: "/staff/sources.html", how: "Manage RSS feeds and municipal news sources." },
+  { keywords: ["pressroom", "press release"], tier: "admin", title: "Pressroom Releases", path: "/staff/pressroom.html", how: "Publish and manage verified local press releases." },
+  { keywords: ["trusted", "auto-approve"], tier: "admin", title: "Trusted Auto-Approve Permissions", path: "/staff/trusted-publishers.html", how: "Grant or revoke auto-approve permissions for trusted community publishers." },
+  { keywords: ["click", "clicks", "analytics"], tier: "admin", title: "Click Report", path: "/staff/clicks.html", how: "View outbound click analytics across listings and ads." },
+  { keywords: ["stats portal", "business stats"], tier: "admin", title: "Business & Admin Stats Portal", path: "/business/index.html", how: "View business performance stats and impressions." },
+  { keywords: ["lead hunter", "google import"], tier: "admin", title: "Lead Hunter (Google Import)", path: "/staff/lead-hunter.html", how: "Discover and import local businesses from Google Places." },
+  { keywords: ["audit", "crawl", "pipeline"], tier: "admin", title: "Crawl Audit & Pipeline Runner", path: "/staff/audit.html", how: "Inspect scraper crawl logs and trigger pipeline runs." },
+  { keywords: ["blacklist", "block url"], tier: "admin", title: "URL Blacklist Manager", path: "/staff/blacklist.html", how: "Block unwanted domains or URLs from being scraped." },
+  { keywords: ["backup", "recovery", "restore"], tier: "admin", title: "Full Backup & Recovery", path: "/staff/backup.html", how: "Download or restore database and site backups." },
+  { keywords: ["ask wg", "chat", "leads"], tier: "admin", title: "Ask WG Chats & Leads", path: "/staff/ask-wg.html", how: "Review visitor Ask WG conversations and captured business/hamper leads." },
+  { keywords: ["lights", "map", "york region"], tier: "admin", title: "York Region Lights", path: "/staff/maps.html", how: "Moderate community map pins and holiday lights tours." },
+  { keywords: ["create account", "new admin", "staff account", "invite admin"], tier: "super_admin", title: "Create Account (Admins)", path: "/staff/create-account.html", how: "Create or manage admin/staff accounts and role permissions (Super Admin only)." },
+];
+
+function tierAllowed(tier: string, role: string): boolean {
+  const r = role.toLowerCase().trim();
+  if (tier === "editorial") return true;
+  if (tier === "admin") return ["super_admin", "second_admin", "admin", "staff", "content_admin", "viewer"].includes(r);
+  if (tier === "super_admin") return r === "super_admin";
+  return false;
+}
+
+async function resolveSignedInRole(req: Request): Promise<{ signedIn: boolean; role: string | null }> {
+  const auth = req.headers.get("authorization") || "";
+  const m = auth.match(/^Bearer\s+(\S+)$/i);
+  if (!m) return { signedIn: false, role: null };
+  const jwt = m[1];
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || svcKey();
+  if (!anonKey || jwt === anonKey) return { signedIn: false, role: null };
+  try {
+    const uResp = await fetch(`${sbUrl()}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${jwt}` },
+    });
+    if (!uResp.ok) return { signedIn: false, role: null };
+    const u = await uResp.json();
+    if (!u?.id) return { signedIn: false, role: null };
+    const prof = await sbRest(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(u.id)}&select=role,active&limit=1`);
+    const row = Array.isArray(prof) ? prof[0] : null;
+    if (!row?.active) return { signedIn: true, role: null };
+    const role = String(row.role || "").toLowerCase().trim();
+    if (["super_admin", "second_admin", "admin", "staff", "content_admin", "editorial", "viewer"].includes(role)) {
+      return { signedIn: true, role };
+    }
+    return { signedIn: true, role: null };
+  } catch {
+    return { signedIn: false, role: null };
+  }
+}
+
+function matchAdminKnowledgeBase(message: string, role: string | null, signedIn: boolean): { answer: string; matched: boolean } {
+  const lower = message.toLowerCase();
+  const isAdminQuery = /\b(admin|staff|how do i|how to|where is|where do i|manage|manager|sitemap|indexnow|spotlight|claimed|casl|blacklist|backup|create account|approvals|lead hunter|autopost|audit)\b/i.test(lower);
+  if (!isAdminQuery) return { answer: "", matched: false };
+
+  if (!signedIn || !role) {
+    if (!signedIn) return { answer: "", matched: false };
+    return {
+      matched: true,
+      answer: "I'm sorry, your current account does not have admin or staff permissions to view or perform that action. Please send a message to a site administrator (via /contact) to request additional permissions.",
+    };
+  }
+
+  const scored = ADMIN_KB.map((entry) => {
+    let score = 0;
+    for (const kw of entry.keywords) {
+      if (lower.includes(kw)) score += kw.includes(" ") ? 3 : 2;
+    }
+    if (lower.includes(entry.title.toLowerCase())) score += 4;
+    return { entry, score };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+
+  if (scored.length === 0) {
+    const allowed = ADMIN_KB.filter((e) => tierAllowed(e.tier, role)).slice(0, 6);
+    const lines = allowed.map((e) => `- **${e.title}** (${e.path}): ${e.how}`).join("\n");
+    return {
+      matched: true,
+      answer: `Here are the ${SITE_NAME} admin tools available for your **${role}** role:\n\n${lines}`,
+    };
+  }
+
+  const permitted = scored.filter((x) => tierAllowed(x.entry.tier, role)).slice(0, 4);
+  const restricted = scored.filter((x) => !tierAllowed(x.entry.tier, role));
+
+  if (permitted.length === 0 && restricted.length > 0) {
+    return {
+      matched: true,
+      answer: `I'm sorry, your current **${role}** account does not have permission to access **${restricted[0].entry.title}** or perform that action. Please send a message to a site administrator to request additional permissions.`,
+    };
+  }
+
+  const lines = permitted.map(({ entry }) => `- **${entry.title}** (${entry.path}): ${entry.how}`).join("\n");
+  return {
+    matched: true,
+    answer: `Based on your **${role}** permissions, here is how to do that:\n\n${lines}`,
+  };
+}
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, req);
@@ -603,6 +726,21 @@ serve(async (req: Request) => {
 
   if (rate && rate.allowed === false) {
     return json({ error: "Too many questions right now. Please try again in a little while." }, 429, req);
+  }
+
+  const { signedIn, role: staffRole } = await resolveSignedInRole(req);
+  const kb = matchAdminKnowledgeBase(message, staffRole, signedIn);
+  if (kb.matched) {
+    return json({
+      answer: formatChatAnswerAsHtml(kb.answer, []),
+      intent: "admin_kb",
+      filters: { community: null, is_free: false, date_label: null },
+      results: [],
+      follow_up_questions: staffRole ? ["How do I manage claimed businesses?", "Where do I regenerate the sitemap?", "How do I schedule a spotlight?"] : [],
+      suggest_lead_type: null,
+      used_ai: false,
+      request_id: requestId,
+    }, 200, req);
   }
 
   const filters = detectIntentAndFilters(message);

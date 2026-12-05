@@ -83,6 +83,22 @@ export default function BugReportModal() {
       console.warn("Supabase bug report insert skipped:", err);
     }
 
+    // 2b. Edge Function email fallback if PHP & table both failed
+    if (!delivered && supabase) {
+      try {
+        const { error: fnErr } = await supabase.functions.invoke("send-email", {
+          body: {
+            to: reportData.recipient,
+            subject: `[Bug Report] ${reportData.page_url}`,
+            html: `<p><strong>From:</strong> ${reportData.email || "Anonymous"}</p><p><strong>Page:</strong> ${reportData.page_url}</p><p>${reportData.message}</p>`,
+          },
+        });
+        if (!fnErr) delivered = true;
+      } catch (err) {
+        console.warn("Bug report edge email fallback skipped:", err);
+      }
+    }
+
     // 3. Local fallback storage
     try {
       const existing = JSON.parse(localStorage.getItem("wg_bug_reports") || "[]");
@@ -107,20 +123,7 @@ export default function BugReportModal() {
 
   return (
     <>
-      {/* Fixed Button on Lower Left Side: Desktop only (mobile/tablet uses Bugs button in bottom nav) */}
-      <div className="hidden lg:block fixed bottom-6 left-6 z-40">
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="flex items-center gap-1.5 sm:gap-2.5 bg-slate-900/95 hover:bg-rose-700 text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-full shadow-2xl border-2 border-rose-500/80 font-black text-[11px] sm:text-xs uppercase tracking-wider transition-all duration-200 hover:scale-105 active:scale-95 group focus:outline-none focus:ring-4 focus:ring-rose-500/40"
-          title="Report an issue or bug with the website or newsletter"
-        >
-          <span className="text-base group-hover:rotate-12 transition-transform">🐞</span>
-          <span className="font-extrabold">Bug Reports</span>
-        </button>
-      </div>
-
-      {/* Modal Backdrop & Form */}
+      {/* Modal Backdrop & Form (opened via Bugs button in bottom nav) */}
       {isOpen && (
         <div
           className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-slate-950/75 pt-6 pb-8 px-4 backdrop-blur-sm animate-fadeIn"

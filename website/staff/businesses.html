@@ -143,7 +143,7 @@
                     <select id="biz-review-filter-select" class="form-control" onchange="setReviewFilter(this.value)">
                         <option value="all">All Businesses (0)</option>
                         <option value="pending">&#9203; Pending Approval (0)</option>
-                        <option value="approved">&#9989; Approved (0)</option>
+                        <option value="approved" selected>&#9989; Approved (0)</option>
                         <option value="rejected">&#10060; Rejected (0)</option>
                         <option value="needs_review">&#9888; Needs Website Review (0)</option>
                         <option value="internal_link">&#128683; Internal WG Links (0)</option>
@@ -187,7 +187,7 @@
                         <label for="biz-filter-status">Approval Status</label>
                         <select id="biz-filter-status" class="form-control">
                             <option value="all">All Statuses</option>
-                            <option value="approved">Approved</option>
+                            <option value="approved" selected>Approved</option>
                             <option value="pending">Pending</option>
                             <option value="rejected">Rejected</option>
                         </select>
@@ -724,9 +724,15 @@
         let currentUserId = null;
         let currentUserIsAdmin = false;
         let adminNotesTableReady = true;
-        let reviewFilter = "all";
+        let reviewFilter = "approved";
         let currentBizPage = 1;
         const BIZ_PAGE_SIZE = 50;
+        const colFilters = { name: "", address: "", website: "", photo: "", desc: "", contact: "", reports: "", status: "" };
+        window.setBizColFilter = function (col, val) {
+            colFilters[col] = String(val || "").trim().toLowerCase();
+            currentBizPage = 1;
+            renderBusinesses(true);
+        };
 
         const COMMUNITIES = [
             "Baldwin", "Franklin", "Brown Hill", "Egypt",
@@ -828,7 +834,7 @@
             else if (val === "sync_cats") syncBusinessesToCategories();
             else if (val === "lead_hunter") window.location.href = "/staff/lead-hunter.html";
             else if (val === "sync_scraper") syncAllDirectoryToScraper();
-            else if (val === "regen_sitemap") regenerateSitemap();
+            else if (val === "regen_sitemap") window.location.href = "/staff/sitemap.html";
             else if (val === "export_csv") exportBusinessesCsv();
         };
 
@@ -1616,7 +1622,7 @@
             await loadBusinesses();
         };
 
-        function renderBusinesses() {
+        function renderBusinesses(tbodyOnly) {
             if (reviewFilter === "claims") {
                 renderClaimsTable();
                 return;
@@ -1646,6 +1652,26 @@
                     const hay = `${b.name || ""} ${b.location || ""} ${b.community || ""} ${b.category || ""} ${b.link || ""} ${b.phone || ""} ${b.contact_email || ""}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
+                if (colFilters.name && !`${b.name || ""} ${b.slug || ""}`.toLowerCase().includes(colFilters.name)) return false;
+                if (colFilters.address && !`${b.location || ""} ${b.community || ""}`.toLowerCase().includes(colFilters.address)) return false;
+                if (colFilters.website && !String(b.link || "").toLowerCase().includes(colFilters.website)) return false;
+                if (colFilters.photo) {
+                    const hasPh = Boolean(safeImageUrl(b.image_url));
+                    if (colFilters.photo === "yes" && !hasPh) return false;
+                    if (colFilters.photo === "no" && hasPh) return false;
+                }
+                if (colFilters.desc) {
+                    const hasD = Boolean(String(b.notes || "").trim());
+                    if (colFilters.desc === "entered" && !hasD) return false;
+                    if (colFilters.desc === "missing" && hasD) return false;
+                }
+                if (colFilters.contact && !`${b.phone || ""} ${b.category || ""} ${b.contact_email || ""}`.toLowerCase().includes(colFilters.contact)) return false;
+                if (colFilters.reports) {
+                    const hasRep = Boolean(b.weekly_report_enabled === true || b.monthly_report_enabled === true);
+                    if (colFilters.reports === "yes" && !hasRep) return false;
+                    if (colFilters.reports === "no" && hasRep) return false;
+                }
+                if (colFilters.status && String(b.status || "approved").toLowerCase() !== colFilters.status) return false;
                 return true;
             });
             if (reviewFilter === "desc_review") {
@@ -1654,7 +1680,8 @@
 
             document.getElementById("shown-count").textContent = filtered.length;
             const wrap = document.getElementById("biz-table-wrap");
-            if (filtered.length === 0) {
+            const hasColFilters = Object.values(colFilters).some(Boolean);
+            if (filtered.length === 0 && !hasColFilters) {
                 wrap.innerHTML = `<p style="color:var(--muted);">No businesses match the current filters.</p>`;
                 return;
             }
@@ -1665,7 +1692,7 @@
             const pageRows = filtered.slice(startIdx, startIdx + BIZ_PAGE_SIZE);
 
             const pagerHtml = totalPages > 1 ? `
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:16px;">
                     <span style="color:var(--muted);font-weight:700;">Showing ${startIdx + 1}&ndash;${Math.min(startIdx + BIZ_PAGE_SIZE, filtered.length)} of ${filtered.length} (Page ${currentBizPage} of ${totalPages})</span>
                     <div style="display:flex;gap:6px;">
                         <button type="button" class="btn btn-secondary btn-sm" ${currentBizPage <= 1 ? "disabled" : ""} onclick="setBizPage(${currentBizPage - 1})">&larr; Previous</button>
@@ -1673,24 +1700,9 @@
                     </div>
                 </div>` : "";
 
-            wrap.innerHTML = `
-                <table class="data-table" style="width:100%;border-collapse:collapse;">
-                    <thead>
-                        <tr>
-                            <th style="width:40px;text-align:center;"><input type="checkbox" id="biz-select-all" title="Select all on this page" style="width:22px;height:22px;cursor:pointer;" onchange="toggleAllBizRows(this.checked)"></th>
-                            <th>Business &amp; Slug</th>
-                            <th>Address &amp; Community</th>
-                            <th>Website URL</th>
-                            <th>Photo</th>
-                            <th>Description</th>
-                            <th>Phone, Category &amp; Email</th>
-                            <th>Email Reports</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${pageRows.map(b => {
+            const rowsHtml = pageRows.length === 0
+                ? `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted);font-size:16px;">No businesses match these column filters.</td></tr>`
+                : pageRows.map(b => {
                             const internal = isInternalWgLink(b.link);
                             const safeLink = safeHttpUrl(b.link);
                             const missing = !String(b.link || "").trim();
@@ -1720,7 +1732,7 @@
                                 return `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;padding:2px 8px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:15px;font-weight:800;">${lbl}</span><button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;padding:6px 12px;min-height:44px;" onclick="openReviewDescModal('${escapeHtml(b.id)}')">&#128269; Review Description</button></div>`;
                             })() : "";
                             const descCell = hasDesc
-                                ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:16px;font-weight:800;">Yes</span>${originBadge}</div>${confBadge}`
+                                ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:16px;font-weight:800;">Entered</span>${originBadge}</div>${confBadge}`
                                 : `<span style="display:inline-block;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:16px;font-weight:800;">Missing</span>`;
                             return `
                                 <tr>
@@ -1728,17 +1740,6 @@
                                     <td>
                                         <strong style="font-size:18px;">${escapeHtml(b.name)}</strong>
                                         ${adminNotesByBizId[b.id] ? `<span title="Has private admin note" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#fef9c3;color:#854d0e;border:1px solid #fde047;font-size:15px;font-weight:800;">&#128274; Note</span>` : ""}
-                                        ${!String(b.notes || "").trim() ? `<span title="Missing public description" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:15px;font-weight:800;">No description</span>` : ""}
-                                        ${(() => {
-                                            const dc = descConfMap[String(b.id)];
-                                            if (!dc) return "";
-                                            const isDraft = dc.tier === "draft";
-                                            const bg = isDraft ? "#f1f5f9" : (dc.tier === "high" ? "#ecfdf5" : (dc.tier === "medium" ? "#fffbeb" : "#fef2f2"));
-                                            const fg = isDraft ? "#334155" : (dc.tier === "high" ? "#047857" : (dc.tier === "medium" ? "#b45309" : "#b91c1c"));
-                                            const bd = isDraft ? "#cbd5e1" : (dc.tier === "high" ? "#a7f3d0" : (dc.tier === "medium" ? "#fde68a" : "#fecaca"));
-                                            const lbl = isDraft ? "Draft" : (`AI: ${dc.tier === "high" ? "High" : (dc.tier === "medium" ? "Medium" : "Low")} ${dc.score}%`);
-                                            return `<span title="${escapeHtml(dc.reason || "AI extracted description")}" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:${bg};color:${fg};border:1px solid ${bd};font-size:15px;font-weight:800;">${lbl}</span> <button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;padding:6px 12px;min-height:44px;margin-top:6px;display:inline-flex;align-items:center;" onclick="openReviewDescModal('${escapeHtml(b.id)}')">&#128269; Review Description</button>`;
-                                        })()}
                                         <div style="font-size:16px;color:#64748b;margin-top:4px;">
                                             <a href="/businesses/${encodeURIComponent(b.slug || slugify(b.name))}" target="_blank" rel="noopener">/businesses/${escapeHtml(b.slug || slugify(b.name))} &#8599;</a>
                                         </div>
@@ -1772,10 +1773,51 @@
                                     </td>
                                 </tr>
                             `;
-                        }).join("")}
+                        }).join("");
+
+            const existingTbody = tbodyOnly ? document.getElementById("biz-tbody") : null;
+            const existingPager = tbodyOnly ? document.getElementById("biz-pager") : null;
+            if (existingTbody && existingPager) {
+                existingTbody.innerHTML = rowsHtml;
+                existingPager.innerHTML = pagerHtml;
+                syncBizSelectionUi();
+                return;
+            }
+
+            const hdrInputStyle = "width:100%;min-width:90px;font-size:16px;padding:6px 8px;min-height:44px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;font-weight:500;";
+            wrap.innerHTML = `
+                <table class="data-table" style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;text-align:center;"><input type="checkbox" id="biz-select-all" title="Select all on this page" style="width:22px;height:22px;cursor:pointer;" onchange="toggleAllBizRows(this.checked)"></th>
+                            <th>Business &amp; Slug</th>
+                            <th>Address &amp; Community</th>
+                            <th>Website URL</th>
+                            <th>Photo</th>
+                            <th>Description</th>
+                            <th>Phone, Category &amp; Email</th>
+                            <th>Email Reports</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        <tr id="biz-col-search-row" style="background:#f8fafc;">
+                            <th></th>
+                            <th><input type="search" aria-label="Filter Business and Slug" placeholder="Search name..." value="${escapeHtml(colFilters.name)}" oninput="setBizColFilter('name', this.value)" style="${hdrInputStyle}"></th>
+                            <th><input type="search" aria-label="Filter Address and Community" placeholder="Search address..." value="${escapeHtml(colFilters.address)}" oninput="setBizColFilter('address', this.value)" style="${hdrInputStyle}"></th>
+                            <th><input type="search" aria-label="Filter Website URL" placeholder="Search URL..." value="${escapeHtml(colFilters.website)}" oninput="setBizColFilter('website', this.value)" style="${hdrInputStyle}"></th>
+                            <th><select aria-label="Filter Photo" onchange="setBizColFilter('photo', this.value)" style="${hdrInputStyle}"><option value="" ${!colFilters.photo ? "selected" : ""}>All</option><option value="yes" ${colFilters.photo === "yes" ? "selected" : ""}>Yes</option><option value="no" ${colFilters.photo === "no" ? "selected" : ""}>No</option></select></th>
+                            <th><select aria-label="Filter Description" onchange="setBizColFilter('desc', this.value)" style="${hdrInputStyle}"><option value="" ${!colFilters.desc ? "selected" : ""}>All</option><option value="entered" ${colFilters.desc === "entered" ? "selected" : ""}>Entered</option><option value="missing" ${colFilters.desc === "missing" ? "selected" : ""}>Missing</option></select></th>
+                            <th><input type="search" aria-label="Filter Phone, Category, Email" placeholder="Search contact..." value="${escapeHtml(colFilters.contact)}" oninput="setBizColFilter('contact', this.value)" style="${hdrInputStyle}"></th>
+                            <th><select aria-label="Filter Email Reports" onchange="setBizColFilter('reports', this.value)" style="${hdrInputStyle}"><option value="" ${!colFilters.reports ? "selected" : ""}>All</option><option value="yes" ${colFilters.reports === "yes" ? "selected" : ""}>ON</option><option value="no" ${colFilters.reports === "no" ? "selected" : ""}>OFF</option></select></th>
+                            <th><select aria-label="Filter Status" onchange="setBizColFilter('status', this.value)" style="${hdrInputStyle}"><option value="" ${!colFilters.status ? "selected" : ""}>All</option><option value="approved" ${colFilters.status === "approved" ? "selected" : ""}>Approved</option><option value="pending" ${colFilters.status === "pending" ? "selected" : ""}>Pending</option><option value="rejected" ${colFilters.status === "rejected" ? "selected" : ""}>Rejected</option></select></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="biz-tbody">
+                        ${rowsHtml}
                     </tbody>
                 </table>
-                ${pagerHtml}
+                <div id="biz-pager">${pagerHtml}</div>
             `;
             syncBizSelectionUi();
         }

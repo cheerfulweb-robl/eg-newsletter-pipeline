@@ -422,6 +422,8 @@ function Home() {
   // Paid "Try searching" keywords that are live right now (staff/search-sponsors.html)
   const [searchSponsors, setSearchSponsors] = useState([]);
   const [scheduledSpotlightIds, setScheduledSpotlightIds] = useState([]);
+  const [scheduledSpotlightRows, setScheduledSpotlightRows] = useState([]);
+  const [spotlightCountdown, setSpotlightCountdown] = useState(8);
   const [spotlightRotIdx, setSpotlightRotIdx] = useState(() => {
     try {
       const prev = parseInt(localStorage.getItem('wg_spotlight_display_count') || '0', 10) || 0;
@@ -441,25 +443,39 @@ function Home() {
       if (alive && !error && Array.isArray(data)) setSearchSponsors(data);
     }).catch(() => {});
     // Admin-scheduled spotlight listings (staff/spotlight.html), rotated evenly when > 1 are active
-    supabase.rpc('wg_active_spotlights').then(({ data, error }) => {
-      if (!alive) return;
-      if (!error && Array.isArray(data)) {
-        const ids = data.filter((id) => typeof id === 'string' && id);
-        setScheduledSpotlightIds(ids);
-        return;
+    const loadScheduledSpotlights = async () => {
+      let ids = [];
+      try {
+        const { data, error } = await supabase.rpc('wg_active_spotlights');
+        if (!error && Array.isArray(data)) {
+          ids = data.filter((id) => typeof id === 'string' && id);
+        } else {
+          const { data: single, error: singleErr } = await supabase.rpc('wg_active_spotlight');
+          if (!singleErr && typeof single === 'string' && single) ids = [single];
+        }
+      } catch (_) {
+        try {
+          const { data: single, error: singleErr } = await supabase.rpc('wg_active_spotlight');
+          if (!singleErr && typeof single === 'string' && single) ids = [single];
+        } catch (_) {}
       }
-      supabase.rpc('wg_active_spotlight').then(({ data: single, error: singleErr }) => {
-        if (alive && !singleErr && typeof single === 'string' && single) {
-          setScheduledSpotlightIds([single]);
-        }
-      }).catch(() => {});
-    }).catch(() => {
-      supabase.rpc('wg_active_spotlight').then(({ data: single, error: singleErr }) => {
-        if (alive && !singleErr && typeof single === 'string' && single) {
-          setScheduledSpotlightIds([single]);
-        }
-      }).catch(() => {});
-    });
+      if (!alive) return;
+      setScheduledSpotlightIds(ids);
+      if (ids.length > 0) {
+        try {
+          const { data: rows } = await supabase
+            .from('vendor_events')
+            .select(PUBLIC_LISTING_COLUMNS)
+            .in('id', ids)
+            .eq('status', 'approved');
+          if (alive && Array.isArray(rows)) {
+            const byId = new Map(rows.map((r) => [r.id, r]));
+            setScheduledSpotlightRows(ids.map((id) => byId.get(id)).filter(Boolean));
+          }
+        } catch (_) {}
+      }
+    };
+    loadScheduledSpotlights();
     return () => { alive = false; };
   }, []);
 
@@ -943,43 +959,73 @@ function Home() {
   }, [allEvents]);
 
   const activeScheduledSpotlights = useMemo(() => {
-    if (!scheduledSpotlightIds.length) return [];
-    return scheduledSpotlightIds
-      .map((id) => suggestionRows.find((e) => e.id === id))
-      .filter(Boolean);
-  }, [scheduledSpotlightIds, suggestionRows]);
+    const out = [];
+    const seen = new Set();
+    for (const row of scheduledSpotlightRows) {
+      if (row && !seen.has(row.id)) { seen.add(row.id); out.push(row); }
+    }
+    for (const id of scheduledSpotlightIds) {
+      if (seen.has(id)) continue;
+      const found = suggestionRows.find((e) => e.id === id) || allEvents.find((e) => e.id === id);
+      if (found) { seen.add(found.id); out.push(found); }
+    }
+    return out;
+  }, [scheduledSpotlightRows, scheduledSpotlightIds, suggestionRows, allEvents]);
+
+  const spotlightPool = useMemo(() => {
+    const pool = [...activeScheduledSpotlights];
+    const seen = new Set(pool.map((x) => x.id));
+    const torontoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Toronto' }));
+    const pad = (n) => String(n).padStart(2, '0');
+    const todayIso = `${torontoNow.getFullYear()}-${pad(torontoNow.getMonth() + 1)}-${pad(torontoNow.getDate())}`;
+    const tmrw = new Date(torontoNow);
+    tmrw.setDate(tmrw.getDate() + 1);
+    const tmrwIso = `${tmrw.getFullYear()}-${pad(tmrw.getMonth() + 1)}-${pad(tmrw.getDate())}`;
+
+    const todayEvents = (allEvents || []).filter((e) => e && e.event_start_date === todayIso && !seen.has(e.id));
+    const tmrwEvents = (allEvents || []).filter((e) => e && e.event_start_date === tmrwIso && !seen.has(e.id));
+    const fallbackEvents = todayEvents.length > 0
+      ? todayEvents.slice(0, 3)
+      : tmrwEvents.length > 0
+        ? tmrwEvents.slice(0, 3)
+        : (thisWeekendEvents || []).filter((e) => e && !seen.has(e.id)).slice(0, 3);
+
+    for (const ev of fallbackEvents) {
+      if (!seen.has(ev.id)) {
+        seen.add(ev.id);
+        pool.push(ev);
+      }
+    }
+
+    if (pool.length === 0 && allEvents && allEvents.length > 0) {
+      const featuredList = allEvents.filter((e) => e.is_featured === true || e.featured === true || e.is_spotlight === true);
+      if (featuredList.length > 0) pool.push(featuredList[0]);
+      else pool.push(allEvents[0]);
+    }
+    return pool;
+  }, [activeScheduledSpotlights, allEvents, thisWeekendEvents]);
 
   useEffect(() => {
-    if (activeScheduledSpotlights.length <= 1) return undefined;
-    const timer = setInterval(() => {
-      setSpotlightRotIdx((prev) => prev + 1);
-    }, 8000);
-    return () => clearInterval(timer);
-  }, [activeScheduledSpotlights.length]);
-
-  const scheduledSpotlightId = activeScheduledSpotlights.length
-    ? activeScheduledSpotlights[spotlightRotIdx % activeScheduledSpotlights.length].id
-    : null;
-
-  const featuredWeekendSpotlight = useMemo(() => {
-    // 0. A listing an admin scheduled for right now (rotates evenly when multiple are scheduled)
-    if (activeScheduledSpotlights.length > 0) {
-      return activeScheduledSpotlights[spotlightRotIdx % activeScheduledSpotlights.length];
-    }
-    if (!allEvents || allEvents.length === 0) return null;
-    // 1. Check if admin explicitly marked an event as featured (latest selection takes precedent)
-    const featuredList = allEvents.filter(e => e.is_featured === true || e.featured === true || e.is_spotlight === true);
-    if (featuredList.length > 0) {
-      featuredList.sort((a, b) => {
-        const da = a.featured_at || a.updated_at || a.created_at || '';
-        const db = b.featured_at || b.updated_at || b.created_at || '';
-        return db.localeCompare(da);
+    if (spotlightPool.length <= 1) return undefined;
+    setSpotlightCountdown(8);
+    const tick = setInterval(() => {
+      setSpotlightCountdown((sec) => {
+        if (sec <= 1) {
+          setSpotlightRotIdx((prev) => prev + 1);
+          return 8;
+        }
+        return sec - 1;
       });
-      return featuredList[0];
-    }
-    // If admin unselected or cleared, do not force an unselected event
-    return null;
-  }, [allEvents, activeScheduledSpotlights, spotlightRotIdx]);
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [spotlightPool.length]);
+
+  const featuredWeekendSpotlight = spotlightPool.length > 0
+    ? spotlightPool[spotlightRotIdx % spotlightPool.length]
+    : null;
+  const scheduledSpotlightId = featuredWeekendSpotlight && activeScheduledSpotlights.some((s) => s.id === featuredWeekendSpotlight.id)
+    ? featuredWeekendSpotlight.id
+    : null;
 
 
 
@@ -1879,10 +1925,10 @@ function Home() {
               <div className="space-y-1.5">
                 <div className="wg-shimmer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lake-950 text-sun-300 text-xs font-black uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{scheduledSpotlightId ? "Today's Featured Spotlight" : 'Featured Weekend Spotlight'}</span>
-                  {activeScheduledSpotlights.length > 1 && (
-                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/15 text-white text-xs">
-                      {(spotlightRotIdx % activeScheduledSpotlights.length) + 1}/{activeScheduledSpotlights.length}
+                  <span>{scheduledSpotlightId ? "Today's Featured Spotlight" : "Today & Tomorrow Spotlight"}</span>
+                  {spotlightPool.length > 1 && (
+                    <span className="ml-1 px-2 py-0.5 rounded-full bg-white/15 text-white text-xs">
+                      {(spotlightRotIdx % spotlightPool.length) + 1}/{spotlightPool.length} &bull; Next in {spotlightCountdown}s
                     </span>
                   )}
                 </div>
@@ -1897,14 +1943,14 @@ function Home() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch gap-2 shrink-0 self-stretch sm:self-auto">
-                {activeScheduledSpotlights.length > 1 && (
+                {spotlightPool.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setSpotlightRotIdx((prev) => prev + 1)}
+                    onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(8); }}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-xs uppercase tracking-wider transition-colors"
-                    title="Show next scheduled spotlight"
+                    title="Show next spotlight"
                   >
-                    Next ({(spotlightRotIdx % activeScheduledSpotlights.length) + 1}/{activeScheduledSpotlights.length}) &rarr;
+                    Next ({(spotlightRotIdx % spotlightPool.length) + 1}/{spotlightPool.length}) &rarr;
                   </button>
                 )}
                 <Link
