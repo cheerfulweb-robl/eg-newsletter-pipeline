@@ -1942,36 +1942,35 @@ function Home() {
                   )}
                 </p>
               </div>
-              <div className="flex flex-row items-center gap-3 shrink-0 self-stretch sm:self-auto justify-end">
+              <div className="flex flex-row items-center gap-3 sm:gap-4 shrink-0 self-stretch sm:self-auto justify-center lg:justify-end">
                 {spotlightPool.length > 1 && (
                   <button
                     type="button"
                     onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(30); }}
-                    className="relative w-16 h-16 min-w-[64px] min-h-[64px] rounded-full flex items-center justify-center bg-lake-950/35 hover:bg-lake-950/55 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white"
+                    className="relative w-16 h-16 min-w-[64px] min-h-[64px] lg:w-32 lg:h-32 lg:min-w-[128px] lg:min-h-[128px] rounded-full flex items-center justify-center bg-lake-950/35 hover:bg-lake-950/55 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white shrink-0"
                     title={`Next spotlight (${spotlightCountdown}s remaining — click to advance)`}
                     aria-label={`Next spotlight, ${spotlightCountdown} seconds remaining`}
                   >
-                    <svg viewBox="0 0 64 64" className="w-16 h-16 -rotate-90" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90" aria-hidden="true">
                       {Array.from({ length: 30 }).map((_, idx) => {
                         const isActive = idx < spotlightCountdown;
                         return (
                           <line
                             key={idx}
                             x1="32"
-                            y1="4"
+                            y1="3.5"
                             x2="32"
-                            y2="11"
+                            y2="9.5"
                             stroke={isActive ? '#ffffff' : 'rgba(226, 232, 240, 0.32)'}
-                            strokeWidth="2.4"
+                            strokeWidth="2.2"
                             strokeLinecap="round"
                             transform={`rotate(${idx * 12} 32 32)`}
                           />
                         );
                       })}
                     </svg>
-                    <span className="absolute inset-0 flex flex-col items-center justify-center leading-none text-white pointer-events-none">
-                      <span className="text-lg font-black tabular-nums">{spotlightCountdown}</span>
-                      <span className="text-xs font-bold uppercase tracking-wider opacity-90">sec</span>
+                    <span className="absolute inset-0 flex items-center justify-center leading-none text-white pointer-events-none">
+                      <span className="text-xl lg:text-4xl font-black tabular-nums">{spotlightCountdown}</span>
                     </span>
                   </button>
                 )}
