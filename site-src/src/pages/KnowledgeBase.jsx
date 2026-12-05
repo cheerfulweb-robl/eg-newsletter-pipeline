@@ -211,7 +211,7 @@ export default function KnowledgeBase() {
                   Ask WEG — Local Discovery Chatbot
                 </h2>
                 <p className="text-sm text-gray-600 mt-1 max-w-3xl leading-relaxed">
-                  Click the <strong>Ask WEG</strong> button fixed at the bottom-right corner of any page (80px above the bottom nav bar on mobile) to search current events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally. Site search forgives typos, phonetic spellings, filler words, and everyday synonyms—and if a search ever finds 0 matches, clickable <strong>&ldquo;Did you mean&hellip;?&rdquo;</strong> suggestions and a 1-tap pre-filled <strong>Ask WEG</strong> button help you find what you need right away. All site text is locked at a 16px minimum for readability.
+                  Tap or click the <strong>Ask</strong> button in the bottom navigation bar on any page (mobile, tablet, or desktop) to search current events, dining specials, local deals, businesses, and Welcome Hamper perks conversationally. Signed-in staff and admins can also ask &ldquo;How do I&hellip;&rdquo; questions scoped to their account permissions. Site search forgives typos, phonetic spellings, filler words, and everyday synonyms—and if a search ever finds 0 matches, clickable <strong>&ldquo;Did you mean&hellip;?&rdquo;</strong> suggestions and a 1-tap pre-filled <strong>Ask WEG</strong> button help you find what you need right away. All site text is locked at a 16px minimum for readability.
                 </p>
               </div>
             </div>

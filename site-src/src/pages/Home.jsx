@@ -423,7 +423,7 @@ function Home() {
   const [searchSponsors, setSearchSponsors] = useState([]);
   const [scheduledSpotlightIds, setScheduledSpotlightIds] = useState([]);
   const [scheduledSpotlightRows, setScheduledSpotlightRows] = useState([]);
-  const [spotlightCountdown, setSpotlightCountdown] = useState(8);
+  const [spotlightCountdown, setSpotlightCountdown] = useState(30);
   const [spotlightRotIdx, setSpotlightRotIdx] = useState(() => {
     try {
       const prev = parseInt(localStorage.getItem('wg_spotlight_display_count') || '0', 10) || 0;
@@ -1007,12 +1007,12 @@ function Home() {
 
   useEffect(() => {
     if (spotlightPool.length <= 1) return undefined;
-    setSpotlightCountdown(8);
+    setSpotlightCountdown(30);
     const tick = setInterval(() => {
       setSpotlightCountdown((sec) => {
         if (sec <= 1) {
           setSpotlightRotIdx((prev) => prev + 1);
-          return 8;
+          return 30;
         }
         return sec - 1;
       });
@@ -1928,7 +1928,7 @@ function Home() {
                   <span>{scheduledSpotlightId ? "Today's Featured Spotlight" : "Today & Tomorrow Spotlight"}</span>
                   {spotlightPool.length > 1 && (
                     <span className="ml-1 px-2 py-0.5 rounded-full bg-white/15 text-white text-xs">
-                      {(spotlightRotIdx % spotlightPool.length) + 1}/{spotlightPool.length} &bull; Next in {spotlightCountdown}s
+                      {(spotlightRotIdx % spotlightPool.length) + 1}/{spotlightPool.length}
                     </span>
                   )}
                 </div>
@@ -1942,15 +1942,37 @@ function Home() {
                   )}
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row items-stretch gap-2 shrink-0 self-stretch sm:self-auto">
+              <div className="flex flex-row items-center gap-3 shrink-0 self-stretch sm:self-auto justify-end">
                 {spotlightPool.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(8); }}
-                    className="min-h-[44px] inline-flex items-center justify-center px-4 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-xs uppercase tracking-wider transition-colors"
-                    title="Show next spotlight"
+                    onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(30); }}
+                    className="relative w-16 h-16 min-w-[64px] min-h-[64px] rounded-full flex items-center justify-center bg-lake-950/35 hover:bg-lake-950/55 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white"
+                    title={`Next spotlight (${spotlightCountdown}s remaining — click to advance)`}
+                    aria-label={`Next spotlight, ${spotlightCountdown} seconds remaining`}
                   >
-                    Next ({(spotlightRotIdx % spotlightPool.length) + 1}/{spotlightPool.length}) &rarr;
+                    <svg viewBox="0 0 64 64" className="w-16 h-16 -rotate-90" aria-hidden="true">
+                      {Array.from({ length: 30 }).map((_, idx) => {
+                        const isActive = idx < spotlightCountdown;
+                        return (
+                          <line
+                            key={idx}
+                            x1="32"
+                            y1="4"
+                            x2="32"
+                            y2="11"
+                            stroke={isActive ? '#ffffff' : 'rgba(226, 232, 240, 0.32)'}
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            transform={`rotate(${idx * 12} 32 32)`}
+                          />
+                        );
+                      })}
+                    </svg>
+                    <span className="absolute inset-0 flex flex-col items-center justify-center leading-none text-white pointer-events-none">
+                      <span className="text-lg font-black tabular-nums">{spotlightCountdown}</span>
+                      <span className="text-xs font-bold uppercase tracking-wider opacity-90">sec</span>
+                    </span>
                   </button>
                 )}
                 <Link
