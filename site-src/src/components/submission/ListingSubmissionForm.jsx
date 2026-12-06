@@ -37,6 +37,7 @@ import { phoneProblem } from '../../utils/phone';
 import ImageUpload from '../ImageUpload';
 import AgreementCheckboxes from '../AgreementCheckboxes';
 import SchedulePicker from './SchedulePicker';
+import ConnectedBusinessItems from './ConnectedBusinessItems';
 import {
   GuidedField,
   GuidedProgressBar,
@@ -187,6 +188,20 @@ const KINDS = {
   }
 };
 
+function defaultExpiry90Days() {
+  const d = new Date();
+  d.setDate(d.getDate() + 90);
+  return d.toISOString().slice(0, 10);
+}
+
+function fmtMetaDate(val) {
+  if (!val) return '—';
+  const s = String(val).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(`${s}T12:00:00Z`);
+  return isNaN(d) ? s : d.toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function emptyFields(initialRow = null) {
   if (initialRow) {
     const contactParts = String(initialRow.contact_name || '').trim().split(/\s+/);
@@ -233,6 +248,7 @@ function emptyFields(initialRow = null) {
       venueName: initialRow.venue_name || '',
       venueDirectoryListingId: initialRow.venue_directory_listing_id || null,
       associateVenuePage: Boolean(initialRow.venue_directory_listing_id),
+      expiresAfter: initialRow.expires_after ? String(initialRow.expires_after).slice(0, 10) : defaultExpiry90Days(),
     };
   }
   return {
@@ -272,6 +288,7 @@ function emptyFields(initialRow = null) {
     venueName: '',
     venueDirectoryListingId: null,
     associateVenuePage: false,
+    expiresAfter: defaultExpiry90Days(),
   };
 }
 
@@ -1286,6 +1303,9 @@ export default function ListingSubmissionForm({
         if (!f.community) return fail('Please choose your community.', 'community');
         if (!String(f.summary || '').trim()) return fail('Please add a description.', 'summary');
       }
+      if (!String(f.expiresAfter || '').trim()) {
+        return fail('Please choose an expiry date (defaults to 90 days).', 'expiresAfter');
+      }
       setSubmitting(true);
       try {
         const cleanLink = f.link.trim() ? normalizeLink(f.link) : '';
@@ -1307,7 +1327,7 @@ export default function ListingSubmissionForm({
           contact_phone: String(f.phone || '').trim(),
           event_date_label: sched.label || initialRow.event_date_label,
           event_start_date: sched.startDate || initialRow.event_start_date,
-          expires_after: sched.expiresAfter !== undefined ? sched.expiresAfter : initialRow.expires_after,
+          expires_after: String(f.expiresAfter).trim(),
           date_type: sched.dateType || initialRow.date_type,
           recurrence_rule: sched.recurrenceRule !== undefined ? sched.recurrenceRule : initialRow.recurrence_rule,
           confirmer_role: f.confirmerRole || null,
@@ -1520,6 +1540,14 @@ export default function ListingSubmissionForm({
       };
     }
 
+    if (!String(f.expiresAfter || '').trim()) {
+      return fail('Please choose an expiry date (defaults to 90 days).', 'expiresAfter');
+    }
+    sched = {
+      ...sched,
+      expiresAfter: String(f.expiresAfter).trim(),
+    };
+
     setSubmitting(true);
     try {
       const isBlankTitle = !cleanTitle(f.title);
@@ -1549,6 +1577,8 @@ export default function ListingSubmissionForm({
       if (isAdmin && activeKind === 'event' && f.isSpotlight) payload.is_spotlight = true;
       if (matchedDirectoryBiz && matchedDirectoryBiz.id) {
         payload.directory_listing_id = matchedDirectoryBiz.id;
+      } else if (initialRow?.directory_listing_id) {
+        payload.directory_listing_id = initialRow.directory_listing_id;
       }
       if (Array.isArray(f.galleryUrls) && f.galleryUrls.length) {
         payload.gallery_urls = f.galleryUrls.slice(0, 6);
@@ -2201,22 +2231,56 @@ export default function ListingSubmissionForm({
             </div>
           </div>
         ) : (
-          <GuidedField
-            fieldState={guided.fieldStates.schedule}
-            required={isFieldRequired(activeKind, 'schedule', isAdmin)}
-            isAdmin={isAdmin}
-            error={errField === 'schedule' ? error?.message : null}
-          >
-            <SchedulePicker
-              kind={activeKind}
-              value={schedule}
-              onChange={(next) => {
-                markUserEdited('schedule');
-                setSchedule(next);
-              }}
-              idPrefix={`${activeKind}-sched`}
-            />
-          </GuidedField>
+          <div className="space-y-4">
+            <GuidedField
+              fieldState={guided.fieldStates.schedule}
+              required={isFieldRequired(activeKind, 'schedule', isAdmin)}
+              isAdmin={isAdmin}
+              error={errField === 'schedule' ? error?.message : null}
+            >
+              <SchedulePicker
+                kind={activeKind}
+                value={schedule}
+                onChange={(next) => {
+                  markUserEdited('schedule');
+                  setSchedule(next);
+                }}
+                idPrefix={`${activeKind}-sched`}
+              />
+            </GuidedField>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
+              {isEdit && initialRow && (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-bold text-slate-600 pb-2 border-b border-slate-200">
+                  <span>Added: <strong className="text-slate-900">{fmtMetaDate(initialRow.created_at)}</strong></span>
+                  <span>Last Updated: <strong className="text-slate-900">{fmtMetaDate(initialRow.updated_at || initialRow.created_at)}</strong></span>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div className="flex-1 min-w-0">
+                  <label htmlFor={`${activeKind}-expires-after`} className="block text-xs font-black uppercase tracking-wider text-gray-800 mb-1.5">
+                    Expiry Date <span className="text-rose-600">*</span>{' '}
+                    <span className="text-gray-500 font-normal normal-case">(Required — defaults to 90 days, editable to any date)</span>
+                  </label>
+                  <input
+                    id={`${activeKind}-expires-after`}
+                    type="date"
+                    required
+                    value={f.expiresAfter}
+                    onChange={onInput('expiresAfter')}
+                    className={INPUT}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => set('expiresAfter')(defaultExpiry90Days())}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-black text-slate-800 shrink-0 cursor-pointer"
+                >
+                  Reset to +90 Days
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2854,6 +2918,15 @@ export default function ListingSubmissionForm({
             <p className="text-sm font-semibold text-white/95 mt-0.5 break-words">{error.message}</p>
           </div>
         </div>
+      )}
+
+      {activeKind === 'business' && isEdit && initialRow?.id && (
+        <ConnectedBusinessItems
+          businessId={initialRow.id}
+          businessName={f.businessName || initialRow.name}
+          isAdmin={isAdmin}
+          currentReturnUrl={typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : '/staff/businesses.html'}
+        />
       )}
 
       {/* Submit Bar */}

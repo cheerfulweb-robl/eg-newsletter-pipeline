@@ -289,18 +289,16 @@
     }
 
     /**
-     * Opens the single amalgamated React Unified Form (/submission?embed=1) inside a modal.
+     * Opens the single amalgamated React Unified Form (/submission?workspace=1) as a full-page workspace
+     * instead of a cramped modal iframe.
      */
     async function open(opts = {}) {
-        injectStyles();
         const role = opts.role === "owner" ? "owner" : "admin";
         const isEdit = opts.mode === "edit" && Boolean(opts.record);
         const goal = ["event", "dining", "sale", "business"].includes(opts.goal) ? opts.goal : "event";
         const rec = opts.record || null;
         const adminEmail = opts.adminEmail || ADMIN_FALLBACK_EMAIL;
-
-        const existing = document.getElementById("wg-uf-overlay");
-        if (existing) existing.remove();
+        const returnUrl = opts.returnUrl || (window.location.pathname + window.location.search);
 
         try {
             sessionStorage.setItem("wg_embed_form_init", JSON.stringify({
@@ -308,50 +306,24 @@
                 mode: isEdit ? "edit" : "create",
                 role,
                 record: rec,
-                adminEmail
+                adminEmail,
+                businessId: opts.businessId || "",
+                businessName: opts.businessName || "",
+                returnUrl
             }));
         } catch (_) {}
 
-        const overlay = document.createElement("div");
-        overlay.id = "wg-uf-overlay";
-        overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;";
-        overlay.innerHTML = `
-            <div role="dialog" aria-modal="true" aria-label="Unified Listing Form" style="position:relative;width:100%;max-width:980px;height:min(92vh,900px);background:#ffffff;border-radius:20px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.45);overflow:hidden;display:flex;flex-direction:column;">
-                <button type="button" id="wg-uf-close" aria-label="Close form" style="position:absolute;top:10px;right:12px;z-index:10;min-width:44px;min-height:44px;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:22px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);">&times;</button>
-                <iframe id="wg-uf-iframe" title="Unified Listing Form" src="/submission?tab=${encodeURIComponent(goal)}&embed=1" style="width:100%;height:100%;border:0;flex:1;background:#ffffff;"></iframe>
-            </div>
-        `;
+        const params = new URLSearchParams();
+        params.set("tab", goal);
+        params.set("workspace", "1");
+        params.set("mode", isEdit ? "edit" : "create");
+        params.set("role", role);
+        if (rec && rec.id) params.set("id", String(rec.id));
+        if (opts.businessId) params.set("businessId", String(opts.businessId));
+        if (opts.businessName) params.set("businessName", String(opts.businessName));
+        if (returnUrl) params.set("return", returnUrl);
 
-        function closeModal() {
-            window.removeEventListener("message", onMessage);
-            document.removeEventListener("keydown", onKeyDown);
-            try { sessionStorage.removeItem("wg_embed_form_init"); } catch (_) {}
-            overlay.remove();
-        }
-
-        function onKeyDown(ev) {
-            if (ev.key === "Escape") closeModal();
-        }
-
-        function onMessage(ev) {
-            if (ev.origin !== window.location.origin) return;
-            const d = ev.data || {};
-            if (d.type === "wg_unified_saved") {
-                closeModal();
-                if (opts.onSaved) opts.onSaved(d.row, d.meta);
-            } else if (d.type === "wg_unified_deleted") {
-                closeModal();
-                if (opts.onDeleted) opts.onDeleted(rec && rec.id, { goal });
-            } else if (d.type === "wg_unified_cancel") {
-                closeModal();
-            }
-        }
-
-        window.addEventListener("message", onMessage);
-        document.addEventListener("keydown", onKeyDown);
-        overlay.querySelector("#wg-uf-close").onclick = closeModal;
-        overlay.addEventListener("click", (ev) => { if (ev.target === overlay) closeModal(); });
-        document.body.appendChild(overlay);
+        window.location.assign(`/submission?${params.toString()}`);
     }
 
     window.WGUnifiedForm = { open, enhanceForm };

@@ -1,27 +1,37 @@
 import React from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, Store, ArrowLeft } from 'lucide-react';
 import SubmitEvent from './SubmitEvent.jsx';
 import SubmitSale from './SubmitSale.jsx';
 import SubmitDining from './SubmitDining.jsx';
 import ListingSubmissionForm from '../components/submission/ListingSubmissionForm.jsx';
+import { supabase } from '../supabaseClient';
 
 export default function MultiSubmission() {
   const location = useLocation();
+  const navigate = useNavigate();
   const params = useParams();
   const searchParams = new URLSearchParams(location.search);
   const isEmbed = searchParams.get('embed') === '1';
+  const isWorkspace = searchParams.get('workspace') === '1';
+  const paramId = searchParams.get('id') || '';
+  const paramMode = searchParams.get('mode') || '';
+  const paramRole = searchParams.get('role') || '';
+  const paramReturn = searchParams.get('return') || '';
+  const paramBusinessId = searchParams.get('businessId') || '';
+  const paramBusinessName = searchParams.get('businessName') || '';
+
   const embedInit = React.useMemo(() => {
-    if (!isEmbed || typeof window === 'undefined') return null;
+    if ((!isEmbed && !isWorkspace) || typeof window === 'undefined') return null;
     try {
       const raw = sessionStorage.getItem('wg_embed_form_init');
       return raw ? JSON.parse(raw) : null;
     } catch (_) {
       return null;
     }
-  }, [isEmbed]);
+  }, [isEmbed, isWorkspace, location.search]);
 
-  const rawTab = String(embedInit?.goal || params.tab || searchParams.get('tab') || 'events').toLowerCase();
+  const rawTab = String(params.tab || searchParams.get('tab') || embedInit?.goal || 'events').toLowerCase();
   const tab = rawTab.startsWith('sale')
     ? 'sales'
     : rawTab.startsWith('dining') || rawTab.startsWith('restaurant')
@@ -31,6 +41,44 @@ export default function MultiSubmission() {
     : 'events';
   const tabLabel = tab === 'sales' ? 'Sales' : tab === 'dining' ? 'Dining' : tab === 'business' ? 'Business' : 'Event';
   const embedKind = tab === 'sales' ? 'sale' : tab === 'dining' ? 'dining' : tab === 'business' ? 'business' : 'event';
+
+  // In full-page workspace mode, load record from sessionStorage or fetch by ?id= so reloads/deep-links work.
+  const cachedRecord = embedInit?.record && (!paramId || String(embedInit.record.id) === String(paramId))
+    ? embedInit.record
+    : null;
+  const [fetchedRecord, setFetchedRecord] = React.useState(cachedRecord);
+  const [loadingRecord, setLoadingRecord] = React.useState(Boolean(isWorkspace && paramId && !cachedRecord));
+
+  React.useEffect(() => {
+    if (!isWorkspace) return;
+    if (cachedRecord) {
+      setFetchedRecord(cachedRecord);
+      setLoadingRecord(false);
+      return;
+    }
+    if (!paramId) {
+      setFetchedRecord(null);
+      setLoadingRecord(false);
+      return;
+    }
+    let alive = true;
+    setLoadingRecord(true);
+    const table = embedKind === 'business' ? 'directory_listings' : 'vendor_events';
+    supabase
+      .from(table)
+      .select('*')
+      .eq('id', paramId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!alive) return;
+        setFetchedRecord(data || null);
+        setLoadingRecord(false);
+      })
+      .catch(() => {
+        if (alive) setLoadingRecord(false);
+      });
+    return () => { alive = false; };
+  }, [isWorkspace, paramId, embedKind, cachedRecord]);
 
   if (isEmbed) {
     const postParent = (msg) => {
@@ -53,6 +101,86 @@ export default function MultiSubmission() {
           onDeleted={() => postParent({ type: 'wg_unified_deleted' })}
           onCancel={() => postParent({ type: 'wg_unified_cancel' })}
         />
+      </div>
+    );
+  }
+
+  if (isWorkspace) {
+    const effectiveRole = paramRole || embedInit?.role || 'admin';
+    const effectiveReturn = paramReturn || embedInit?.returnUrl || (effectiveRole === 'owner' ? '/business/index.html' : '/staff/businesses.html');
+    const isEdit = (paramMode === 'edit' || embedInit?.mode === 'edit') && Boolean(fetchedRecord || paramId);
+    const prefillBusinessId = paramBusinessId || embedInit?.businessId || '';
+    const prefillBusinessName = paramBusinessName || embedInit?.businessName || '';
+    const initialRow = isEdit
+      ? fetchedRecord
+      : (prefillBusinessId || prefillBusinessName)
+        ? { directory_listing_id: prefillBusinessId || null, business_name: prefillBusinessName || '' }
+        : null;
+
+    const goBack = () => {
+      try { sessionStorage.removeItem('wg_embed_form_init'); } catch (_) {}
+      if (/^\/(staff|business)\//i.test(effectiveReturn) || /\.html(\?|$)/i.test(effectiveReturn)) {
+        window.location.assign(effectiveReturn);
+      } else {
+        navigate(effectiveReturn);
+      }
+    };
+
+    const backLabel = effectiveReturn.includes('/submission')
+      ? 'Back to Business'
+      : effectiveReturn.includes('/business/')
+        ? 'Back to Business Portal'
+        : effectiveReturn.includes('/staff/businesses')
+          ? 'Back to Business Directory Editor'
+          : effectiveReturn.includes('/staff/')
+            ? 'Back to Staff Admin'
+            : 'Back';
+
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <div className="sticky top-[45px] md:top-[50px] z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-xs">
+          <div className="max-w-[1160px] w-full mx-auto px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#00008b] text-sm font-black transition cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>{backLabel}</span>
+            </button>
+            <div className="text-right">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-500 block">
+                {effectiveRole === 'admin' ? 'Admin Workspace' : 'Business Owner Workspace'}
+              </span>
+              <span className="text-sm sm:text-base font-black text-slate-900">
+                {isEdit ? `Edit ${tabLabel}: ${fetchedRecord?.name || fetchedRecord?.title || 'Loading...'}` : `Add New ${tabLabel}`}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 max-w-[1160px] w-full mx-auto px-3 sm:px-6 md:px-8 py-6">
+          {loadingRecord ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-base font-bold text-slate-600">
+              Loading listing workspace&hellip;
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6">
+              <ListingSubmissionForm
+                key={`${embedKind}-${paramId || 'new'}-${fetchedRecord?.id || ''}`}
+                kind={embedKind}
+                embedded
+                mode={isEdit && fetchedRecord ? 'edit' : 'create'}
+                initialRow={initialRow}
+                isAdminOverride={effectiveRole === 'admin' ? true : effectiveRole === 'owner' ? false : undefined}
+                embedRole={effectiveRole}
+                onSaved={() => goBack()}
+                onDeleted={() => goBack()}
+                onCancel={() => goBack()}
+              />
+            </div>
+          )}
+        </div>
       </div>
     );
   }

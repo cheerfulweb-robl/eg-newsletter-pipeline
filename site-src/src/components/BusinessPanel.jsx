@@ -515,7 +515,7 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
             </div>
           )}
 
-          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, description + specials/offers right 50%; stacked on mobile with description above image) */}
+          {/* 50% / 50% 2-column row on tablet & desktop for first two rows; specials/offers full-width under image on tablet, right column on desktop */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
             <div className="min-w-0 space-y-4 order-1 sm:order-none sm:col-start-2 sm:row-start-1">
               {specialNoticeBlock}
@@ -537,11 +537,11 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
               )}
             </div>
             {featureImg && (
-              <div className="w-full min-w-0 order-2 sm:order-none sm:col-start-1 sm:row-start-1 sm:row-span-2">
+              <div className="w-full min-w-0 order-2 sm:order-none sm:col-start-1 sm:row-start-1 lg:row-span-2">
                 {featureImg}
               </div>
             )}
-            <div className="min-w-0 space-y-4 order-3 sm:order-none sm:col-start-2 sm:row-start-2">
+            <div className="min-w-0 space-y-4 order-3 sm:order-none sm:col-span-2 sm:col-start-1 sm:row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-2">
               {relatedSection || noSpecialsSection}
             </div>
           </div>
