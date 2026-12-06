@@ -2081,6 +2081,18 @@ export default function ListingSubmissionForm({
                       <span className="block text-xs text-gray-600">{[b.community, b.location].filter(Boolean).join(' · ')}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      {activeKind === 'business' && isAdmin && b.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const ret = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : '/staff/businesses.html';
+                            navigate(`/submission?tab=business&workspace=1&mode=edit&role=admin&id=${encodeURIComponent(b.id)}&return=${encodeURIComponent(ret)}`);
+                          }}
+                          className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#00008b] hover:bg-blue-900 text-white text-sm font-black transition-colors cursor-pointer"
+                        >
+                          Edit Business
+                        </button>
+                      )}
                       {activeKind !== 'business' && (
                         <button
                           type="button"
