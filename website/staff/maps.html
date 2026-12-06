@@ -94,12 +94,13 @@
                 <div class="cm-bulk-bar">
                     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                         <select id="filter-sub-status" class="form-control" style="width:auto; margin:0;">
+                            <option value="pending" selected>Pending Submissions</option>
                             <option value="pending_review">Pending Review</option>
                             <option value="pending_consent">Pending Homeowner Consent</option>
                             <option value="pending_email">Pending Email Verification</option>
                             <option value="approved">Approved</option>
                             <option value="rejected">Rejected</option>
-                            <option value="hidden">Hidden</option>
+                            <option value="hidden">Hidden / Paused</option>
                             <option value="">All Submissions</option>
                         </select>
                         <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; margin:0;">
@@ -369,7 +370,7 @@
                 cachedSubs = data.submissions || [];
                 cachedDisps = data.displays || [];
                 cachedReps = data.reports || [];
-                var pendingCount = cachedSubs.filter(function (s) { return s.status === "pending_review" || s.status === "pending_consent"; }).length;
+                var pendingCount = cachedSubs.filter(function (s) { return s.status === "pending_review" || s.status === "pending_consent" || s.status === "pending_email"; }).length;
                 document.getElementById("count-subs").textContent = String(pendingCount);
                 document.getElementById("count-disps").textContent = String(cachedDisps.length);
                 document.getElementById("count-reps").textContent = String(cachedReps.length);
@@ -378,9 +379,6 @@
                 renderReps();
                 if (!initialLoadDone) {
                     initialLoadDone = true;
-                    if (pendingCount === 0 && cachedDisps.length > 0) {
-                        switchTab("disps");
-                    }
                 }
             } catch (e) {
                 showAlert(e.message || "Failed to load moderation queue.", "error");
@@ -437,7 +435,12 @@
 
         window.renderSubs = function () {
             var f = document.getElementById("filter-sub-status").value;
-            var list = cachedSubs.filter(function (s) { return !f || s.status === f; });
+            var list = cachedSubs.filter(function (s) {
+                if (f === "pending") {
+                    return s.status === "pending_review" || s.status === "pending_consent" || s.status === "pending_email";
+                }
+                return !f || s.status === f;
+            });
             var el = document.getElementById("subs-list");
             if (!list.length) {
                 el.innerHTML = "<p style='color:#64748b;'>No submissions in this view.</p>";
@@ -504,7 +507,9 @@
                     '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
                     '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="edit-sub" data-sub-id="' + esc(s.id) + '">' + (isEditing ? 'Editing...' : 'Edit All Fields') + '</button>' +
                     '<button type="button" class="btn btn-primary btn-sm" style="min-height:44px; font-size:16px;" data-action="approve" data-sub-id="' + esc(s.id) + '">Approve &amp; Publish</button>' +
+                    '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="pause" data-sub-id="' + esc(s.id) + '">Pause</button>' +
                     '<button type="button" class="btn btn-secondary btn-sm" style="min-height:44px; font-size:16px;" data-action="reject" data-sub-id="' + esc(s.id) + '">Reject</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" style="min-height:44px; font-size:16px; background:#b91c1c; color:#fff;" data-action="delete_submission" data-sub-id="' + esc(s.id) + '">Delete</button>' +
                     '<button type="button" class="btn btn-danger btn-sm" style="min-height:44px; font-size:16px; background:#dc2626; color:#fff;" data-action="block_address" data-sub-id="' + esc(s.id) + '">Reject &amp; Block Address</button>' +
                     '</div>' + editForm + '</div>';
             }).join("");
@@ -727,8 +732,12 @@
                     } catch (err) {
                         showAlert(err.message || "Failed to update submission.", "error");
                     }
-                } else if (action === "approve" || action === "reject" || action === "block_address") {
+                } else if (action === "approve" || action === "pause" || action === "reject" || action === "block_address") {
                     moderateSub(subId, action);
+                } else if (action === "delete_submission") {
+                    if (window.confirm("Permanently delete this submission?")) {
+                        moderateSub(subId, "delete_submission");
+                    }
                 } else if (action === "approve-photo") {
                     moderatePhotos(subId, [photoId], "approve_photos");
                 } else if (action === "reject-photo") {

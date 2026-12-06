@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -127,6 +127,7 @@ async function stripExifAndResize(file) {
 }
 
 export default function ChristmasLights() {
+  const navigate = useNavigate();
   const { community: routeCommunity } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [displays, setDisplays] = useState([]);
@@ -136,9 +137,6 @@ export default function ChristmasLights() {
   const [tourMinutes, setTourMinutes] = useState(60);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [regionScope, setRegionScope] = useState('all');
-  const [selectedCommunity, setSelectedCommunity] = useState(routeCommunity || 'all');
-  const [selectedFeature, setSelectedFeature] = useState('all');
   const [viewMode, setViewMode] = useState('split');
   const [favourites, setFavourites] = useState(() => {
     try {
@@ -283,7 +281,7 @@ export default function ChristmasLights() {
         },
         body: JSON.stringify({
           p_season_slug: 'light-up-york-region-2026',
-          p_municipality: regionScope === 'local' ? MUNICIPALITY : null,
+          p_municipality: null,
         }),
       });
       if (!resp.ok) throw new Error('Unable to load displays right now.');
@@ -322,7 +320,7 @@ export default function ChristmasLights() {
 
   useEffect(() => {
     loadDisplays();
-  }, [regionScope]);
+  }, []);
 
   // Render Cloudflare Turnstile when Submit or Owner Edit Request modal opens
   useEffect(() => {
@@ -424,12 +422,9 @@ export default function ChristmasLights() {
   }
 
   const filtered = useMemo(() => {
-    return displays.filter((d) => {
-      if (selectedCommunity !== 'all' && d.community_slug !== selectedCommunity) return false;
-      if (selectedFeature !== 'all' && !(Array.isArray(d.features) && d.features.includes(selectedFeature))) return false;
-      return true;
-    });
-  }, [displays, selectedCommunity, selectedFeature]);
+    if (!routeCommunity) return displays;
+    return displays.filter((d) => d.community_slug === routeCommunity);
+  }, [displays, routeCommunity]);
 
   function toggleFav(id) {
     const next = favourites.includes(id) ? favourites.filter((x) => x !== id) : [...favourites, id];
@@ -541,7 +536,9 @@ export default function ChristmasLights() {
       setSubmitPulseDismissed(false);
       setTurnstileToken('');
       setForm((prev) => ({ ...prev, title: '', address: '', description: '', features: [], pinLat: null, pinLon: null }));
-      setActionMsg('Submitted! Please check your email and click the verification link within 48 hours.');
+      setActionMsg('Submitted! Your display is now in the pending moderation queue for review.');
+      navigate('/christmas-lights', { replace: true });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSubmitError(err.message || 'Could not submit display.');
       setTurnstileToken('');
@@ -585,11 +582,7 @@ export default function ChristmasLights() {
     }
   }
 
-  const center = useMemo(() => {
-    if (regionScope === 'all') return [44.17, -79.35];
-    if (MUNICIPALITY === 'Georgina') return [44.22, -79.35];
-    return [GEO?.lat || 44.17, GEO?.lng || -79.35];
-  }, [regionScope]);
+  const center = useMemo(() => [44.17, -79.35], []);
 
   return (
     <div className="max-w-[1440px] w-full min-w-0 mx-auto px-4 sm:px-6 py-8">
@@ -601,7 +594,7 @@ export default function ChristmasLights() {
               <Sparkles className="w-4 h-4" /> Light Up York Region 2026
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight break-words">
-              {regionScope === 'local' ? `${MUNICIPALITY} Christmas Lights Map` : 'York Region Christmas Lights Map'}
+              York Region Christmas Lights Map
             </h1>
             <p className="text-sm sm:text-base text-slate-200 mt-2 max-w-2xl">
               Discover verified holiday light displays across {SITE_NAME} and neighbouring York Region communities—free to browse, no account required.
@@ -635,50 +628,9 @@ export default function ChristmasLights() {
       {/* Filter Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => { setRegionScope('local'); setSelectedCommunity('all'); }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border ${
-              regionScope === 'local' ? 'bg-[#00008b] text-white border-[#00008b]' : 'bg-white text-slate-700 border-slate-300'
-            }`}
-          >
-            {MUNICIPALITY} Only
-          </button>
-          <button
-            type="button"
-            onClick={() => setRegionScope('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border ${
-              regionScope === 'all' ? 'bg-[#00008b] text-white border-[#00008b]' : 'bg-white text-slate-700 border-slate-300'
-            }`}
-          >
+          <span className="px-3.5 py-2 rounded-xl text-xs font-extrabold border bg-[#00008b] text-white border-[#00008b]">
             All York Region
-          </button>
-
-          <select
-            aria-label="Filter by community"
-            value={selectedCommunity}
-            onChange={(e) => setSelectedCommunity(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white"
-          >
-            <option value="all">
-              {regionScope === 'local' ? `In ${MUNICIPALITY}` : 'All York Region Communities'}
-            </option>
-            {ALL_COMMUNITIES.filter((c) => regionScope === 'all' || c.municipality === MUNICIPALITY).map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by feature"
-            value={selectedFeature}
-            onChange={(e) => setSelectedFeature(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white"
-          >
-            <option value="all">All Display Features</option>
-            {FEATURE_OPTIONS.map((f) => (
-              <option key={f.id} value={f.id}>{f.label}</option>
-            ))}
-          </select>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -710,10 +662,10 @@ export default function ChristmasLights() {
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm mb-6">{error}</div>
       )}
 
-      {/* Map + List Grid */}
-      <div className={`relative z-0 grid gap-6 ${viewMode === 'split' ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+      {/* Map + List Grid (descriptions always full-width below map on all viewports) */}
+      <div className="relative z-0 grid grid-cols-1 gap-6">
         {viewMode !== 'list' && (
-          <div className={`${viewMode === 'split' ? 'lg:col-span-7' : ''} min-w-0`}>
+          <div className="w-full min-w-0">
             <div className="relative z-0 rounded-3xl overflow-hidden border border-slate-200 shadow-sm w-full aspect-square sm:aspect-auto sm:h-[840px] lg:h-[840px] bg-slate-100" style={{ isolation: 'isolate' }}>
               <MapContainer center={center} zoom={11} className="w-full h-full">
                 <MapAutoResize viewMode={viewMode} center={center} />
@@ -746,7 +698,7 @@ export default function ChristmasLights() {
         )}
 
         {viewMode !== 'map' && (
-          <div className={`${viewMode === 'split' ? 'lg:col-span-5' : ''} min-w-0 space-y-4`}>
+          <div className="w-full min-w-0 space-y-4">
             {loading ? (
               <div className="p-8 text-center rounded-2xl bg-white border border-slate-200 text-sm text-slate-500">
                 Loading light displays...

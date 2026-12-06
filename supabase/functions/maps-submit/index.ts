@@ -397,29 +397,5 @@ serve(async (req: Request) => {
 
   if (!res?.ok) return json(res, 400, req);
 
-  // Send email verification link (best-effort)
-  const verifyToken = await signVerifyToken(String(res.submission_id), Date.now() + 48 * 3600 * 1000);
-  const siteBase = ALLOWED_ORIGINS.has(req.headers.get("origin") || "")
-    ? String(req.headers.get("origin"))
-    : "https://welcomegeorgina.ca";
-  const verifyUrl = `${siteBase}/christmas-lights?verify=${encodeURIComponent(verifyToken)}`;
-
-  const logoUrl = siteBase.includes("welcomeeg.ca")
-    ? "https://welcomeeg.ca/welcomeeg.ca-TRANS350x70-1.svg"
-    : "https://welcomegeorgina.ca/welcomegeorgina-TRANS350x70-1.svg";
-
-  await fetch(`${sbUrl()}/functions/v1/send-email`, {
-    method: "POST",
-    headers: { apikey: svcKey(), Authorization: `Bearer ${svcKey()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      formType: "newsletter_dispatch",
-      record: {
-        email,
-        subject: "Verify your York Region Lights submission",
-        html_body: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;"><div style="background:#ffffff;padding:0 0 16px 0;margin-bottom:16px;border-bottom:1px solid #e2e8f0;text-align:center;"><a href="${siteBase}/" style="text-decoration:none;display:inline-block;"><img src="${logoUrl}" alt="Community Logo" style="max-width:260px;height:auto;border:0;display:block;margin:0 auto;" /></a></div><p>Thanks for submitting <strong>${title.replace(/[<>&]/g, "")}</strong> to York Region Lights.</p><p><a href="${verifyUrl}">Click here to verify your email</a> (expires in 48 hours).</p></div>`,
-      },
-    }),
-  }).catch(() => null);
-
-  return json({ ok: true, submission_id: res.submission_id, status: res.status }, 200, req);
+  return json({ ok: true, submission_id: res.submission_id, status: res.status || "pending_review" }, 200, req);
 });
