@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v3.25`)
+# Community Platform — Pre-Build Setup Checklist (`v3.27`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -66,7 +66,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Confirm zero automatic scroll-to-top behavior across routes and tabs
 7. **Build & Release Guardrails**
    - [ ] **Never** create or build production `.zip` files (`_work/build_production.py`) until explicitly told to build the files
-   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.25`; next build must be `3.26`)
+   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.27`; next build must be `3.28`)
    - [ ] Confirm `site-src/src/components/ImageUpload.jsx` uploads compressed WebP files directly to `event-images` Storage (no `data:image/...` base64 strings in Postgres) and `site-src/index.html` loads analytics/GTM only once
    - [ ] **Always** provide the full Windows path to any file the owner needs to work with so there is never confusion across multiple sites
    - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change
