@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v3.23`)
+# Community Platform — Pre-Build Setup Checklist (`v3.24`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -33,8 +33,10 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
      - `20270129_unmatched_search_log.sql` (Phase 2 zero-result search log + admin Top Unmatched Searches RPC)
      - `20270131_community_maps_full_admin_edit.sql` (Community Maps full-field admin editing, coordinate & privacy validation, and hidden-display photo promotion)
      - `20270201_community_maps_owner_magic_edit.sql` (Community Maps owner magic-link edit & photo management RPCs)
+     - `20270202_event_images_storage_policies.sql` (Public read + `submissions/<uuid>.<ext>` upload policies on `event-images` Storage so listing photos never store base64 in Postgres)
      - `20270202_vendor_events_host_venue_confirmer.sql` (Host vs. Venue & Confirmer role tracking)
      - `20270203_facebook_post_blasts.sql` (Facebook Post Blast scheduler table + `ad_orders` `facebook_blast` plan support)
+     - `SQL Fixes/20270209_community_maps_pending_queue_actions.sql` (Community Maps direct pending queue & pause/delete moderation)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Super Admin user in Supabase Auth and promote in `user_profiles` (`role = 'super_admin'`; only Super Admins use password sign-in on `/staff/login.html` while 2nd Admin, Content Admin, and Viewer roles use Email Magic Link)
 4. **Edge Function Secrets & Deployment**
@@ -63,7 +65,8 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Confirm zero automatic scroll-to-top behavior across routes and tabs
 7. **Build & Release Guardrails**
    - [ ] **Never** create or build production `.zip` files (`_work/build_production.py`) until explicitly told to build the files
-   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.11`; next build must be `3.12`)
+   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.24`; next build must be `3.25`)
+   - [ ] Confirm `site-src/src/components/ImageUpload.jsx` uploads compressed WebP files directly to `event-images` Storage (no `data:image/...` base64 strings in Postgres) and `site-src/index.html` loads analytics/GTM only once
    - [ ] **Always** provide the full Windows path to any file the owner needs to work with so there is never confusion across multiple sites
    - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change
    - [ ] Run `cd site-src && pnpm install --frozen-lockfile && npx vitest run tests/form_lock.test.js tests/mobile_sizing_lock.test.js tests/submission_form.test.jsx tests/v291_changes.test.jsx tests/fuzzySearch.test.js tests/ssrf_security.test.js tests/smoke.test.js`

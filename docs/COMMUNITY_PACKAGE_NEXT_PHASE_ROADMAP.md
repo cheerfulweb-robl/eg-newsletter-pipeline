@@ -54,3 +54,17 @@ When starting `welcome-newmarket` (or refreshing the modularized Community Packa
    - Add `site-src/tests/header_footer_lock.test.js` (SHA-256 lock on `Navbar.jsx`, `Footer.jsx`, `HeroGallery.jsx`) and Rule 9 in `.agents/rules/guardrails.md` requiring end-of-batch `PW_TIER=smoke` + lock test verification.
    - Update `KnowledgeBase.jsx` and staff Help Guides (`businesses.html`, `admin-approvals.html`, `trusted-publishers.html`) with Trusted Publishers & Profanity Filter documentation.
    - CI/CD workflows added: `deploy_production.yml` (`ftps`), `deploy_supabase.yml` (validates `FN_NAME`), and `responsive-testing.yml` on `push` to `main`.
+
+---
+
+## 5. v3.20–v3.24 + Performance & Storage Updates Required for Modularization / `welcome-newmarket`
+When starting `welcome-newmarket` (or refreshing the modularized Community Package template to `v3.24`), ensure these updates are included:
+1. **Direct Supabase Storage Uploads & Zero Base64 in Postgres (`20270202_event_images_storage_policies.sql`, `site-src/src/components/ImageUpload.jsx`):**
+   - Apply `20270202_event_images_storage_policies.sql` (`Public read event-images`, `Public can upload event-images submissions` for `submissions/<uuid>.<ext>`, and `Admins can manage event-images`).
+   - Use updated `ImageUpload.jsx` so compressed WebP images (`<= 150 KB`) upload directly to `event-images` Storage and save public HTTPS URLs instead of `data:image/...` base64 strings (prevents multi-megabyte `vendor_events` homepage payloads).
+2. **Single GTM Loader (`site-src/index.html`):**
+   - Ensure Google Tag Manager (`gtm.js`) is loaded only once (remove any duplicate `<script async src="https://www.googletagmanager.com/gtm.js?id=...">` tag alongside the inline GTM snippet).
+3. **Christmas Lights / Community Maps Direct Pending Queue & Moderation (`v3.24`, `ChristmasLights.jsx`, `maps-submit/index.ts`, `website/staff/maps.html`, `20270209_community_maps_pending_queue_actions.sql`):**
+   - Direct pending-queue submission flow, pause/delete moderation controls, regional default view, and full-width descriptions below the map.
+4. **Spotlight Countdown, Knowledge Base & Admin Menu Parity (`v3.20`–`v3.23`):**
+   - 30s radial spotlight countdown (`128px` desktop number-only, centered mobile/tablet row), claimed business manager, sitemap IndexNow, 7am FB digest, crawlers pagination + help, footer scroll fix, and Monday/Thursday business sync.
