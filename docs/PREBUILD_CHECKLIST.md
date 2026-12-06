@@ -1,4 +1,4 @@
-# Community Platform — Pre-Build Setup Checklist (`v3.24`)
+# Community Platform — Pre-Build Setup Checklist (`v3.25`)
 
 Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Automation**) for launching a new municipality site from `community_platform_template`.
 
@@ -37,6 +37,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
      - `20270202_vendor_events_host_venue_confirmer.sql` (Host vs. Venue & Confirmer role tracking)
      - `20270203_facebook_post_blasts.sql` (Facebook Post Blast scheduler table + `ad_orders` `facebook_blast` plan support)
      - `SQL Fixes/20270209_community_maps_pending_queue_actions.sql` (Community Maps direct pending queue & pause/delete moderation)
+     - `SQL Fixes/20270210_vendor_events_updated_at.sql` (`updated_at` timestamp + `BEFORE UPDATE` trigger on `vendor_events`)
    - [ ] Configure Auth Site URL (`https://yourdomain.ca`) and Redirect URLs (`https://yourdomain.ca/business/`)
    - [ ] Create initial Super Admin user in Supabase Auth and promote in `user_profiles` (`role = 'super_admin'`; only Super Admins use password sign-in on `/staff/login.html` while 2nd Admin, Content Admin, and Viewer roles use Email Magic Link)
 4. **Edge Function Secrets & Deployment**
@@ -65,7 +66,7 @@ Ordered by dependency (**First-Needed → Core Backend → Build & Deploy → Au
    - [ ] Confirm zero automatic scroll-to-top behavior across routes and tabs
 7. **Build & Release Guardrails**
    - [ ] **Never** create or build production `.zip` files (`_work/build_production.py`) until explicitly told to build the files
-   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.24`; next build must be `3.25`)
+   - [ ] **Always** increment `VERSION` in `_work/build_production.py` before every production `.zip` build (current baseline: `3.25`; next build must be `3.26`)
    - [ ] Confirm `site-src/src/components/ImageUpload.jsx` uploads compressed WebP files directly to `event-images` Storage (no `data:image/...` base64 strings in Postgres) and `site-src/index.html` loads analytics/GTM only once
    - [ ] **Always** provide the full Windows path to any file the owner needs to work with so there is never confusion across multiple sites
    - [ ] Verify `.htaccess` sets `Cache-Control: no-cache, no-store, must-revalidate` on `index.html` and bump `?v=` on static HTML `styles.css` / `config.js` links when header/admin bar styles change

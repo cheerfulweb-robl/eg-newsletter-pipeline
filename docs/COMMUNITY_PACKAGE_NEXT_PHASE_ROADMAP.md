@@ -57,8 +57,8 @@ When starting `welcome-newmarket` (or refreshing the modularized Community Packa
 
 ---
 
-## 5. v3.20–v3.24 + Performance & Storage Updates Required for Modularization / `welcome-newmarket`
-When starting `welcome-newmarket` (or refreshing the modularized Community Package template to `v3.24`), ensure these updates are included:
+## 5. v3.20–v3.25 + Performance, Storage & Business Workspace Updates Required for Modularization / `welcome-newmarket`
+When starting `welcome-newmarket` (or refreshing the modularized Community Package template to `v3.25`), ensure these updates are included:
 1. **Direct Supabase Storage Uploads & Zero Base64 in Postgres (`20270202_event_images_storage_policies.sql`, `site-src/src/components/ImageUpload.jsx`):**
    - Apply `20270202_event_images_storage_policies.sql` (`Public read event-images`, `Public can upload event-images submissions` for `submissions/<uuid>.<ext>`, and `Admins can manage event-images`).
    - Use updated `ImageUpload.jsx` so compressed WebP images (`<= 150 KB`) upload directly to `event-images` Storage and save public HTTPS URLs instead of `data:image/...` base64 strings (prevents multi-megabyte `vendor_events` homepage payloads).
@@ -68,3 +68,8 @@ When starting `welcome-newmarket` (or refreshing the modularized Community Packa
    - Direct pending-queue submission flow, pause/delete moderation controls, regional default view, and full-width descriptions below the map.
 4. **Spotlight Countdown, Knowledge Base & Admin Menu Parity (`v3.20`–`v3.23`):**
    - 30s radial spotlight countdown (`128px` desktop number-only, centered mobile/tablet row), claimed business manager, sitemap IndexNow, 7am FB digest, crawlers pagination + help, footer scroll fix, and Monday/Thursday business sync.
+5. **v3.25 Business Tablet Layout, Full-Page Workspace, 90-Day Default Expiry & Connected Items Hub (`BusinessPanel.jsx`, `unified-form.js`, `MultiSubmission.jsx`, `ListingSubmissionForm.jsx`, `ConnectedBusinessItems.jsx`, `20270210_vendor_events_updated_at.sql`):**
+   - Tablet business profile keeps 50%/50% for the first two rows (contact/links + photo/About) and moves `Current Specials, Events & Offers` full width under the image (`sm:col-span-2`).
+   - `WGUnifiedForm.open()` navigates to the dedicated full-page `/submission?workspace=1` editor (no modal iframe).
+   - `ConnectedBusinessItems.jsx` displays all linked menus, dining specials, events, and sales inside the Business Workspace with **Added**, **Updated**, and **Expires** dates plus one-click **Edit / Approve / Pause / Resume / Delete / + Add**.
+   - `vendor_events` tracks `updated_at` via trigger (`20270210_vendor_events_updated_at.sql`), and `ListingSubmissionForm.jsx` enforces a mandatory Expiry Date defaulting to **+90 days**.

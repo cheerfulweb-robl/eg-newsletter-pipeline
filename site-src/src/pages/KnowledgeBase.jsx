@@ -341,7 +341,7 @@ export default function KnowledgeBase() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
-                    <span><strong>Claim &amp; Update Your Free Business Page:</strong> Owners can search and claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile, copy/paste entire menu sections into collapsed accordions, post specials in seconds, and view live click analytics in the Business Portal (<code>/business/index.html</code>). When signed in on mobile or tablet, open the top-right menu (&#9776;) for one-tap <strong>Log Out</strong> right at the top.</span>
+                    <span><strong>Claim &amp; Update Your Free Business Page (Full-Page Workspace):</strong> Owners can search and claim their <Link to="/directory" className="text-[#00008b] underline">Directory</Link> profile, open the dedicated full-page <strong>Business Workspace</strong> from the Business Portal (<code>/business/index.html</code>), copy/paste entire menu sections into collapsed accordions, and manage all <strong>Connected Menus, Specials, Events &amp; Sales</strong> (with Added, Updated, and mandatory 90-day default Expiry dates, plus Pause/Resume/Edit/Delete controls) in one place. When signed in on mobile or tablet, open the top-right menu (&#9776;) for one-tap <strong>Log Out</strong> right at the top.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
