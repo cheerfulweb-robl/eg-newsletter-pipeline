@@ -1,6 +1,29 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, X, RefreshCw, ExternalLink, Sparkles, Lock, Unlock, Check, Star } from 'lucide-react';
 import { compressImageToWebP } from '../utils/imageCompress';
+import { supabase } from '../supabaseClient';
+
+function makeUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+async function uploadCompressedImage(file, fallbackDataUrl) {
+  if (!file || !supabase) return fallbackDataUrl;
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : 'webp';
+  const objectPath = `submissions/${makeUuid()}.${ext}`;
+  const { error } = await supabase.storage
+    .from('event-images')
+    .upload(objectPath, file, { contentType: file.type || 'image/webp', cacheControl: '31536000' });
+  if (error) return fallbackDataUrl;
+  const { data } = supabase.storage.from('event-images').getPublicUrl(objectPath);
+  return data?.publicUrl || fallbackDataUrl;
+}
 
 export default function ImageUpload({
   value,
@@ -48,8 +71,9 @@ export default function ImageUpload({
     setLoading(true);
     setError(null);
     try {
-      const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
-      onChange(dataUrl);
+      const { file: compressedFile, dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
+      const finalUrl = await uploadCompressedImage(compressedFile, dataUrl);
+      onChange(finalUrl);
     } catch (err) {
       setError(err?.message || 'Failed to process image file.');
     } finally {
@@ -81,8 +105,9 @@ export default function ImageUpload({
       const added = [];
       for (const file of picked) {
         if (!file.type.startsWith('image/') || file.size > MAX_FILE_BYTES) continue;
-        const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
-        if (dataUrl) added.push(dataUrl);
+        const { file: compressedFile, dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 800 });
+        const finalUrl = await uploadCompressedImage(compressedFile, dataUrl);
+        if (finalUrl) added.push(finalUrl);
       }
       if (added.length) onGalleryChange([...current, ...added]);
     } catch (err) {
