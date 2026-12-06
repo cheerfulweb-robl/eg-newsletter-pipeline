@@ -220,7 +220,7 @@ function DetailScrollReset() {
   const { pathname } = useLocation();
   const navType = useNavigationType();
   React.useEffect(() => {
-    if (navType === 'PUSH' && /^\/(events|dining|restaurant|sales|businesses|press|pressroom)\/[^/]+/.test(pathname)) {
+    if (navType === 'PUSH') {
       try { window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); } catch (_) {}
       if (document.documentElement) document.documentElement.scrollTop = 0;
       if (document.body) document.body.scrollTop = 0;

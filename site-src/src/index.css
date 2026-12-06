@@ -1,7 +1,4 @@
-/* Design B: Fontshare silently drops cabinet-grotesk when combined with satoshi in one URL, so load each family separately */
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');
-@import url('https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700,500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Inter:wght@400;600;700;800;900&display=swap');
+/* Fonts are loaded non-blocking via <link> tags in index.html */
 
 @tailwind base;
 @tailwind components;
@@ -14,6 +11,9 @@
     color: #0f172a;
     max-width: 100%;
     overflow-x: hidden;
+  }
+  button, a, [role="button"], input, select, textarea, summary {
+    touch-action: manipulation;
   }
   #root {
     max-width: 100%;

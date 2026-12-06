@@ -2692,8 +2692,8 @@ function Home() {
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2 pr-12">
-                <span className={`wg-shimmer text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${
+              <div className="flex flex-wrap items-center gap-2 pr-12">
+                <span className={`wg-shimmer inline-flex items-center justify-center text-center text-xs font-black uppercase tracking-wider px-3 py-1.5 leading-snug rounded-full ${
                   selectedModalEvent.type === 'sale'
                     ? 'bg-sun-200 text-lake-950'
                     : 'bg-lake-100 text-lake-900'
@@ -2701,7 +2701,7 @@ function Home() {
                   {selectedModalEvent.type === 'sale' ? 'Local Sale / Deal' : formatCategoryLabel(selectedModalEvent.category || 'Event')}
                 </span>
                 {selectedModalEvent.isSponsored && (
-                  <span className="wg-shimmer text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-coral-600 text-white">
+                  <span className="wg-shimmer inline-flex items-center justify-center text-center text-xs font-black uppercase tracking-wider px-3 py-1.5 leading-snug rounded-full bg-coral-600 text-white">
                     Featured
                   </span>
                 )}

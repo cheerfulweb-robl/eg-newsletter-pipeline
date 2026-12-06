@@ -1072,7 +1072,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     staffDrawerWrap = document.createElement("div");
                     staffDrawerWrap.id = "wg-mobile-staff-menu-wrap";
                     staffDrawerWrap.className = "wg-nav-mobile-only";
-                    staffDrawerWrap.style.cssText = "width:100%;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px;";
+                    staffDrawerWrap.style.cssText = "width:100%;flex-direction:column;align-items:stretch;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px;";
                     const logoutWrap = document.getElementById("wg-mobile-drawer-logout-wrap");
                     if (logoutWrap && logoutWrap.parentNode === drawerNav) {
                         logoutWrap.insertAdjacentElement("afterend", staffDrawerWrap);

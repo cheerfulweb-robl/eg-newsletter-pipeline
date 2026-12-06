@@ -1306,8 +1306,15 @@ export default function EventDetails() {
           </div>
         </div>
 
+      </div>
+
+      {/* About the business + more from this business (v59) */}
+      {!isNewsOrArticle && <BusinessPanel event={event} />}
+
+      {/* Primary Actions & Social Media Share Bar (above footer on all viewports) */}
+      <div className="mt-6 bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-8">
         {/* Primary Actions: RSVP / Official Website & Calendar Export */}
-        <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {event.link && (
             <a
               href={trackedLink('listing', event.id, 'event-details') || event.link}
@@ -1412,11 +1419,7 @@ export default function EventDetails() {
             <SomethingChangedButton itemTitle={event.title} businessName={event.business_name} category={event.category} />
           </div>
         </div>
-
       </div>
-
-      {/* About the business + more from this business (v59) */}
-      {!isNewsOrArticle && <BusinessPanel event={event} />}
 
       {/* Return Links */}
       <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

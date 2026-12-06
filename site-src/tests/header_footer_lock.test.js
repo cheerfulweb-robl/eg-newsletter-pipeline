@@ -14,7 +14,7 @@ function normalizedSha256(relPath) {
 
 // Update these hashes ONLY when the user explicitly requests changes to Header, Footer, or HeroGallery.
 const LOCKED_HASHES = {
-  'src/components/Navbar.jsx': '4d18ed8ef18a76b6ae5a5128ad29a67f4cf1783c59eae298eca9f39059851bc4',
+  'src/components/Navbar.jsx': 'bd6f823f4fba83ed6f252c0f36e789b1b140099f054ee5676f5fdbe98bb137e6',
   'src/components/Footer.jsx': 'b13c6b2cfecc6bb5b5b3d9c4e738dfc144d2c80f2bf5794869967579f3c891be',
   'src/components/HeroGallery.jsx': '81ed8f62d31d5bc34e5d63bbace947a898f5bdc12a055d8a94fa8d22a1313807',
 };

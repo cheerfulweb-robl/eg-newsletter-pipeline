@@ -14,8 +14,8 @@ on:
         default: false
         type: boolean
   schedule:
-    # Weekly on Sundays at 06:15 UTC (1:15 AM EST / 2:15 AM EDT Toronto)
-    - cron: '15 6 * * 0'
+    # Mondays & Thursdays at 08:20 UTC (3:20 AM EST / 4:20 AM EDT Toronto — between 2 AM and 5 AM EST)
+    - cron: '20 8 * * 1,4'
 
 concurrency:
   group: weekly-business-sync

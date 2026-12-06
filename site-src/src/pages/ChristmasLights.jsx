@@ -1010,7 +1010,7 @@ export default function ChristmasLights() {
 
               <div>
                 <span className="block text-xs font-bold text-slate-700 mb-1">Optional: Click Map to Adjust Pin</span>
-                <div className="relative z-0 h-44 rounded-xl overflow-hidden border border-slate-300" style={{ isolation: 'isolate' }}>
+                <div className="relative z-0 h-44 sm:h-64 md:h-72 lg:h-80 rounded-xl overflow-hidden border border-slate-300" style={{ isolation: 'isolate' }}>
                   <MapContainer center={center} zoom={11} className="w-full h-full">
                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <PinSelector

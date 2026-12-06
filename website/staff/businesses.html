@@ -38,7 +38,9 @@
             min-height: 48px;
             font-weight: 700;
             width: 100%;
+            max-width: 100%;
             min-width: 0;
+            box-sizing: border-box;
         }
         #biz-table-wrap table.data-table,
         #biz-table-wrap table.data-table td {
@@ -228,7 +230,7 @@
                             <li><strong>Snap &amp; Read Built-In:</strong> Click <strong>+ Add Business</strong> (or <strong>Edit</strong> on any business) and use the built-in <strong>Snap &amp; Read Auto-Fill</strong> bar at the top of the unified form to draft or update a listing directly from a business card, menu, flyer, or emailed inbox attachment.</li>
                             <li><strong>Copy / Paste Menu Sections (Collapsible Accordion):</strong> Inside any business&rsquo;s <strong>Edit</strong> modal (and in the free Business Owner Portal at <code>/business/index.html</code>), add titled menu sections (e.g., <em>Breakfast</em>, <em>Dinner</em>) and paste the entire menu straight into the text box. Sections display collapsed by default in a tidy accordion on <code>/businesses/</code> and <code>/dining/</code> and are automatically indexed by site search.</li>
                             <li><strong>Custom Default Image &amp; Special Hours Notices:</strong> Save a permanent <strong>Custom Default Image</strong> (fallback whenever a temporary scan/promo photo expires) and post expirable <strong>Special Hours / Holiday Notices</strong> without overwriting the permanent About bio.</li>
-                            <li><strong>Auto-Fill Missing Descriptions &amp; Progress Tracker:</strong> Use <strong>Actions &amp; Tools&hellip; &rarr; Auto-Fill Missing Descriptions</strong> (or select rows and click <strong>Auto-Fill Selected</strong>) to crawl external websites with a live progress bar, <strong>Stop</strong> control, and next-step shortcuts (<strong>Review AI Descriptions</strong>, <strong>Run Next Batch</strong>, or <strong>Dismiss</strong>).</li>
+                            <li><strong>Actions &amp; Tools Progress Bars:</strong> Use <strong>Actions &amp; Tools&hellip; &rarr; Auto-Fill Missing Descriptions</strong> (or select rows and click <strong>Auto-Fill Selected</strong>), <strong>Sync Dining / Events / Sales</strong>, <strong>Sync Websites to Scraper</strong>, <strong>Regenerate sitemap.xml</strong>, or <strong>Export All Businesses (CSV)</strong>—each tool displays a live progress bar in the progress panel with next-step shortcuts (and <strong>Stop</strong> control on batch crawls).</li>
                             <li><strong>Review Description Modal (Edit / Approve / Draft / Reject):</strong> Click <strong>&#128269; Review Description</strong> on any AI-described row to edit the text and choose <strong>&#10003; Approve &amp; Publish</strong>, <strong>&#128190; Save as Draft</strong> (keeps it in <em>AI Descriptions to Review</em>), or <strong>&#10005; Reject (Clear)</strong>. When the last queued AI description is reviewed, the batch complete banner hides automatically.</li>
                             <li><strong>Verify Before Saving:</strong> Use the <em>Test Link &#8599;</em> button inside the editor to confirm the URL opens the correct business website.</li>
                             <li><strong>Trusted Publisher (Immediate Publication) &amp; Profanity Strikes:</strong> Check <strong>&#9989; Allow immediate publication without review</strong> inside a business&rsquo;s Edit modal (and confirm) so its verified owners/claimants can publish directly without waiting in Approvals Queue. All submissions are still screened by the hybrid <strong>Profanity &amp; Prohibited Word Filter</strong> (1st attempt shows a masked <code>**</code> warning; 2nd attempt holds the post as Pending and adds a strike). Manage all permissions, strikes, and suspensions/bans under <strong>Reports &amp; Tools &rarr; Trusted Auto-Approve Permissions</strong>.</li>
@@ -1289,11 +1291,49 @@
             showAlert(`Category sync complete: ${diningCnt} Dining (${specialCnt} with Special Offer), ${eventCnt} Events staged, ${saleCnt} Sales staged, ${skipped} skipped.`, "success");
         };
 
+        function setBizToolProgress(title, sub, pct, pctText, statsHtml, opts = {}) {
+            const panel = document.getElementById("autofill-progress-panel");
+            const pTitle = document.getElementById("autofill-progress-title");
+            const pBar = document.getElementById("autofill-progress-bar");
+            const pPct = document.getElementById("autofill-progress-pct");
+            const pSub = document.getElementById("autofill-progress-sub");
+            const pStats = document.getElementById("autofill-progress-stats");
+            const doneBadge = document.getElementById("autofill-progress-done-badge");
+            const stopBtn = document.getElementById("btn-autofill-stop");
+            const nextSteps = document.getElementById("autofill-next-steps");
+            if (panel) {
+                panel.style.display = "block";
+                if (opts.scroll) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            if (pTitle && title != null) pTitle.innerHTML = title;
+            if (pSub && sub != null) pSub.textContent = sub;
+            if (pPct && pctText != null) pPct.textContent = pctText;
+            if (pBar && pct != null) {
+                pBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+                pBar.style.background = opts.error
+                    ? "linear-gradient(90deg,#dc2626,#ef4444)"
+                    : (opts.done ? "linear-gradient(90deg,#16a34a,#22c55e)" : "linear-gradient(90deg,#0284c7,#2563eb)");
+            }
+            if (pStats && statsHtml != null) pStats.innerHTML = statsHtml;
+            if (doneBadge) doneBadge.style.display = opts.done ? "inline-flex" : "none";
+            if (stopBtn) stopBtn.style.display = opts.showStop ? "inline-flex" : "none";
+            if (nextSteps) {
+                if (opts.nextStepsHtml) {
+                    nextSteps.style.display = "flex";
+                    nextSteps.innerHTML = opts.nextStepsHtml;
+                } else {
+                    nextSteps.style.display = "none";
+                    nextSteps.innerHTML = "";
+                }
+            }
+        }
+
         window.exportBusinessesCsv = function () {
             if (!Array.isArray(allBusinesses) || !allBusinesses.length) {
                 showAlert("No businesses loaded to export.", "warning");
                 return;
             }
+            setBizToolProgress("&#11015; Exporting Businesses (CSV)", `Preparing ${allBusinesses.length} listings...`, 35, "35%", `<span>Rows: ${allBusinesses.length}</span>`, { scroll: true });
             const headers = [
                 "ID", "Name", "Slug", "Category", "Community", "Address / Location",
                 "Phone", "Contact Email", "Website", "Status", "Listing Type",
@@ -1327,6 +1367,10 @@
             a.download = `eg_businesses-${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             URL.revokeObjectURL(url);
+            setBizToolProgress("&#11015; Export Complete", `Downloaded ${allBusinesses.length} businesses to CSV.`, 100, "100%", `<span>Exported: ${allBusinesses.length}</span>`, {
+                done: true,
+                nextStepsHtml: `<button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+            });
         };
 
         window.loadBusinesses = async function () {
@@ -2428,8 +2472,8 @@
         window.regenerateSitemap = async function () {
             if (!sbClient) return;
             const btn = document.getElementById("btn-regen-sitemap");
-            btn.disabled = true;
-            btn.textContent = "Regenerating...";
+            if (btn) { btn.disabled = true; btn.textContent = "Regenerating..."; }
+            setBizToolProgress("&#128506; Regenerating sitemap.xml", "Contacting sitemap generator...", 30, "30%", "", { scroll: true });
             try {
                 const { data: { session } } = await sbClient.auth.getSession();
                 if (!session || !session.access_token) throw new Error("Not signed in");
@@ -2439,24 +2483,38 @@
                 });
                 const json = await res.json();
                 if (!res.ok || !json.success) throw new Error(json.error || `HTTP ${res.status}`);
+                setBizToolProgress(
+                    "&#128506; Sitemap Regenerated",
+                    `Wrote ${json.total_urls} URLs to /sitemap.xml.`,
+                    100,
+                    "100%",
+                    `<span>Businesses: ${json.businesses}</span><span>Listings: ${json.listings}</span><span>Press: ${json.press}</span>`,
+                    {
+                        done: true,
+                        nextStepsHtml: `<a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="font-size:16px;min-height:44px;">View sitemap.xml</a><button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+                    }
+                );
                 showAlert(
                     `Regenerated sitemap.xml with ${json.total_urls} URLs (${json.businesses} businesses, ${json.listings} active listings, ${json.press} press releases).`,
                     "success",
                     { text: "View sitemap.xml", href: "/sitemap.xml", newTab: true }
                 );
             } catch (err) {
+                setBizToolProgress("&#128506; Sitemap Regeneration Failed", err.message || "Error", 100, "Error", "", {
+                    error: true,
+                    nextStepsHtml: `<button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+                });
                 showAlert("Sitemap regeneration failed: " + escapeHtml(err.message), "danger");
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = "&#128506; Regenerate sitemap.xml";
+                if (btn) { btn.disabled = false; btn.innerHTML = "&#128506; Regenerate sitemap.xml"; }
             }
         };
 
         window.syncAllDirectoryToScraper = async function () {
             if (!sbClient) return;
             const btn = document.getElementById("btn-sync-scraper");
-            btn.disabled = true;
-            btn.textContent = "Syncing...";
+            if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
+            setBizToolProgress("&#128260; Syncing Websites to Scraper", "Checking existing scraper sources and blacklist...", 15, "15%", `<span>Total Directory: ${allBusinesses.length}</span>`, { scroll: true });
             try {
                 const [{ data: existingSources }, { data: bl }] = await Promise.all([
                     sbClient.from("vendor_scrape_sources").select("scrape_url").limit(2000),
@@ -2484,17 +2542,56 @@
                     });
                 }
                 if (toInsert.length === 0) {
+                    setBizToolProgress(
+                        "&#128260; Scraper Sync Complete",
+                        "All eligible business websites are already in the scraping cycle.",
+                        100,
+                        "100%",
+                        `<span>Added: 0</span><span>Existing Sources: ${existingSet.size}</span>`,
+                        {
+                            done: true,
+                            nextStepsHtml: `<button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+                        }
+                    );
                     showAlert("All eligible business websites are already in the scraping cycle.", "info");
                     return;
                 }
-                const { error } = await sbClient.from("vendor_scrape_sources").insert(toInsert);
-                if (error) throw error;
+                let inserted = 0;
+                const chunkSize = 50;
+                for (let i = 0; i < toInsert.length; i += chunkSize) {
+                    const chunk = toInsert.slice(i, i + chunkSize);
+                    const { error } = await sbClient.from("vendor_scrape_sources").insert(chunk);
+                    if (error) throw error;
+                    inserted += chunk.length;
+                    const pct = Math.round(25 + (inserted / toInsert.length) * 75);
+                    setBizToolProgress(
+                        "&#128260; Syncing Websites to Scraper",
+                        `Added ${inserted} of ${toInsert.length} eligible website(s)...`,
+                        pct,
+                        `${inserted} / ${toInsert.length} (${pct}%)`,
+                        `<span>Added: ${inserted}</span><span>Remaining: ${toInsert.length - inserted}</span>`
+                    );
+                }
+                setBizToolProgress(
+                    "&#128260; Scraper Sync Complete",
+                    `Added ${toInsert.length} eligible business website(s) to the automatic scraping cycle.`,
+                    100,
+                    `${toInsert.length} / ${toInsert.length} (100%)`,
+                    `<span>Added: ${toInsert.length}</span>`,
+                    {
+                        done: true,
+                        nextStepsHtml: `<button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+                    }
+                );
                 showAlert(`Added <strong>${toInsert.length}</strong> eligible business website(s) to the automatic scraping cycle.`, "success");
             } catch (err) {
+                setBizToolProgress("&#128260; Scraper Sync Failed", err.message || "Error", 100, "Error", "", {
+                    error: true,
+                    nextStepsHtml: `<button type="button" class="btn btn-secondary btn-sm" style="font-size:16px;min-height:44px;" onclick="document.getElementById('autofill-progress-panel').style.display='none';">Dismiss</button>`
+                });
                 showAlert("Sync failed: " + escapeHtml(err.message), "danger");
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = "&#128260; Sync Websites to Scraper";
+                if (btn) { btn.disabled = false; btn.innerHTML = "&#128260; Sync Websites to Scraper"; }
             }
         };
 

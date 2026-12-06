@@ -345,7 +345,7 @@ export default function KnowledgeBase() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>
-                    <span><strong>Auto-Crawl &amp; Weekly Business Sync:</strong> Approved public calendars and directory business websites are synced automatically (including Monday morning dining specials, dated events, and retail sales syncs) and deduplicated before publication.</span>
+                    <span><strong>Auto-Crawl &amp; Weekly Business Sync:</strong> Approved public calendars and directory business websites are synced automatically (including Mondays &amp; Thursdays between 2 AM and 5 AM EST / 3:20 AM EST dining specials, dated events, and retail sales syncs) and deduplicated before publication.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-600 font-black">&#10003;</span>

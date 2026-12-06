@@ -783,7 +783,20 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
 
             <!-- CONTAINER FOR GROUPED BUSINESS CARDS -->
             <div id="grouped-scrapes-container"></div>
+            <div id="crawlers-pagination" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);"></div>
         </div>
+
+        <section class="wg-beginners-guides-bottom" style="margin-top:20px;margin-bottom:24px;">
+            <details class="wg-admin-guide">
+                <summary><span>&#128214; Help Guide: How to Manage Crawler Targets &amp; Auto-Scrape URLs</span><span style="font-size:11px;color:#475569;">Click to hide/show</span></summary>
+                <ol>
+                    <li><strong>Add a Website to Scrape:</strong> Use the green <strong>Quick-Add</strong> bar above (or click <strong>+ Register Business &amp; URLs</strong>) to add a business name, its event/news page URL, community area, and source type (<em>Community Events</em> or <em>Local News &amp; Media</em>).</li>
+                    <li><strong>Approve Targets to Go Live:</strong> Only <strong>Approved</strong> URLs are crawled by the automated scraper. Click <strong>Approve</strong> on a single URL or <strong>Approve All</strong> on a business card to activate it.</li>
+                    <li><strong>Add Multiple URLs per Business:</strong> Click <strong>+ Add URL for this Business</strong> on any card to track separate event, dining, or news pages under the same organization.</li>
+                    <li><strong>Automatic Schedule &amp; Manual Runs:</strong> Approved crawler targets run automatically <strong>Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT</strong>. To run a crawl immediately or inspect errors, open <a href="/staff/audit.html">View Crawler Verification</a>.</li>
+                </ol>
+            </details>
+        </section>
 
         
 </div><!-- END #view-container-crawlers -->
@@ -1888,7 +1901,7 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     <li><strong>Search, Social &amp; Accessibility:</strong> Public search automatically hides past events and news older than 30 days (no past-listings toggle), Facebook autoposting excludes all <strong>News</strong> categories and links directly to the live Facebook post, and all site/admin text is locked at a minimum of <strong>16px</strong> with automated Playwright responsive &amp; accessibility checks.</li>
                     <li><strong>Dining Options, Holiday Lights &amp; Ask WEG:</strong> Edit <strong>Dine-In / Take-Out / Delivery</strong> options under <em>Business Directory Editor</em>, moderate or edit <strong>all submitted fields</strong> on <strong>York Region Lights</strong> displays (submission type, community, title, private &amp; public address, precision, consent, status, exact lat/lon pin, viewing hours, description, features, and individual/bulk photo approval) via <em>Review &amp; Approvals &rarr; York Region Lights</em> (auto-opens <strong>Published / Hidden</strong> when no pending items are queued; public map defaults to <strong>All of York Region</strong> framed on land communities), and reply to consented inquiries in <em>Ask WEG Inbox</em>.</li>
                     <li><strong>Photo Gallery Slider, Views &amp; Email Reports:</strong> Add unlimited photos/ads in <em>Photo Gallery</em> (newly uploaded photo cards open immediately below the upload area) and link each to a business to track impressions, clicks, and CTR; view daily page views and gallery performance in <em>Click Stats</em> and the Business Portal; set a business's destination reporting email and approve owner-submitted <strong>Profile Edits</strong> (info, photos, gallery, menus) in <em>Business Directory Editor</em>; and toggle <strong>Daily / Weekly (Wed) / Monthly (3rd)</strong> reports ON/OFF per business or Press Release.</li>
-                    <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Help Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday morning (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
+                    <li><strong>Weekly Business Dining / Events / Sales Sync &amp; Staff Roles:</strong> All Help Guides across <code>/staff/*.html</code> open in a clean 22px/18px popup modal via the top-right magnifier icon. Super Admins use password sign-in (<code>/staff/login.html</code>) while 2nd Admin, Content Admin, and Viewer roles sign in via Email Magic Link. Every Monday &amp; Thursday between 2 AM and 5 AM EST (3:20 AM EST) (or via <strong>&#128260; Sync Dining / Events / Sales</strong> in <em>Business Directory Editor</em>), approved directory businesses are synced and classified into Dining (<code>&#9733; Special Offer</code> sorted first with all active specials grouped at the top of cards, dining detail pages, and business profiles vs. <code>Regular Menu &bull; No Current Special</code>), dated Events, and Sales, with automatic hierarchy breadcrumbs (<code>Home &gt; Dining &gt; Restaurant Name &gt; Special Offer</code>) and directory fallbacks for phone, address, community, and website.</li>
                     <li><strong>Crawler &amp; Auto-Scrape Schedule (<code>?view=crawlers</code>):</strong> Active (<em>Approved</em>) target URLs are scraped automatically <strong>twice a week on Mondays &amp; Thursdays at 3:42 AM EST / 4:42 AM EDT (<code>08:42 UTC</code>)</strong> via the GitHub Actions pipeline (<code>run_pipeline.yml</code>) and ServeByte StackCP backup trigger (<code>trigger_newsletter.php</code>). To scrape all active URLs immediately, open <a href="/staff/audit.html">Crawl Audit &amp; Pipeline Runner</a> (or run <strong>GitHub Actions &rarr; Newsletter Pipeline &rarr; Run workflow</strong>), then click <strong>Sync Scraped Events to Calendar</strong> here.</li>
                     <li><strong>Unified Events / Dining / Sales Queues &amp; Past-Listing Archiving (<code>v2.92</code>–<code>v2.94</code>):</strong> Events, Dining, and Sales queues share an identical amber-accented layout with pending header badges, <code>Queue:</code> segmented status pills, search/dates/confidence/sort filters, and a bulk-actions bar. Concluded events, dining specials, and sales are automatically hidden from public feeds (while remaining archived &amp; Google-indexable at direct permalinks), and claimed business owners see their full past-listings archive paginated at 10 per page. All newsletter editions and notification emails feature the new white-background SVG header logo, and desktop top navigation text is set to <code>19px</code>.</li>
                     <li><strong>Forgiving Search, Zero-Result Rescue, Public Snap &amp; Read &amp; Easy Business Page Updates (<code>v2.99</code>–<code>v3.02</code>):</strong> Site search handles 2-edit typos, phonetic/double-letter misspellings, conversational filler words, local synonyms, and pasted restaurant menus; displays playful AI thinking status messages instead of flashing <code>0 records</code> while loading; and shows clickable <strong>Did you mean&hellip;?</strong> pills plus a 1-tap pre-filled <strong>Ask WEG</strong> button on zero-result screens (while logging unmatched queries to <em>Click Stats &rarr; Top Unmatched Searches</em>). Public Events, Dining, and Sales submission forms include <strong>Snap &amp; Read</strong> auto-fill (<code>public-extract-media</code>); staff and business owners can copy/paste entire menu sections into collapsed accordions, set temporary scan photo expiry dates with a saved <strong>Custom Default Image</strong> fallback, post expirable <strong>Special Hours / Holiday Notices</strong>, and search existing businesses live on <code>/claim-benefits</code>.</li>
@@ -2828,10 +2841,20 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
         }
 
         // ============================================================================
-        // GROUPED SCRAPES: Multi-URL Display by Business Name
+        // GROUPED SCRAPES: Multi-URL Display by Business Name (Paginated)
         // ============================================================================
+        let currentScrapesPage = 1;
+        const SCRAPES_PAGE_SIZE = 20;
+
+        window.setScrapesPage = function (p) {
+            currentScrapesPage = Math.max(1, Number(p) || 1);
+            renderGroupedScrapes();
+            document.getElementById("view-container-crawlers")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+
         function renderGroupedScrapes() {
             const container = document.getElementById("grouped-scrapes-container");
+            const pagEl = document.getElementById("crawlers-pagination");
             const filterText = (document.getElementById("filter-scrapes-input").value || "").trim().toLowerCase();
             const filterStatus = document.getElementById("filter-scrapes-status").value;
 
@@ -2861,10 +2884,17 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
             const groupKeys = Object.keys(groups);
             if (!groupKeys.length) {
                 container.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--muted);">No scrape target URLs matching current filters.</div>`;
+                if (pagEl) pagEl.innerHTML = "";
                 return;
             }
 
-            container.innerHTML = groupKeys.map(bName => {
+            const totalGroups = groupKeys.length;
+            const totalPages = Math.max(1, Math.ceil(totalGroups / SCRAPES_PAGE_SIZE));
+            if (currentScrapesPage > totalPages) currentScrapesPage = totalPages;
+            const startIdx = (currentScrapesPage - 1) * SCRAPES_PAGE_SIZE;
+            const pageKeys = groupKeys.slice(startIdx, startIdx + SCRAPES_PAGE_SIZE);
+
+            container.innerHTML = pageKeys.map(bName => {
                 const g = groups[bName];
                 const totalCount = g.items.length;
                 const pendingCount = g.items.filter(i => i.status === "pending").length;
@@ -2934,10 +2964,21 @@ div:has(> #events-bulk-actions), div:has(> #sales-bulk-actions) { margin-left: a
                     </div>
                 `;
             }).join("");
+
+            if (pagEl) {
+                const showEnd = Math.min(startIdx + pageKeys.length, totalGroups);
+                pagEl.innerHTML = `
+                    <span style="font-size:16px;font-weight:700;color:#334155;">Showing ${startIdx + 1}–${showEnd} of ${totalGroups} businesses (Page ${currentScrapesPage} of ${totalPages})</span>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;font-size:16px;" ${currentScrapesPage <= 1 ? "disabled" : ""} onclick="setScrapesPage(${currentScrapesPage - 1})">&larr; Prev</button>
+                        <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;font-size:16px;" ${currentScrapesPage >= totalPages ? "disabled" : ""} onclick="setScrapesPage(${currentScrapesPage + 1})">Next &rarr;</button>
+                    </div>
+                `;
+            }
         }
 
-        document.getElementById("filter-scrapes-input").addEventListener("input", renderGroupedScrapes);
-        document.getElementById("filter-scrapes-status").addEventListener("change", renderGroupedScrapes);
+        document.getElementById("filter-scrapes-input").addEventListener("input", () => { currentScrapesPage = 1; renderGroupedScrapes(); });
+        document.getElementById("filter-scrapes-status").addEventListener("change", () => { currentScrapesPage = 1; renderGroupedScrapes(); });
 
         // ============================================================================
         // QUICK ADD URL FOR AN EXISTING BUSINESS

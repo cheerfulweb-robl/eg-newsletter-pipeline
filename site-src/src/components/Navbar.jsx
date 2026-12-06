@@ -813,6 +813,48 @@ export default function Navbar() {
                 </Link>
               </div>
 
+              {/* Staff & Admin Menu (collapsed into hamburger drawer on mobile & tablet <= 1024px) */}
+              {!isLoggedOut && isStaff && (
+                <div className="px-4 py-2 border-t border-b border-slate-200 bg-slate-50/70">
+                  <div className="px-2 py-1.5 text-base font-black uppercase tracking-wider text-[#0b3b5c]">
+                    Admin &amp; Staff Menu
+                  </div>
+                  <div className="divide-y divide-slate-200">
+                    {staffMenuFor(currentRole).map((group) => (
+                      <details key={group.title} className="group">
+                        <summary className="list-none cursor-pointer flex items-center justify-between min-h-[44px] px-2 py-2 text-base font-black uppercase tracking-wide text-blue-950 select-none">
+                          <span>{group.title}</span>
+                          <ChevronDown className="w-4 h-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+                        </summary>
+                        <div className="pb-2 space-y-1">
+                          {(group.items || []).map((item) => (
+                            isStaticStaffHref(item.href) ? (
+                              <a
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] transition-colors"
+                              >
+                                {item.label}
+                              </a>
+                            ) : (
+                              <Link
+                                key={item.href}
+                                to={item.href}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center min-h-[44px] px-3 py-2 rounded-xl text-base font-bold text-gray-800 hover:bg-blue-50 hover:text-[#00008b] transition-colors"
+                              >
+                                {item.label}
+                              </Link>
+                            )
+                          ))}
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Navigation Menu Stack */}
               <div className="p-4 space-y-2 text-sm font-bold border-b border-gray-100">
                 <Link
@@ -977,7 +1019,7 @@ export default function Navbar() {
       {!isLoggedOut && isStaff && (
         <div
           aria-label="Staff operations"
-          className="relative bg-[#0b3b5c] text-white border-t border-white/15"
+          className="hidden min-[1025px]:block relative bg-[#0b3b5c] text-white border-t border-white/15"
         >
           {expandedAdminGroup && (
             <div className="fixed inset-0 z-30" onClick={() => setExpandedAdminGroup(null)} />

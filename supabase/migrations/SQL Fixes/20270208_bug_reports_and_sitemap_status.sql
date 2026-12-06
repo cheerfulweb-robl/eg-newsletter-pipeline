@@ -82,3 +82,9 @@ CREATE POLICY "Staff can read and write sitemap runs"
               AND lower(up.role) IN ('super_admin', 'second_admin', 'admin', 'staff', 'content_admin', 'editorial')
         )
     );
+
+GRANT INSERT ON public.bug_reports TO anon, authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.bug_reports TO authenticated;
+GRANT ALL ON public.bug_reports TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.sitemap_runs TO authenticated;
+GRANT ALL ON public.sitemap_runs TO service_role;
