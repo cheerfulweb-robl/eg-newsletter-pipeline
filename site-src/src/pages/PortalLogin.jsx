@@ -24,6 +24,17 @@ export default function PortalLogin() {
         throw new Error('Please enter a valid email address.');
       }
 
+      const { data: chkData, error: chkErr } = await supabase.functions.invoke('send-email', {
+        body: { formType: 'check_email', record: { email: cleanEmail } },
+      });
+      if (chkErr || (chkData && chkData.error)) {
+        let msg = chkData?.error || '';
+        if (!msg && chkErr?.context && typeof chkErr.context.json === 'function') {
+          try { const j = await chkErr.context.json(); if (j?.error) msg = j.error; } catch (_) {}
+        }
+        throw new Error(msg || chkErr?.message || 'Please use a permanent business or personal email address.');
+      }
+
       // One real Supabase sign-in link (works for new and returning emails). The old second
       // "magic link" email was only a plain link and did not sign anyone in, so it is gone.
       const { error: otpError } = await supabase.auth.signInWithOtp({

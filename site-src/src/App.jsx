@@ -77,6 +77,7 @@ const EventDetails = lazyWithRetry(() => import('./pages/EventDetails.jsx'));
 const MultiSubmission = lazyWithRetry(() => import('./pages/MultiSubmission.jsx'));
 const MerchantPortalRedirect = lazyWithRetry(() => import('./pages/MerchantPortalRedirect.jsx'));
 const MySubmissions = lazyWithRetry(() => import('./pages/MySubmissions.jsx'));
+const ConfirmSubmission = lazyWithRetry(() => import('./pages/ConfirmSubmission.jsx'));
 const BusinessPage = lazyWithRetry(() => import('./pages/BusinessPage.jsx'));
 const ResidentDiscovery = lazyWithRetry(() => import('./pages/ResidentDiscovery.jsx'));
 const Newsroom = lazyWithRetry(() => import('./pages/Newsroom.jsx'));
@@ -303,6 +304,7 @@ function App() {
 
             {/* Merchant Account Page (/merchant) */}
             <Route path="/my-submissions" element={<MySubmissions />} />
+            <Route path="/confirm-submission" element={<ConfirmSubmission />} />
             <Route path="/merchant" element={<MerchantPortalRedirect />} />
             <Route path="/news/dashboard.html" element={<MerchantPortalRedirect />} />
 

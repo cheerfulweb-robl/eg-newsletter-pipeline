@@ -75,15 +75,9 @@ export default function MySubmissions() {
     if (!token) return;
     (async () => {
       if (/^[0-9a-f]{48}$/.test(token)) {
-        const { data, error } = await supabase.functions.invoke('send-email', {
-          body: { formType: 'submission_verify', record: { token } },
-        });
-        if (error) {
-          setNotice({ tone: 'warn', text: `We couldn't confirm this link: ${await functionError(error, data)} If you are signed in, use "Resend confirmation email" below.` });
-        } else {
-          const v = (data && data.verified) || {};
-          setNotice({ tone: 'ok', text: `Thank you! Your email is confirmed and your ${(v.type || 'listing').toLowerCase()} "${v.title || ''}" has been sent to our editorial team for review.` });
-        }
+        // Two-step confirmation page: do not consume the token on GET load.
+        window.location.replace(`/confirm-submission?token=${encodeURIComponent(token)}`);
+        return;
       } else {
         const { error } = await supabase.rpc('confirm_newsletter_subscriber', { token_input: token });
         setNotice(error
@@ -196,6 +190,13 @@ export default function MySubmissions() {
     e.preventDefault();
     const clean = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) { setNotice({ tone: 'warn', text: 'Please enter a valid email address.' }); return; }
+    const { data: chkData, error: chkErr } = await supabase.functions.invoke('send-email', {
+      body: { formType: 'check_email', record: { email: clean } },
+    });
+    if (chkErr || (chkData && chkData.error)) {
+      setNotice({ tone: 'warn', text: await functionError(chkErr, chkData) });
+      return;
+    }
     // The old dashboard address is an approved sign-in return address; it forwards here.
     const { error } = await supabase.auth.signInWithOtp({
       email: clean,

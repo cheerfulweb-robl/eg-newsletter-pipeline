@@ -571,15 +571,30 @@ export default function BusinessPanel({ event, listing: listingProp = null, page
         );
       })()}
 
-      {Array.isArray(listing?.menu_items?.service_options) && listing.menu_items.service_options.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {listing.menu_items.service_options.map((opt) => (
-            <span key={opt} className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black uppercase tracking-wider">
-              {opt}
-            </span>
-          ))}
-        </div>
-      )}
+      {Array.isArray(listing?.menu_items?.service_options) && listing.menu_items.service_options.length > 0 && (() => {
+        const normalizedOpts = Array.from(new Set(
+          listing.menu_items.service_options
+            .map((raw) => {
+              const s = String(raw || '').trim();
+              if (!s) return '';
+              if (/^(?:eat|dine)[\s-]?in$/i.test(s)) return 'Dine-In';
+              if (/^(?:take[\s-]?out|takeout|pick[\s-]?up)$/i.test(s)) return 'Take-Out';
+              if (/^deliver/i.test(s)) return 'Delivery';
+              return s;
+            })
+            .filter(Boolean)
+        ));
+        if (!normalizedOpts.length) return null;
+        return (
+          <div className="flex flex-wrap items-center gap-2">
+            {normalizedOpts.map((opt) => (
+              <span key={opt} className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black uppercase tracking-wider">
+                {opt}
+              </span>
+            ))}
+          </div>
+        );
+      })()}
 
       <MenuAccordion menuItems={listing?.menu_items} menuUpdatedAt={listing?.menu_updated_at} />
 

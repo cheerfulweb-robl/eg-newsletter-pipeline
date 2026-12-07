@@ -423,7 +423,7 @@ function Home() {
   const [searchSponsors, setSearchSponsors] = useState([]);
   const [scheduledSpotlightIds, setScheduledSpotlightIds] = useState([]);
   const [scheduledSpotlightRows, setScheduledSpotlightRows] = useState([]);
-  const [spotlightCountdown, setSpotlightCountdown] = useState(30);
+  const [spotlightCountdown, setSpotlightCountdown] = useState(8);
   const [spotlightRotIdx, setSpotlightRotIdx] = useState(() => {
     try {
       const prev = parseInt(localStorage.getItem('wg_spotlight_display_count') || '0', 10) || 0;
@@ -1007,12 +1007,12 @@ function Home() {
 
   useEffect(() => {
     if (spotlightPool.length <= 1) return undefined;
-    setSpotlightCountdown(30);
+    setSpotlightCountdown(8);
     const tick = setInterval(() => {
       setSpotlightCountdown((sec) => {
         if (sec <= 1) {
           setSpotlightRotIdx((prev) => prev + 1);
-          return 30;
+          return 8;
         }
         return sec - 1;
       });
@@ -1946,13 +1946,13 @@ function Home() {
                 {spotlightPool.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(30); }}
+                    onClick={() => { setSpotlightRotIdx((prev) => prev + 1); setSpotlightCountdown(8); }}
                     className="relative w-16 h-16 min-w-[64px] min-h-[64px] lg:w-32 lg:h-32 lg:min-w-[128px] lg:min-h-[128px] rounded-full flex items-center justify-center bg-lake-950/35 hover:bg-lake-950/55 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white shrink-0"
                     title={`Next spotlight (${spotlightCountdown}s remaining — click to advance)`}
                     aria-label={`Next spotlight, ${spotlightCountdown} seconds remaining`}
                   >
                     <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90" aria-hidden="true">
-                      {Array.from({ length: 30 }).map((_, idx) => {
+                      {Array.from({ length: 8 }).map((_, idx) => {
                         const isActive = idx < spotlightCountdown;
                         return (
                           <line
@@ -1964,7 +1964,7 @@ function Home() {
                             stroke={isActive ? '#ffffff' : 'rgba(226, 232, 240, 0.32)'}
                             strokeWidth="2.2"
                             strokeLinecap="round"
-                            transform={`rotate(${idx * 12} 32 32)`}
+                            transform={`rotate(${idx * 45} 32 32)`}
                           />
                         );
                       })}

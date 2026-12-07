@@ -232,8 +232,11 @@ function inferDiningServiceTypes(evt, dirRow) {
   };
   const dirOpts = dirRow?.menu_items?.service_options;
   if (Array.isArray(dirOpts)) {
-    for (const s of ['Eat In', 'Take Out', 'Delivery']) {
-      if (dirOpts.includes(s)) add(s);
+    for (const raw of dirOpts) {
+      const s = String(raw || '').trim();
+      if (/^(?:eat|dine)[\s-]?in$/i.test(s)) add('Eat In');
+      else if (/^(?:take[\s-]?out|takeout|pick[\s-]?up)$/i.test(s)) add('Take Out');
+      else if (/^deliver/i.test(s)) add('Delivery');
     }
   }
   if (evt) {
@@ -901,7 +904,7 @@ export default function Dining() {
                 {service === 'Eat In' && <Utensils className="w-3.5 h-3.5 text-amber-400" />}
                 {service === 'Take Out' && <Car className="w-3.5 h-3.5 text-emerald-400" />}
                 {service === 'Delivery' && <Bike className="w-3.5 h-3.5 text-cyan-400" />}
-                <span>{service === 'All' ? 'All Services' : service}</span>
+                <span>{service === 'All' ? 'All Services' : service === 'Eat In' ? 'Dine-In' : service}</span>
               </button>
             ))}
           </div>
@@ -1262,7 +1265,7 @@ export default function Dining() {
 
 
 
-                            {st}
+                            {st === 'Eat In' ? 'Dine-In' : st}
 
 
 

@@ -60,6 +60,77 @@ function isValidEmail(email: unknown): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.length <= 254;
 }
 
+const FALLBACK_DISPOSABLE = new Set<string>([
+  'mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com', 'temp-mail.org', 'tempmail.com',
+  'yopmail.com', '10minutemail.com', 'throwawaymail.com', 'trashmail.com',
+  'sharklasers.com', 'getnada.com', 'dispostable.com', 'fakeinbox.com', 'maildrop.cc',
+]);
+let disposableDomainsCache: Set<string> | null = null;
+let disposableDomainsLoadedAt = 0;
+
+async function getDisposableDomains(): Promise<Set<string>> {
+  const now = Date.now();
+  if (disposableDomainsCache && now - disposableDomainsLoadedAt < 24 * 3600 * 1000) {
+    return disposableDomainsCache;
+  }
+  try {
+    const resp = await fetch('https://cdn.jsdelivr.net/npm/disposable-email-domains/index.json', {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (resp.ok) {
+      const list = await resp.json();
+      if (Array.isArray(list) && list.length > 1000) {
+        const merged = new Set<string>(FALLBACK_DISPOSABLE);
+        for (const d of list) {
+          const clean = String(d || '').trim().toLowerCase();
+          if (clean) merged.add(clean);
+        }
+        disposableDomainsCache = merged;
+        disposableDomainsLoadedAt = now;
+        return merged;
+      }
+    }
+  } catch (_) {}
+  return disposableDomainsCache || FALLBACK_DISPOSABLE;
+}
+
+async function isDisposableEmail(email: string): Promise<boolean> {
+  const domain = email.trim().toLowerCase().split('@')[1] || '';
+  if (!domain || !domain.includes('.')) return true;
+  const set = await getDisposableDomains();
+  const parts = domain.split('.');
+  for (let i = 0; i <= parts.length - 2; i++) {
+    if (set.has(parts.slice(i).join('.'))) return true;
+  }
+  return false;
+}
+
+async function hasDomainMxRecords(domain: string): Promise<boolean> {
+  try {
+    const mx = await Deno.resolveDns(domain, 'MX');
+    return Array.isArray(mx) && mx.length > 0;
+  } catch (err) {
+    if (err instanceof Deno.errors.NotFound) return false;
+    const msg = String(err || '').toLowerCase();
+    if (msg.includes('nxdomain') || msg.includes('no records') || msg.includes('not found')) return false;
+    return true;
+  }
+}
+
+async function validateDeliverableEmail(email: string): Promise<{ ok: boolean; error?: string }> {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!isValidEmail(clean)) return { ok: false, error: 'Please enter a valid email address.' };
+  if (await isDisposableEmail(clean)) {
+    return { ok: false, error: 'Please use a permanent business or personal email address.' };
+  }
+  const domain = clean.split('@')[1] || '';
+  const hasMx = await hasDomainMxRecords(domain);
+  if (!hasMx) {
+    return { ok: false, error: 'That email domain does not appear to accept mail. Please check for typos.' };
+  }
+  return { ok: true };
+}
+
 // ----------------------------------------------------------------------------
 // Added 2026-11-13: submission email verification + caller checks
 // ----------------------------------------------------------------------------
@@ -182,6 +253,12 @@ function randomToken(): string {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function randomCode6(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+
 // One-time Supabase magic link that signs the submitter in and lands on redirectTo.
 // If Auth refuses (e.g. sign-ups disabled), the plain landing URL still verifies the listing.
 async function magicLinkFor(email: string, redirectTo: string): Promise<string> {
@@ -239,7 +316,7 @@ async function activateSubscriber(row: any): Promise<void> {
   }
 }
 
-function buildVerificationEmail(row: any, link: string): { subject: string; html: string } {
+function buildVerificationEmail(row: any, link: string, code = ''): { subject: string; html: string } {
   const type = listingTypeLabel(row);
   const cap = (v: unknown, n: number) => String(v || '').slice(0, n);
   const name = escapeHtml(cap(row.contact_name, 80) || 'Community Partner');
@@ -272,6 +349,13 @@ function buildVerificationEmail(row: any, link: string): { subject: string; html
           &#10003; Confirm my email &amp; complete my submission
         </a>
       </div>
+      ${code ? `
+      <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 14px 18px; margin: 0 0 20px 0; text-align: center;">
+        <p style="margin: 0; font-size: 14px; color: #334155;">
+          Or enter code <strong style="font-size: 18px; letter-spacing: 3px; color: #00008b;">${escapeHtml(code)}</strong> on the verification screen:
+          <a href="${SITE_ORIGIN}/confirm-submission" style="color: #0284c7;">${SITE_ORIGIN}/confirm-submission</a>
+        </p>
+      </div>` : ''}
       <p style="margin: 0 0 24px 0; font-size: 12px; color: #64748b; text-align: center; line-height: 1.5;">
         Or copy and paste this link into your browser:<br>
         <a href="${safeLink}" style="color: #0284c7; word-break: break-all;">${safeLink}</a><br>
@@ -488,12 +572,22 @@ serve(async (req) => {
       if (!(await rateAllowed(recipient, String(payload.formType)))) return json({ error: TOO_MANY }, 429);
     }
 
+    // ---- Email deliverability pre-check (disposable + DNS MX) -------------
+    if (payload.formType === 'check_email' && payload.record) {
+      const email = String(payload.record.email || '').trim().toLowerCase();
+      const check = await validateDeliverableEmail(email);
+      if (!check.ok) return json({ error: check.error }, 400);
+      return json({ success: true });
+    }
+
     // ---- Submission verification (added 2026-11-13) ------------------------
     // Step 1: a listing was saved as 'pending_verification'; email its owner a one-time link.
     if (payload.formType === 'submission_verify_request' && payload.record) {
       const id = String(payload.record.id || '').trim();
       const email = String(payload.record.email || '').trim().toLowerCase();
       if (!/^[0-9a-f-]{36}$/i.test(id) || !isValidEmail(email)) return json({ error: 'Invalid request' }, 400);
+      const emailCheck = await validateDeliverableEmail(email);
+      if (!emailCheck.ok) return json({ error: emailCheck.error }, 400);
       const row = await loadListing(`id=eq.${encodeURIComponent(id)}`);
       if (!row || String(row.submitter_email || '').trim().toLowerCase() !== email) return json({ error: 'Submission not found' }, 404);
       if (row.status !== 'pending_verification') return json({ error: 'This submission is already verified' }, 409);
@@ -503,26 +597,36 @@ serve(async (req) => {
       }
       if (!(await rateAllowed(email, 'submission_verify_request'))) return json({ error: TOO_MANY }, 429);
       const token = randomToken();
+      const code = randomCode6();
       const expires = new Date(Date.now() + VERIFY_TTL_HOURS * 3600 * 1000).toISOString();
       await adminRest(`/rest/v1/vendor_events?id=eq.${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ verify_token: token, verify_token_expires_at: expires, verify_sent_at: new Date().toISOString() }),
+        body: JSON.stringify({ verify_token: `${token}:${code}`, verify_token_expires_at: expires, verify_sent_at: new Date().toISOString() }),
       });
-      const landing = `${SITE_ORIGIN}/news/dashboard.html?verify=1&token=${encodeURIComponent(token)}`;
-      const link = await magicLinkFor(email, landing);
-      const mail = buildVerificationEmail(row, link);
+      // Two-step confirmation page: scanners following GET links do not consume the token or burn a Supabase magic link.
+      const landing = `${SITE_ORIGIN}/confirm-submission?token=${encodeURIComponent(token)}`;
+      const mail = buildVerificationEmail(row, landing, code);
       const result = await sendEmail(email, mail.subject, mail.html);
       return json({ success: true, result });
     }
 
-    // Step 2: the link was used. Mark the listing verified, then send the receipt + staff alert
-    // by falling through to the 'submission_received' template below.
+    // Step 2: the user clicked "Confirm & Continue Submission" (POST). Mark the listing verified,
+    // generate a fresh sign-in link, and send the receipt + staff alert.
     if (payload.formType === 'submission_verify' && payload.record) {
       const token = String(payload.record.token || '').trim();
-      if (!/^[0-9a-f]{48}$/.test(token)) return json({ error: 'This link is not valid.' }, 400);
-      const row = await loadListing(`verify_token=eq.${token}`);
-      if (!row) return json({ error: 'This link is not valid or has already been used.' }, 404);
+      const code = String(payload.record.code || '').trim();
+      const codeEmail = String(payload.record.email || '').trim().toLowerCase();
+      let row: any = null;
+      if (/^[0-9a-f]{48}$/.test(token)) {
+        row = await loadListing(`or=(verify_token.eq.${token},verify_token.like.${token}:*)`);
+      } else if (/^\d{6}$/.test(code)) {
+        const emailPart = codeEmail && isValidEmail(codeEmail) ? `&submitter_email=eq.${encodeURIComponent(codeEmail)}` : '';
+        row = await loadListing(`verify_token=like.*:${code}&status=eq.pending_verification${emailPart}&order=verify_sent_at.desc`);
+      } else {
+        return json({ error: 'This link or code is not valid.' }, 400);
+      }
+      if (!row) return json({ error: 'This link or code is not valid or has already been used.' }, 404);
       if (row.status !== 'pending_verification') return json({ error: 'This submission is already verified.' }, 409);
       if (row.verify_token_expires_at && Date.parse(row.verify_token_expires_at) < Date.now()) {
         return json({ error: 'This link has expired. Please request a new confirmation email.' }, 410);
@@ -533,7 +637,9 @@ serve(async (req) => {
         body: JSON.stringify({ status: 'pending', verified_at: new Date().toISOString(), verify_token: null, verify_token_expires_at: null }),
       });
       await activateSubscriber(row);
-      verifiedListing = { id: row.id, title: row.title || '', email: String(row.submitter_email || '').toLowerCase(), type: listingTypeLabel(row) };
+      const submitterEmail = String(row.submitter_email || '').trim().toLowerCase();
+      const signInUrl = submitterEmail ? await magicLinkFor(submitterEmail, `${SITE_ORIGIN}/my-submissions`) : '';
+      verifiedListing = { id: row.id, title: row.title || '', email: submitterEmail, type: listingTypeLabel(row), signInUrl };
       payload = { formType: 'submission_received', record: { ...row, contact_email: row.submitter_email, type: verifiedListing.type } };
     }
 
@@ -563,6 +669,8 @@ serve(async (req) => {
       const id = String(payload.record.id || '').trim();
       const email = String(payload.record.email || '').trim().toLowerCase();
       if (!/^[0-9a-f-]{36}$/i.test(id) || !isValidEmail(email)) return json({ error: 'Invalid request' }, 400);
+      const claimEmailCheck = await validateDeliverableEmail(email);
+      if (!claimEmailCheck.ok) return json({ error: claimEmailCheck.error }, 400);
       const claimRes = await adminRest(`/rest/v1/business_claims?id=eq.${encodeURIComponent(id)}&limit=1`);
       const claims = Array.isArray(claimRes) ? claimRes : [];
       const claim = claims[0];
@@ -607,6 +715,8 @@ serve(async (req) => {
       const id = String(payload.record.id || '').trim();
       const email = String(payload.record.email || '').trim().toLowerCase();
       if (!/^[0-9a-f-]{36}$/i.test(id) || !isValidEmail(email)) return json({ error: 'Invalid request' }, 400);
+      const hamperEmailCheck = await validateDeliverableEmail(email);
+      if (!hamperEmailCheck.ok) return json({ error: hamperEmailCheck.error }, 400);
       const app = await loadHamperApplication(`id=eq.${encodeURIComponent(id)}`);
       if (!app || String(app.email || '').trim().toLowerCase() !== email) return json({ error: 'Application not found' }, 404);
       if (app.status !== 'unverified') return json({ error: 'This application is already confirmed' }, 409);
@@ -1033,6 +1143,8 @@ serve(async (req) => {
       if (!isValidEmail(r.email)) {
         return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400 });
       }
+      const nlEmailCheck = await validateDeliverableEmail(r.email);
+      if (!nlEmailCheck.ok) return json({ error: nlEmailCheck.error }, 400);
       toUser = r.email.trim();
       subject = 'Welcome East Gwillimbury! This is your one-time secure link to sign in';
 
@@ -1101,6 +1213,8 @@ serve(async (req) => {
       if (!isValidEmail(r.email)) {
         return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400 });
       }
+      const nlEmailCheck = await validateDeliverableEmail(r.email);
+      if (!nlEmailCheck.ok) return json({ error: nlEmailCheck.error }, 400);
       toUser = r.email.trim();
       subject = 'Welcome East Gwillimbury! Your Digital Wallet is Activated & Offers are Ready to Redeem';
 
@@ -1187,6 +1301,8 @@ serve(async (req) => {
       if (!isValidEmail(r.email)) {
         return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400 });
       }
+      const nlEmailCheck = await validateDeliverableEmail(r.email);
+      if (!nlEmailCheck.ok) return json({ error: nlEmailCheck.error }, 400);
       toUser = r.email.trim();
       const email = escapeHtml(r.email);
       // 2026-11-13: the confirmation token is looked up here, never taken from the browser.
@@ -1237,6 +1353,8 @@ serve(async (req) => {
       if (!isValidEmail(r.email)) {
         return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400 });
       }
+      const nlEmailCheck = await validateDeliverableEmail(r.email);
+      if (!nlEmailCheck.ok) return json({ error: nlEmailCheck.error }, 400);
       toUser = r.email.trim();
       const firstName = escapeHtml(r.first_name || 'Neighbour');
       const audience = String(r.audience_type || 'reader');
@@ -1271,6 +1389,8 @@ serve(async (req) => {
       if (!isValidEmail(r.email)) {
         return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400 });
       }
+      const nlEmailCheck = await validateDeliverableEmail(r.email);
+      if (!nlEmailCheck.ok) return json({ error: nlEmailCheck.error }, 400);
       toUser = r.email.trim();
       subject = String(r.subject || 'Welcome East Gwillimbury • Weekly Community Newsletter');
       bodyUser = String(r.html_body || '');

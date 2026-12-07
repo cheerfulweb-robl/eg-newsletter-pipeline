@@ -1187,7 +1187,7 @@ export default function EventDetails() {
           {(() => {
             const realImage = resolveListingImage(event, linkedBusiness, '') || '';
             return (
-              <aside className="min-w-0">
+              <aside className="min-w-0 order-2 sm:order-none sm:col-start-1 sm:row-start-1">
                 <img
                   src={realImage || '/placeholder-500x500.jpg'}
                   alt={realImage ? (event.title || 'Listing image') : `${event.title || 'Listing'} (no photo provided)`}
@@ -1224,7 +1224,7 @@ export default function EventDetails() {
               </aside>
             );
           })()}
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6 order-1 sm:order-none sm:col-start-2 sm:row-start-1">
             {/* 1. Description (First in right column) */}
             <div className="space-y-3 text-gray-800 text-sm md:text-base leading-relaxed bg-gray-50/70 p-4 sm:p-5 rounded-2xl border border-gray-200">
               <h2 className="text-lg font-black text-gray-900">{isNewsOrArticle ? 'About This Article' : 'Full Description & Details'}</h2>

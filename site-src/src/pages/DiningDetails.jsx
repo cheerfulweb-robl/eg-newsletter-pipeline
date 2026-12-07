@@ -40,8 +40,11 @@ function inferDiningServiceTypes(data, dirRow) {
   };
   const dirOpts = dirRow?.menu_items?.service_options;
   if (Array.isArray(dirOpts)) {
-    for (const s of ['Eat In', 'Take Out', 'Delivery']) {
-      if (dirOpts.includes(s)) add(s);
+    for (const raw of dirOpts) {
+      const s = String(raw || '').trim();
+      if (/^(?:eat|dine)[\s-]?in$/i.test(s)) add('Eat In');
+      else if (/^(?:take[\s-]?out|takeout|pick[\s-]?up)$/i.test(s)) add('Take Out');
+      else if (/^deliver/i.test(s)) add('Delivery');
     }
   }
   if (data) {
@@ -547,7 +550,7 @@ export default function DiningDetails() {
                       : 'bg-blue-100 text-blue-900 border-blue-300'
                   }`}
                 >
-                  {st}
+                  {st === 'Eat In' ? 'Dine-In' : st}
                 </span>
               ))}
               <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
@@ -621,9 +624,9 @@ export default function DiningDetails() {
             </div>
           </div>
 
-          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, specials or submission blurb + logistics right 50%; stacked on mobile with description above image) */}
+          {/* 50% / 50% 2-column row on tablet & desktop (image left 50%, description + logistics right 50%; other specials/submission blurb full-width below) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 sm:p-8 border-b border-slate-100 items-start">
-            <aside className="w-full min-w-0 order-2 sm:order-1">
+            <aside className="w-full min-w-0 order-2 sm:order-none sm:col-start-1 sm:row-start-1">
               <div className="relative group">
                 <img
                   src={effectiveImage || '/placeholder-500x500.jpg'}
@@ -672,7 +675,7 @@ export default function DiningDetails() {
               })()}
             </aside>
 
-            <div className="min-w-0 space-y-5 order-1 sm:order-2">
+            <div className="min-w-0 space-y-5 order-1 sm:order-none sm:col-start-2 sm:row-start-1">
               {/* 1. Full Description & Details (First in right column) */}
               {(() => {
                 const noticeSrc = businessDir || restaurant?._dirRow || restaurant;
@@ -719,89 +722,7 @@ export default function DiningDetails() {
                 </div>
               )}
 
-              {/* 2. Other Current Dining Specials OR "No Current Specials" Submission Blurb (Second in right column) */}
-              {otherSpecials.length > 0 && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>Also Available at {restaurant.business_name} ({otherSpecials.length} More {otherSpecials.length === 1 ? 'Special' : 'Specials'})</span>
-                    </h3>
-                  </div>
-                  <div className="grid gap-2.5">
-                    {otherSpecials.map((sp) => {
-                      const spTitle = stripServiceTags(sp.title) || sp.title;
-                      const spSchedule = [sp.event_date_label, sp.price_text].filter(Boolean).join(' • ');
-                      return (
-                        <Link
-                          key={sp.id}
-                          to={detailPath(sp)}
-                          className="block p-3.5 rounded-xl bg-white border border-amber-200/90 hover:border-[#00008b] shadow-2xs transition-all group"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="text-base font-extrabold text-slate-950 group-hover:text-[#00008b] break-words">
-                                &#9733; {spTitle}
-                              </div>
-                              {spSchedule && (
-                                <div className="text-xs font-semibold text-amber-900 mt-0.5">
-                                  {spSchedule}
-                                </div>
-                              )}
-                              {sp.summary && (
-                                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                                  {sp.summary}
-                                </p>
-                              )}
-                            </div>
-                            <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
-                              View Special &rarr;
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {isNoCurrentSpecial && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-white text-slate-700 border border-slate-200">
-                      Regular Menu &bull; No Current Specials
-                    </span>
-                  </div>
-                  <h2 className="text-base sm:text-lg font-black text-slate-950">
-                    How to Submit a Dining Special or Menu
-                  </h2>
-                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-                    We don&apos;t have a current special posted for <strong>{restaurant.business_name}</strong> right now. Restaurant owners, staff, or local patrons can share one in seconds:
-                  </p>
-                  <ul className="text-sm text-slate-700 space-y-2 leading-relaxed list-disc pl-5">
-                    <li>
-                      <strong>Take a Picture or Screenshot:</strong> Snap a quick photo of a <strong>menu</strong>, <strong>specials board</strong>, or a screenshot of a <strong>Facebook or Instagram post</strong>.
-                    </li>
-                    <li>
-                      <strong>Upload &amp; Submit:</strong> Open our quick dining submission form, attach the photo (or paste the menu/post link and details), and choose the dates or weekly schedule.
-                    </li>
-                    <li>
-                      <strong>Fast Local Verification:</strong> Confirm via email so our team can verify and publish it to the Dining Guide &amp; community newsletter.
-                    </li>
-                  </ul>
-                  <div className="pt-1">
-                    <Link
-                      to="/submission?tab=dining"
-                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-colors shadow-xs"
-                    >
-                      <span>+ Submit Dining Special or Menu Photo</span>
-                      <ArrowRight className="w-4 h-4 shrink-0" />
-                    </Link>
-                  </div>
-                </div>
-              )}
-
-              {/* 3. Compact 3-Item Logistics Grid (Third in right column) */}
+              {/* 2. Compact 3-Item Logistics Grid (in right column) */}
               <div className="grid grid-cols-1 gap-3.5 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/80">
                 {!isNoCurrentSpecial && (
                   <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex items-start gap-3">
@@ -896,6 +817,92 @@ export default function DiningDetails() {
                 </div>
               )}
             </div>
+
+            {/* Full-width row below 2-column image & info row: Other Current Dining Specials OR "No Current Specials" Submission Blurb */}
+            {(otherSpecials.length > 0 || isNoCurrentSpecial) && (
+              <div className="min-w-0 space-y-5 order-3 sm:order-none sm:col-span-2 sm:col-start-1 sm:row-start-2">
+                {otherSpecials.length > 0 && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Also Available at {restaurant.business_name} ({otherSpecials.length} More {otherSpecials.length === 1 ? 'Special' : 'Specials'})</span>
+                      </h3>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {otherSpecials.map((sp) => {
+                        const spTitle = stripServiceTags(sp.title) || sp.title;
+                        const spSchedule = [sp.event_date_label, sp.price_text].filter(Boolean).join(' • ');
+                        return (
+                          <Link
+                            key={sp.id}
+                            to={detailPath(sp)}
+                            className="block p-3.5 rounded-xl bg-white border border-amber-200/90 hover:border-[#00008b] shadow-2xs transition-all group"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-base font-extrabold text-slate-950 group-hover:text-[#00008b] break-words">
+                                  &#9733; {spTitle}
+                                </div>
+                                {spSchedule && (
+                                  <div className="text-xs font-semibold text-amber-900 mt-0.5">
+                                    {spSchedule}
+                                  </div>
+                                )}
+                                {sp.summary && (
+                                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                                    {sp.summary}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="shrink-0 text-xs font-black text-[#00008b] group-hover:underline mt-0.5">
+                                View Special &rarr;
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {isNoCurrentSpecial && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-white text-slate-700 border border-slate-200">
+                        Regular Menu &bull; No Current Specials
+                      </span>
+                    </div>
+                    <h2 className="text-base sm:text-lg font-black text-slate-950">
+                      How to Submit a Dining Special or Menu
+                    </h2>
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                      We don&apos;t have a current special posted for <strong>{restaurant.business_name}</strong> right now. Restaurant owners, staff, or local patrons can share one in seconds:
+                    </p>
+                    <ul className="text-sm text-slate-700 space-y-2 leading-relaxed list-disc pl-5">
+                      <li>
+                        <strong>Take a Picture or Screenshot:</strong> Snap a quick photo of a <strong>menu</strong>, <strong>specials board</strong>, or a screenshot of a <strong>Facebook or Instagram post</strong>.
+                      </li>
+                      <li>
+                        <strong>Upload &amp; Submit:</strong> Open our quick dining submission form, attach the photo (or paste the menu/post link and details), and choose the dates or weekly schedule.
+                      </li>
+                      <li>
+                        <strong>Fast Local Verification:</strong> Confirm via email so our team can verify and publish it to the Dining Guide &amp; community newsletter.
+                      </li>
+                    </ul>
+                    <div className="pt-1">
+                      <Link
+                        to="/submission?tab=dining"
+                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00008b] hover:bg-blue-900 text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-colors shadow-xs"
+                      >
+                        <span>+ Submit Dining Special or Menu Photo</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Social Sharing Section */}
