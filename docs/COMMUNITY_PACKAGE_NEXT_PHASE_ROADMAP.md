@@ -74,3 +74,17 @@ When starting `welcome-newmarket` (or refreshing the modularized Community Packa
    - `ConnectedBusinessItems.jsx` displays all linked menus, dining specials, events, and sales inside the Business Workspace with **Added**, **Updated**, and **Expires** dates plus one-click **Edit / Approve / Pause / Resume / Delete / + Add**.
    - `vendor_events` tracks `updated_at` via trigger (`20270210_vendor_events_updated_at.sql`), and `ListingSubmissionForm.jsx` enforces a mandatory Expiry Date defaulting to **+90 days**.
    - `_work/build_production.py` skips `website/index.html` and `website/assets/` during `git diff` copy so `dist/index.html` is never overwritten by a stale bundle reference.
+
+---
+
+## 6. v3.28–v3.29 Detail Layouts, Dining Pill Merge, 8s Spotlight & Scanner-Safe Magic Links
+When updating `welcome-newmarket` (or refreshing `community_platform_template`), ensure these updates are included:
+1. **Full-Width Detail Layouts Across Business, Dining, Events & Sales (`DiningDetails.jsx`, `EventDetails.jsx`, `BusinessPanel.jsx`):**
+   - Move `Also Available at <Business>` (`otherSpecials`) and `How to Submit a Dining Special or Menu` (`isNoCurrentSpecial`) out of the right 50% column into a full-width row (`sm:col-span-2 sm:col-start-1 sm:row-start-2`) below the 2-column image + info row (`grid gap-3 sm:grid-cols-2`), and align mobile/tablet/desktop grid ordering on `EventDetails.jsx`.
+2. **Merged Dining Category Pills (`BusinessPanel.jsx`, `Dining.jsx`, `DiningDetails.jsx`):**
+   - Normalize and deduplicate `service_options` so `Eat In` / `Eat-In` / `Dine In` / `Dine-In` merge to **`Dine-In`** and `Take Out` / `Take-Out` / `Takeout` / `Pick-Up` merge to **`Take-Out`** without duplicating pills.
+3. **8-Second Spotlight Countdown Timer (`Home.jsx`):**
+   - Update `spotlightCountdown` from `30` to `8` seconds with 8 SVG dial ticks spaced every 45°.
+4. **Scanner-Safe Two-Step Magic Link & Disposable Email + MX Validation (`send-email/index.ts`, `ConfirmSubmission.jsx`, `App.jsx`, `MySubmissions.jsx`, `PortalLogin.jsx`):**
+   - `submission_verify_request` emails a direct link to `/confirm-submission?token=...` plus a 6-digit backup code (`verify_token` stores `<token>:<code6>`). Initial `GET` load does not consume the token; clicking **Confirm & Continue Submission** (`POST`) verifies the listing and generates a fresh `signInUrl` (`magicLinkFor`).
+   - `send-email` checks incoming addresses against the `disposable-email-domains` blocklist (cached 24h from jsDelivr with built-in fallback) and `Deno.resolveDns(domain, 'MX')` before sending verification, claim, hamper, newsletter, or OTP sign-in links (`check_email`).

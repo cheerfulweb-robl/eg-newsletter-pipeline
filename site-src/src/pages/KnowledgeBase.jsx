@@ -29,7 +29,7 @@ const SITE_OFFERINGS = [
   {
     icon: Utensils,
     title: 'Local Dining, Searchable Menus & Retail Sales',
-    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, detail page, and business profile), eat-in/take-out/delivery options, collapsible menu accordions with one-tap Expand/Collapse All and Show full menu previews indexed by forgiving search (including dishes, typos, and everyday words like "food" or "brekkie"), and current local store sales and deals.',
+    desc: 'Discover daily restaurant specials (sorted with ★ Special Offers first and all active specials for each restaurant grouped at the top of its card, full-width detail page, and business profile), Dine-In / Take-Out / Delivery options, collapsible menu accordions with one-tap Expand/Collapse All and Show full menu previews indexed by forgiving search (including dishes, typos, and everyday words like "food" or "brekkie"), and current local store sales and deals.',
     links: [
       { label: 'Local Dining', to: '/dining' },
       { label: 'Sales & Deals', to: '/sales' },
