@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { SITE_NAME } from '../config/siteConfig';
 
 const ALLOWED_ARTICLE_TAGS = new Set([
   'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'H2', 'H3', 'H4',
@@ -82,7 +83,7 @@ export default function PressArticle() {
         } else {
           setArticle(data);
           // Set page title for SEO
-          document.title = `${data.title} | Welcome East Gwillimbury Pressroom`;
+          document.title = `${data.title} | ${SITE_NAME} Pressroom`;
           Promise.resolve(
             supabase.rpc('increment_listing_impression', { target_table: 'press_articles', target_id: data.id })
           ).catch(() => {});

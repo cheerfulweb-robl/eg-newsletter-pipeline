@@ -21,7 +21,7 @@ const SKIP_CATS = new Set(['partner_deals']);
 const STOP = new Set(`
 a an and are as at be by for from has have in into is it its of on or our the their this to up with your you we
 all any new more most best great big little first last next every each per via not just
-georgina georgina's holland landing mount albert queensville jackson sharon brown hill baldwin virginia river drive park ravenshoe zephyr
+georgina georgina's keswick sutton holland landing mount albert queensville jackson sharon brown hill baldwin virginia river drive park ravenshoe zephyr
 ontario york region lake simcoe south shore town township
 event events sale sales special specials deal deals community weekly annual monthly daily free local join
 come welcome everyone open public family friendly all-ages ages

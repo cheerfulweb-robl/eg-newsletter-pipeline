@@ -285,7 +285,7 @@ html.wg-has-bottom-bar body {
   .wg-hamburger-tick { animation: none; }
 }
 
-/* Phones: the page never scrolls sideways (banner, slide-in animations, long links). */
+/* Phones: the page never scrolls sideways (banner, slide-in animations, long links, flex/grid children). */
 html, body, #root {
   max-width: 100%;
   overflow-x: hidden;
@@ -667,6 +667,22 @@ main input[type="datetime-local"] {
 
 
 /* MOBILE TEXT & TOUCH TARGETS LOCKED: Do not modify or override below-minimum sizes without explicit permission from the user. */
+/* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. */
+html, body {
+  font-size: max(16px, 1rem);
+}
+.text-xs,
+.text-sm,
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\],
+.text-\[12px\],
+.text-\[13px\],
+.text-\[14px\],
+.text-\[15px\] {
+  font-size: max(16px, 1rem) !important;
+  line-height: 1.5 !important;
+}
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
@@ -736,6 +752,13 @@ a.btn,
 .footer-bottom-row a {
   min-height: 44px !important;
   min-width: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+.footer-bottom-row > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .footer-links li a,
 .footer-desc,
@@ -755,20 +778,4 @@ a.btn,
 .site-nav-more-menu {
   max-height: 75vh !important;
   overflow-y: auto !important;
-}
-/* LOCKED MINIMUM FONT SIZE: 16px across mobile, tablet, and desktop. */
-html, body {
-  font-size: max(16px, 1rem);
-}
-.text-xs,
-.text-sm,
-.text-\[9px\],
-.text-\[10px\],
-.text-\[11px\],
-.text-\[12px\],
-.text-\[13px\],
-.text-\[14px\],
-.text-\[15px\] {
-  font-size: max(16px, 1rem) !important;
-  line-height: 1.5 !important;
 }

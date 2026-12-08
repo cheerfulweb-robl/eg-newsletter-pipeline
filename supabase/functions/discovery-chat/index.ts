@@ -1,11 +1,11 @@
 // Ask WG: discovery-chat Edge Function
-// Anonymous-by-default, grounded local discovery assistant for WelcomeGeorgina.ca.
+// Anonymous-by-default, grounded local discovery assistant for WelcomeEG.ca.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const SITE_DOMAIN = Deno.env.get("SITE_DOMAIN") || "welcomegeorgina.ca";
-const SITE_NAME = Deno.env.get("SITE_NAME") || "Welcome Georgina";
-const MUNICIPALITY = Deno.env.get("SITE_MUNICIPALITY") || "Georgina";
+const SITE_DOMAIN = Deno.env.get("SITE_DOMAIN") || "welcomeeg.ca";
+const SITE_NAME = Deno.env.get("SITE_NAME") || "Welcome EG";
+const MUNICIPALITY = Deno.env.get("SITE_MUNICIPALITY") || "East Gwillimbury";
 
 const ALLOWED_ORIGINS = new Set([
   `https://${SITE_DOMAIN}`,
@@ -15,20 +15,16 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const DEFAULT_COMMUNITIES = [
-  "Jackson's Point",
-  "Roches Point",
-  "Port Bolster",
-  "Willow Beach",
-  "Island Grove",
+  "Holland Landing",
+  "Mount Albert",
+  "Queensville",
+  "Sharon",
+  "River Drive Park",
+  "Holt",
+  "Franklin",
   "Brown Hill",
-  "Keswick",
-  "Sutton",
-  "Pefferlaw",
-  "Udora",
-  "Baldwin",
-  "Belhaven",
-  "Virginia",
-  "Egypt",
+  "Ravenshoe",
+  "Zephyr",
 ];
 const ENV_COMMUNITIES = (Deno.env.get("SITE_COMMUNITIES") || "")
   .split(",")
@@ -39,7 +35,7 @@ const GEORGINA_COMMUNITIES = ENV_COMMUNITIES.length ? ENV_COMMUNITIES : DEFAULT_
 const STOP_WORDS = new Set([
   "what", "whats", "what's", "when", "where", "which", "who", "how", "any", "are", "is",
   "the", "a", "an", "in", "on", "at", "to", "for", "of", "and", "or", "with", "near",
-  "around", "this", "next", "coming", "upcoming", "georgina", "ontario", "please", "can",
+  "around", "this", "next", "coming", "upcoming", "east", "gwillimbury", "ontario", "please", "can",
   "you", "tell", "me", "find", "show", "things", "do", "does", "doing", "happening", "going", "places",
   "looking", "need", "want", "someone", "anyone", "best", "good", "local", "offer", "offers",
   "provide", "provides", "have", "has", "there", "that", "they", "them", "from", "into",
@@ -174,9 +170,9 @@ function detectIntentAndFilters(message: string) {
   let intent = "general";
   if (/\b(promote|advertise|sponsor|own a|business inquiry|list my|submit my business)\b/.test(low)) {
     intent = "promote";
-  } else if (/\b(new to georgina|hamper|welcome hamper|moved here|just moved|newcomer)\b/.test(low)) {
+  } else if (/\b(new to east gwillimbury|new to eg|hamper|welcome hamper|moved here|just moved|newcomer)\b/.test(low)) {
     intent = "hamper";
-  } else if (/\b(news|georgina post|council|municipal|press release|pressroom)\b/.test(low)) {
+  } else if (/\b(news|east gwillimbury|council|municipal|press release|pressroom)\b/.test(low)) {
     intent = "news";
   } else if (/\b(deal|deals|sale|sales|discount|special|specials|promo|perks)\b/.test(low)) {
     intent = "offers";
@@ -198,11 +194,11 @@ function detectIntentAndFilters(message: string) {
 }
 
 function buildFollowUps(intent: string, community: string | null): string[] {
-  if (intent === "promote") return ["See advertising options", "Weekend events in Georgina"];
+  if (intent === "promote") return ["See advertising options", "Weekend events in East Gwillimbury"];
   if (intent === "hamper") return ["What offers are in the Welcome Hamper?", "Upcoming community events"];
   if (intent === "dining") {
     return [
-      community ? `Any dining deals in ${community}?` : "Dining spots in Sutton",
+      community ? `Any dining deals in ${community}?` : "Dining spots in Holland Landing",
       "Weekend events",
     ];
   }
@@ -525,39 +521,58 @@ async function generateGroundedAiAnswer(
     },
   ];
 
-  try {
+  const callModel = async (model: string, timeoutMs: number): Promise<{ ok: boolean; status: number; text: string; estCost: number }> => {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent`,
-      {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: {
-          "x-goog-api-key": apiKey,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: {
-            maxOutputTokens: 2048,
-            temperature: 0.2,
-            thinkingConfig: { thinkingLevel: "LOW" },
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          signal: ctrl.signal,
+          headers: {
+            "x-goog-api-key": apiKey,
+            "content-type": "application/json",
           },
-        }),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: {
+              maxOutputTokens: 2048,
+              temperature: 0.2,
+              ...(/^gemini-3/i.test(model) ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
+            },
+          }),
+        }
+      );
+      clearTimeout(timer);
+      if (!resp.ok) {
+        console.warn("Gemini API error:", model, resp.status, await resp.text().catch(() => ""));
+        return { ok: false, status: resp.status, text: "", estCost: 0 };
       }
-    );
-    clearTimeout(timer);
-    if (!resp.ok) return { text: "", usedAi: false, estCost: 0 };
-    const data = await resp.json();
-    const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
-    const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
-    if (!text) return { text: "", usedAi: false, estCost: 0 };
-    const inTok = Number(data?.usageMetadata?.promptTokenCount || 0);
-    const outTok = Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0);
-    const estCost = Number(((inTok * 0.75 + outTok * 3.75) / 1_000_000).toFixed(5));
-    return { text, usedAi: true, estCost };
+      const data = await resp.json();
+      const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
+      const text = parts.filter((p: any) => !p?.thought).map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
+      if (!text) return { ok: false, status: 200, text: "", estCost: 0 };
+      const inTok = Number(data?.usageMetadata?.promptTokenCount || 0);
+      const outTok = Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0);
+      const estCost = Number(((inTok * 0.75 + outTok * 3.75) / 1_000_000).toFixed(5));
+      return { ok: true, status: 200, text, estCost };
+    } catch (e) {
+      clearTimeout(timer);
+      console.warn("Gemini API exception:", model, e);
+      return { ok: false, status: 0, text: "", estCost: 0 };
+    }
+  };
+
+  try {
+    let res = await callModel(AI_MODEL, 6_000);
+    if (!res.ok && (res.status === 503 || res.status === 429 || res.status === 0)) {
+      const fallbackModel = AI_MODEL.toLowerCase() === "gemini-2.5-flash" ? "gemini-2.5-flash-lite" : "gemini-2.5-flash";
+      res = await callModel(fallbackModel, 6_000);
+    }
+    if (!res.ok || !res.text) return { text: "", usedAi: false, estCost: 0 };
+    return { text: res.text, usedAi: true, estCost: res.estCost };
   } catch {
     return { text: "", usedAi: false, estCost: 0 };
   }

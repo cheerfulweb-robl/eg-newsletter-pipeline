@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { SITE_NAME } from '../config/siteConfig';
 import {
   Search,
   Check,
@@ -174,7 +175,7 @@ export default function Advertise() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.title = 'Buy Ad Space • Quick Search Sponsored | Welcome East Gwillimbury';
+    document.title = `Buy Ad Space • Quick Search Sponsored | ${SITE_NAME}`;
   }, []);
 
   useEffect(() => {
@@ -612,7 +613,7 @@ export default function Advertise() {
                   maxLength={120}
                   value={sponsorName}
                   onChange={(e) => setSponsorName(e.target.value)}
-                  placeholder="e.g. East Gwillimbury Bakery"
+                  placeholder="e.g. Lake Simcoe Bakery"
                   required
                   className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00008b]"
                 />
@@ -841,7 +842,7 @@ export default function Advertise() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Destination URL or Welcome East Gwillimbury Path *</label>
+              <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Destination URL or Your Community Path *</label>
               <input type="text" required value={galTargetUrl} onChange={(e) => setGalTargetUrl(e.target.value)} placeholder={galTargetType === 'external' ? 'https://yourwebsite.ca' : '/events/your-event-slug or /businesses/your-business'} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
             </div>
             <ImageUpload value={galImage} onChange={setGalImage} label="Photo Strip Ad Image * (Max 2 MB, auto-compressed to WebP)" />
@@ -1013,7 +1014,7 @@ export default function Advertise() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Business / Sponsor Name *</label>
-                <input type="text" required value={fbSponsor} onChange={(e) => setFbSponsor(e.target.value)} placeholder="e.g. Lions & Sun" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+                <input type="text" required value={fbSponsor} onChange={(e) => setFbSponsor(e.target.value)} placeholder="e.g. Corner House Bistro" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Contact Email *</label>
@@ -1025,7 +1026,7 @@ export default function Advertise() {
               </div>
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Up to 5 #Hashtags (Optional)</label>
-                <input type="text" maxLength={200} value={fbHashtags} onChange={(e) => setFbHashtags(e.target.value)} placeholder="#EastGwillimbury #ShopLocal #HollandLanding #Sharon #LocalDeals" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+                <input type="text" maxLength={200} value={fbHashtags} onChange={(e) => setFbHashtags(e.target.value)} placeholder="#EastGwillimbury #ShopLocal #HollandLanding #MountAlbert #LocalDeals" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1">Landing Page Type *</label>

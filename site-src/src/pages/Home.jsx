@@ -276,7 +276,7 @@ const EVENT_CATEGORIES = [
 
 
 
-const GEORGINA_REGIONS = [
+const EG_REGIONS = [
   { name: 'Holland Landing', center: [44.099, -79.489], radius: 2200, color: '#f43f5e' },
   { name: 'Queensville', center: [44.142, -79.450], radius: 2000, color: '#14b8a6' },
   { name: 'Sharon', center: [44.100, -79.434], radius: 1800, color: '#ec4899' },
@@ -770,7 +770,7 @@ function Home() {
             if (isListingExpired(evt)) return;
             // Guard: Never broadcast undated vendor CTAs or promotional notices across calendar
             const cleanTitle = (evt.title || '').toLowerCase();
-            if (cleanTitle.includes('submit your georgina business event') || cleanTitle.includes('auto-scrape your website')) {
+            if (cleanTitle.includes('submit your east gwillimbury business event') || cleanTitle.includes('submit your georgina business event') || cleanTitle.includes('auto-scrape your website')) {
               return;
             }
 
@@ -1494,7 +1494,7 @@ function Home() {
 
 
 
-          "description": "Connecting community, newcomers, and local businesses across East Gwillimbury in Keswick, Sutton, Jackson's Point, Pefferlaw, Ontario.",
+          "description": "Connecting community, newcomers, and local businesses across East Gwillimbury in Holland Landing, Mount Albert, Queensville, Sharon, and River Drive Park, Ontario.",
 
 
 
@@ -1990,7 +1990,7 @@ function Home() {
       <div className="w-full flex flex-col pb-24 lg:pb-0">
 
         {/* ========================================================================= */}
-        {/* 2. THIS WEEKEND IN GEORGINA — SCROLL-SNAP CAROUSEL                         */}
+        {/* 2. THIS WEEKEND IN EAST GWILLIMBURY — SCROLL-SNAP CAROUSEL                 */}
         {/* ========================================================================= */}
         <section id="weekend-events" className="bg-lake-950 text-white py-12 sm:py-16 overflow-hidden">
           <div className="max-w-[1440px] mx-auto px-4 md:px-12">
@@ -2079,7 +2079,7 @@ function Home() {
                   col.events.forEach((evt, idx) => {
                     const addressQuery = encodeURIComponent(
                       (evt.location || evt.area || '') +
-                      ((evt.location || evt.area || '').toLowerCase().includes('georgina') ? '' : ', East Gwillimbury, ON')
+                      ((evt.location || evt.area || '').toLowerCase().includes('east gwillimbury') ? '' : ', East Gwillimbury, ON')
                     );
                     const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${addressQuery}`;
                     const outOfArea = evt.isOutOfArea || isOutOfAreaLocation(evt.location);

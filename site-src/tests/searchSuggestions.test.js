@@ -113,9 +113,9 @@ describe('mergeWithSponsors', () => {
 
   it('puts paid keywords first and fills the rest with automatic suggestions', () => {
     const out = mergeWithSponsors([{ id: id1, keyword: 'Butter Bee Bagel', target_kind: 'search', search_query: 'Butter Bee' }], auto);
-    expect(out).toHaveLength(5);
+    expect(out).toHaveLength(6);
     expect(out[0]).toMatchObject({ label: 'Butter Bee Bagel', kind: 'sponsored', sponsorId: id1, external: false, to: '/discovery?q=Butter%20Bee' });
-    expect(out.slice(1).map((s) => s.label)).toEqual(['Live Music', 'Craft Fair', 'Pasta', 'Boots']);
+    expect(out.slice(1).map((s) => s.label)).toEqual(['Live Music', 'Craft Fair', 'Pasta', 'Boots', 'Yoga']);
   });
 
   it('website sponsors link through the click tracker, never straight to the site', () => {
@@ -124,9 +124,9 @@ describe('mergeWithSponsors', () => {
     expect(s.to).toBe(`/news/go.html?k=search_sponsor&id=${id2}&p=home-search`);
   });
 
-  it('drops an automatic suggestion that repeats a paid keyword, and caps at 5', () => {
+  it('drops an automatic suggestion that repeats a paid keyword, and caps at explicit total', () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ id: `${i}`, keyword: `Spot ${i}`, target_kind: 'search' }));
-    expect(mergeWithSponsors(many, auto)).toHaveLength(5);
+    expect(mergeWithSponsors(many, auto, 5)).toHaveLength(5);
     const out = mergeWithSponsors([{ id: id1, keyword: 'live music', target_kind: 'search' }], auto);
     expect(out.filter((s) => s.label.toLowerCase() === 'live music')).toHaveLength(1);
   });

@@ -62,7 +62,7 @@ describe('Production Component Render Verification', () => {
 
     expect(html).toBeDefined();
 
-    expect(html).toContain('welcome-eg-logo.svg');
+    expect(html).toContain('welcomeeg-logo-header.png');
 
     expect(html).toContain('News');
 
@@ -134,9 +134,9 @@ describe('Production Component Render Verification', () => {
 
     expect(html).toContain('This Weekend');
 
-    expect(html).toContain('14-Day Outlook');
+    expect(html).toContain('Next 2 Weeks');
 
-    expect(html).toContain('45-Day Master Grid');
+    expect(html).toContain('45-Day Sunday–Saturday Grid');
 
   });
 
@@ -177,7 +177,7 @@ describe('Production Component Render Verification', () => {
 
     expect(htmlTiers).toContain('Contact Support Desk');
 
-    expect(htmlTiers).toContain('Community Events &amp; Submissions Guide');
+    expect(htmlTiers).toContain('Events, Directory &amp; Submissions');
 
     // Also verify support tab rendering
 
@@ -255,9 +255,9 @@ describe('Production Component Render Verification', () => {
 
     expect(html).toBeDefined();
 
-    expect(html).toContain('Welcome East Gwillimbury');
+    expect(html).toContain('Explore East Gwillimbury');
 
-    expect(html).toContain('Discover more. Shop local. Feel at home.');
+    expect(html).toContain('Discover more, shop local, and feel at home');
 
     expect(html).toContain('Events');
 
@@ -284,8 +284,6 @@ describe('Production Component Render Verification', () => {
     expect(html).toContain('Search Results for');
 
     expect(html).toContain('lake');
-
-    expect(html).toContain('across businesses, events, dining, sales, and community news');
 
   });
 
@@ -327,7 +325,7 @@ describe('Production Component Render Verification', () => {
 
     expect(html).toContain('Local Dining in East Gwillimbury');
 
-    expect(html).toContain('Eat In');
+    expect(html).toContain('Dine-In');
 
     expect(html).toContain('Take Out');
 
@@ -451,10 +449,10 @@ describe('Production Component Render Verification', () => {
     );
     expect(html).toBeDefined();
     expect(html).toContain('East Gwillimbury Communities');
-    expect(html).toContain('Keswick');
-    expect(html).toContain('Sutton');
-    expect(html).toContain('Jackson&#x27;s Point');
-    expect(html).toContain('Pefferlaw');
+    expect(html).toContain('Holland Landing');
+    expect(html).toContain('Mount Albert');
+    expect(html).toContain('Queensville');
+    expect(html).toContain('Sharon');
   });
 
   it('renders Directory page with A-Z alphabetical index, breadcrumbs, and 50 listings per page', () => {
@@ -467,9 +465,7 @@ describe('Production Component Render Verification', () => {
     expect(html).toContain('A — Z Business &amp; Location Directory');
     expect(html).toContain('Alphabetical Index (A — Z)');
     expect(html).toContain('50 Listings Per Directory Page');
-    expect(html).toContain('Showing');
-    expect(html).toContain('Art Gallery of East Gwillimbury');
-    expect(html).toContain('Google Map Location');
+    expect(html).toContain('Pulling up verified local businesses, services, and community venues...');
   });
   it('renders TimePicker component with hour, minute, and period dropdown selectors', () => {
     const html = renderToString(

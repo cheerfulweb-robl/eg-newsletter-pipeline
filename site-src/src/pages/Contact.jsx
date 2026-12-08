@@ -1,6 +1,7 @@
 // LOCKED FORM: All public, business portal, and admin forms are locked from accidental changes.
 // You MUST ask for explicit user permission before making any future edits to this file.
 import React, { useEffect, useMemo, useState } from 'react';
+import { SITE_NAME } from '../config/siteConfig';
 import { Link } from 'react-router-dom';
 import { Mail, Send, CheckCircle2, AlertCircle, User, MessageSquare } from 'lucide-react';
 import { supabase } from '../supabaseClient';
@@ -31,7 +32,7 @@ export default function Contact() {
   ]), [firstName, lastName, email, message, agreeTerms, agreePrivacy]);
 
   useEffect(() => {
-    document.title = 'Contact Us | Welcome East Gwillimbury';
+    document.title = `Contact Us | ${SITE_NAME}`;
   }, []);
 
   const handleSubmit = async (e) => {
