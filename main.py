@@ -13,6 +13,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import sys
+from zoneinfo import ZoneInfo
 
 from src.compiler import build_newsletter_facebook_digest
 from src.editions import build_edition_html, edition_subject, edition_window
@@ -29,6 +30,11 @@ from src.supabase_client import (
 
 # Archive / latest-edition keys: the Thursday edition keeps the existing "reader" key.
 ARCHIVE_KEY = {"monday": "monday", "thursday": "reader"}
+TORONTO_TZ = ZoneInfo("America/Toronto")
+
+
+def _toronto_now() -> datetime:
+    return datetime.now(TORONTO_TZ)
 
 
 def _resolve_edition(cli_edition: str) -> str:
@@ -37,8 +43,8 @@ def _resolve_edition(cli_edition: str) -> str:
         return requested
     if requested in ("reader", "both", "vendor"):
         return "thursday"
-    # auto: by the day it runs (Toronto time is behind UTC, so a 06:00 UTC run is still the same day)
-    return "monday" if datetime.utcnow().weekday() in (0, 5, 6) else "thursday"
+    # auto: by the day it runs in Toronto time (Monday=0, Thursday=3)
+    return "monday" if _toronto_now().weekday() in (0, 5, 6) else "thursday"
 
 
 def main() -> None:
@@ -60,8 +66,20 @@ def main() -> None:
     is_test_only = args.test_only or os.environ.get("TEST_ONLY", "").lower() in ("1", "true", "yes")
     skip_crawl = args.skip_crawl or os.environ.get("SKIP_CRAWL", "").lower() in ("1", "true", "yes")
     test_recipient = (args.test_recipient or os.environ.get("TEST_RECIPIENT") or "").strip()
+    toronto_now = _toronto_now()
+    if (
+        os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+        and not is_dry_run
+        and not is_test_only
+        and toronto_now.weekday() not in (0, 3)
+    ):
+        print(
+            f"Scheduled run landed on {toronto_now.strftime('%A %Y-%m-%d %H:%M %Z')} "
+            "(only Monday and Thursday sends are allowed); skipping."
+        )
+        return
     edition = _resolve_edition(args.edition)
-    today = datetime.now().date()
+    today = toronto_now.date()
     window = edition_window(edition, today)
 
     print(f"Welcome East Gwillimbury pipeline: {edition.upper()} edition, {window[0]} to {window[-1]}")

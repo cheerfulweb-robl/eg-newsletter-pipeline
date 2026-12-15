@@ -84,6 +84,24 @@ class SendOnceTests(unittest.TestCase):
         alert.assert_called_once()
         self.assertEqual(code, 1)
 
+    def test_scheduled_run_on_tuesday_is_skipped(self):
+        import os, sys, tempfile
+        from datetime import datetime
+        import main
+        out = os.path.join(tempfile.mkdtemp(), "p.html")
+        argv = ["main.py", "--skip-crawl", "--edition", "auto", "--output", out]
+        tuesday = datetime(2026, 12, 15, 0, 38, tzinfo=main.TORONTO_TZ)
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, {"DRY_RUN": "", "TEST_ONLY": "", "GITHUB_EVENT_NAME": "schedule"}),
+            mock.patch.object(main, "_toronto_now", return_value=tuesday),
+            mock.patch.object(main, "dispatch_email") as send,
+            mock.patch.object(main, "save_latest_edition") as save_arch,
+        ):
+            main.main()
+        send.assert_not_called()
+        save_arch.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
