@@ -664,35 +664,50 @@ document.addEventListener("DOMContentLoaded", async function () {
                         status: "new"
                     };
                     let ok = false;
+                    const c = window.GeorginaStore && window.GeorginaStore.getClient();
                     try {
-                        const res = await fetch("/api/send_bug_report.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-                        ok = res.ok && (await res.json().catch(() => ({}))).success === true;
-                    } catch (_) {}
-                    try {
-                        const c = window.GeorginaStore && window.GeorginaStore.getClient();
-                        if (c) { const { error } = await c.from("bug_reports").insert([payload]); if (!error) ok = true; }
-                    } catch (_) {}
-                    if (!ok) {
-                        try {
-                            const cfg = window.WG_CONFIG || {};
-                            if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-                                const efRes = await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/functions/v1/send-email", {
+                        if (c && c.functions) {
+                            const { data: fnData, error: fnErr } = await c.functions.invoke("send-email", {
+                                body: {
+                                    formType: "bug_report",
+                                    record: {
+                                        report_type: "bug_report",
+                                        name: payload.name,
+                                        email: payload.email,
+                                        page_url: payload.page_url,
+                                        message: payload.message
+                                    }
+                                }
+                            });
+                            if (!fnErr && fnData?.success !== false) ok = true;
+                        } else {
+                            const cfg = window.GEORGINA_CONFIG || {};
+                            if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+                                const efRes = await fetch(cfg.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/send-email", {
                                     method: "POST",
                                     headers: {
                                         "Content-Type": "application/json",
-                                        "apikey": cfg.supabaseAnonKey,
-                                        "Authorization": "Bearer " + cfg.supabaseAnonKey
+                                        "apikey": cfg.SUPABASE_ANON_KEY,
+                                        "Authorization": "Bearer " + cfg.SUPABASE_ANON_KEY
                                     },
                                     body: JSON.stringify({
-                                        to: payload.recipient || "contact@welcomeeg.ca",
-                                        subject: "[Bug Report] " + payload.page_url,
-                                        html: "<p><strong>From:</strong> " + escapeHtmlSafe(payload.email || "Anonymous") + "</p><p><strong>Page:</strong> " + escapeHtmlSafe(payload.page_url) + "</p><p>" + escapeHtmlSafe(payload.message) + "</p>"
+                                        formType: "bug_report",
+                                        record: {
+                                            report_type: "bug_report",
+                                            name: payload.name,
+                                            email: payload.email,
+                                            page_url: payload.page_url,
+                                            message: payload.message
+                                        }
                                     })
                                 });
                                 if (efRes.ok) ok = true;
                             }
-                        } catch (_) {}
-                    }
+                        }
+                    } catch (_) {}
+                    try {
+                        if (c) { const { error } = await c.from("bug_reports").insert([payload]); if (!error) ok = true; }
+                    } catch (_) {}
                     if (subBtn) subBtn.disabled = false;
                     if (ok) {
                         if (stEl) { stEl.style.color = "#047857"; stEl.textContent = "Thank you! Your bug report was sent."; }

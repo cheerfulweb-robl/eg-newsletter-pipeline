@@ -60,20 +60,29 @@ export default function BugReportModal() {
       status: "new"
     };
 
-    // 1. Dispatch email directly to robert@welcomeeg.ca via server endpoint
+    // 1. Dispatch email via Brevo (send-email Edge Function) to contact@welcomeeg.ca
     let delivered = false;
     try {
-      const res = await fetch("/api/send_bug_report.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reportData)
-      });
-      delivered = res.ok && (await res.json().catch(() => ({}))).success === true; // 200 alone is not enough
-    } catch (apiErr) {
-      console.warn("Bug report server API dispatch notice:", apiErr);
+      if (supabase) {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke("send-email", {
+          body: {
+            formType: "bug_report",
+            record: {
+              report_type: "bug_report",
+              name: reportData.name,
+              email: reportData.email,
+              page_url: reportData.page_url,
+              message: reportData.message,
+            },
+          },
+        });
+        if (!fnErr && fnData?.success !== false) delivered = true;
+      }
+    } catch (err) {
+      console.warn("Bug report Brevo email dispatch notice:", err);
     }
 
-    // 2. Try Supabase insert if table exists
+    // 2. Record in Supabase bug_reports table
     try {
       if (supabase) {
         const { error: insErr } = await supabase.from("bug_reports").insert([reportData]);
@@ -81,22 +90,6 @@ export default function BugReportModal() {
       }
     } catch (err) {
       console.warn("Supabase bug report insert skipped:", err);
-    }
-
-    // 2b. Edge Function email fallback if PHP & table both failed
-    if (!delivered && supabase) {
-      try {
-        const { error: fnErr } = await supabase.functions.invoke("send-email", {
-          body: {
-            to: reportData.recipient,
-            subject: `[Bug Report] ${reportData.page_url}`,
-            html: `<p><strong>From:</strong> ${reportData.email || "Anonymous"}</p><p><strong>Page:</strong> ${reportData.page_url}</p><p>${reportData.message}</p>`,
-          },
-        });
-        if (!fnErr) delivered = true;
-      } catch (err) {
-        console.warn("Bug report edge email fallback skipped:", err);
-      }
     }
 
     // 3. Local fallback storage
@@ -149,7 +142,7 @@ export default function BugReportModal() {
                 <h3 className="text-2xl font-black text-slate-900">Bug Report Dispatched</h3>
                 <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
                   Thank you! Your report has been delivered to{" "}
-                  <strong className="text-blue-900">robert@welcomeeg.ca</strong>. Our technical team is reviewing it right away.
+                  <strong className="text-blue-900">contact@welcomeeg.ca</strong>. Our technical team is reviewing it right away.
                 </p>
               </div>
             ) : (
@@ -161,7 +154,7 @@ export default function BugReportModal() {
                   <h3 id="bug-report-title" className="text-xl font-black text-slate-900 mt-2">Report a Website or Newsletter Bug</h3>
                   <p className="text-xs text-slate-500 mt-1">
                     Notice something broken, a wrong date, or display bug? Messages are routed directly to{" "}
-                    <strong className="text-slate-700">robert@welcomeeg.ca</strong>.
+                    <strong className="text-slate-700">contact@welcomeeg.ca</strong>.
                   </p>
                 </div>
 

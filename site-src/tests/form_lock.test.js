@@ -18,6 +18,7 @@ const LOCKED_FORM_FILES = [
   'site-src/src/components/ClaimBusinessModal.jsx',
   'site-src/src/components/SomethingChangedModal.jsx',
   'site-src/src/components/BugReportModal.jsx',
+  'site-src/src/components/ImageUpload.jsx',
   'site-src/src/pages/Contact.jsx',
   'site-src/src/pages/ClaimBenefits.jsx',
   'site-src/src/pages/NewsletterSubscribe.jsx',

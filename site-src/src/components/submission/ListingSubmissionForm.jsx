@@ -34,7 +34,7 @@ import { compressImageToWebP } from '../../utils/imageCompress';
 import { BUSINESS_CATEGORIES } from '../../utils/businessCategories';
 import { ROLES, resolveUserRole, canAccessStaffTools } from '../../utils/roleAccess';
 import { phoneProblem } from '../../utils/phone';
-import ImageUpload from '../ImageUpload';
+import ImageUpload, { uploadCompressedImage } from '../ImageUpload';
 import AgreementCheckboxes from '../AgreementCheckboxes';
 import SchedulePicker from './SchedulePicker';
 import ConnectedBusinessItems from './ConnectedBusinessItems';
@@ -202,6 +202,18 @@ function fmtMetaDate(val) {
   return isNaN(d) ? s : d.toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function appendPhotoPreservingExisting(prev, newUrl) {
+  const url = String(newUrl || '').trim();
+  if (!url) return prev;
+  const existing = [prev.imageUrl, ...(Array.isArray(prev.galleryUrls) ? prev.galleryUrls : [])].filter(Boolean);
+  if (existing.includes(url)) return prev;
+  if (existing.length === 0) {
+    return { ...prev, imageUrl: url };
+  }
+  const nextGallery = [...(Array.isArray(prev.galleryUrls) ? prev.galleryUrls : []), url].slice(0, 6);
+  return { ...prev, galleryUrls: nextGallery };
+}
+
 function emptyFields(initialRow = null) {
   if (initialRow) {
     const contactParts = String(initialRow.contact_name || '').trim().split(/\s+/);
@@ -212,7 +224,7 @@ function emptyFields(initialRow = null) {
     return {
       title: cleanTitle(initialRow.title || ''),
       businessName: initialRow.business_name || initialRow.name || '',
-      eventCategory: initialRow.category && initialRow.category !== 'dining' && initialRow.category !== 'special_sale' ? initialRow.category : 'community_events',
+      eventCategory: initialRow.category || '',
       saleCategory: initialRow.sale_category || '',
       businessCategory: initialRow.category || '',
       serviceOptions: Array.isArray(initialRow.service_options)
@@ -254,7 +266,7 @@ function emptyFields(initialRow = null) {
   return {
     title: '',
     businessName: '',
-    eventCategory: 'community_events',
+    eventCategory: '',
     saleCategory: '',
     businessCategory: '',
     serviceOptions: [],
@@ -559,6 +571,22 @@ export default function ListingSubmissionForm({
       if (commVal) { next.community = commVal; touched.add('community'); }
 
       if (matchedBizCat) { next.businessCategory = matchedBizCat; touched.add('category'); }
+      if (activeKind === 'event') {
+        const lowerCat = exBizCat.toLowerCase();
+        const directEvCat = EVENT_CATEGORIES.find(
+          (c) => c.value.toLowerCase() === lowerCat || c.label.toLowerCase() === lowerCat
+        );
+        if (directEvCat) {
+          next.eventCategory = directEvCat.value;
+          touched.add('category');
+        } else if (detectedKind === 'dining' || /\b(dining|restaurant|food|menu|cafe|café|bakery|pub|grill|bistro|dinner|lunch|breakfast)\b/i.test(exBizCat)) {
+          next.eventCategory = 'dining';
+          touched.add('category');
+        } else if (detectedKind === 'sale' || /\b(sale|retail|store|promo|promotion|discount|clearance|deal)\b/i.test(exBizCat)) {
+          next.eventCategory = 'special_sale';
+          touched.add('category');
+        }
+      }
 
       if (ex.price_text) {
         next.priceText = String(ex.price_text).trim();
@@ -599,7 +627,9 @@ export default function ListingSubmissionForm({
         next.menuSections = merged;
       }
       if (rawImageDataUrl) {
-        next.imageUrl = rawImageDataUrl;
+        const withPhoto = appendPhotoPreservingExisting(next, rawImageDataUrl);
+        next.imageUrl = withPhoto.imageUrl;
+        next.galleryUrls = withPhoto.galleryUrls;
       }
       return next;
     });
@@ -681,15 +711,30 @@ export default function ListingSubmissionForm({
     );
   };
 
-  const runSnapRead = async (dataUrl, { storagePath = '', mimeOverride = '' } = {}) => {
-    const raw = String(dataUrl || '').trim();
+  const runSnapRead = async (dataUrl, { storagePath = '', mimeOverride = '', attachUrl = '' } = {}) => {
+    let raw = String(dataUrl || '').trim();
     if (!raw && !storagePath) return;
     setSnapReading(true);
     setSnapFeedback({ ok: true, text: 'Reading with AI — auto-filling the form below...' });
     try {
+      const photoToAttach = attachUrl || (mimeOverride === 'application/pdf' ? '' : raw);
+      if (/^https?:\/\//i.test(raw) && !storagePath) {
+        try {
+          const resp = await fetch(raw);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            raw = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+          }
+        } catch (_) {}
+      }
       const mimeMatch = raw.match(/^data:([^;]+);base64,/);
       const mimeType = mimeOverride || (mimeMatch ? mimeMatch[1] : 'image/webp');
-      const base64 = raw ? raw.replace(/^data:[^;]+;base64,/, '') : '';
+      const base64 = raw.startsWith('data:') ? raw.replace(/^data:[^;]+;base64,/, '') : '';
       const targetKind = activeKind === 'business' ? 'business_info' : activeKind;
 
       if (isAdmin) {
@@ -711,7 +756,7 @@ export default function ListingSubmissionForm({
           setSnapFeedback({ ok: false, text: msg });
           return;
         }
-        applyExtractedData(data.extracted, mimeType === 'application/pdf' ? '' : raw);
+        applyExtractedData(data.extracted, mimeType === 'application/pdf' ? '' : photoToAttach);
       } else {
         const { data, error: fnErr } = await supabase.functions.invoke('public-extract-media', {
           body: {
@@ -726,7 +771,7 @@ export default function ListingSubmissionForm({
           setSnapFeedback({ ok: false, text: msg });
           return;
         }
-        applyExtractedData(data.extracted, raw);
+        applyExtractedData(data.extracted, photoToAttach);
       }
     } catch (err) {
       setSnapFeedback({ ok: false, text: err?.message || 'Could not read that upload right now. You can still fill in the form manually.' });
@@ -758,10 +803,11 @@ export default function ListingSubmissionForm({
         for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         await runSnapRead(`data:application/pdf;base64,${btoa(bin)}`, { mimeOverride: 'application/pdf' });
       } else {
-        const { dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 1000 });
-        setF((prev) => ({ ...prev, imageUrl: dataUrl }));
+        const { file: compressedFile, dataUrl } = await compressImageToWebP(file, { maxBytes: 150 * 1024, maxWidth: 1000 });
+        const storedUrl = await uploadCompressedImage(compressedFile, dataUrl);
+        setF((prev) => appendPhotoPreservingExisting(prev, storedUrl));
         setPhotosOpen(true);
-        await runSnapRead(dataUrl);
+        await runSnapRead(dataUrl, { attachUrl: storedUrl });
       }
     } catch (err) {
       setSnapReading(false);
@@ -929,29 +975,32 @@ export default function ListingSubmissionForm({
   const handleAdminSavePhoto = async () => {
     if (!isAdmin) return;
     const cleanImg = cleanImageForDb(f.imageUrl, true);
-    if (!cleanImg) {
-      setPhotoSavedMsg('Upload or select a valid photo first.');
-      return;
-    }
-    setF((prev) => ({ ...prev, imageUrl: cleanImg }));
+    const cleanGallery = (Array.isArray(f.galleryUrls) ? f.galleryUrls : [])
+      .map((u) => cleanImageForDb(u, true))
+      .filter((u) => u && u !== cleanImg)
+      .slice(0, 6);
+    setF((prev) => ({ ...prev, imageUrl: cleanImg || '', galleryUrls: cleanGallery }));
     if (!isEdit || !initialRow?.id) {
-      setPhotoSavedMsg('✓ Photo approved and ready — submit the form to create this listing.');
+      setPhotoSavedMsg('✓ Photos approved and ordered — submit the form to save this listing.');
       return;
     }
     setSavingPhoto(true);
     setPhotoSavedMsg('');
     try {
       const table = activeKind === 'business' ? 'directory_listings' : 'vendor_events';
-      const patch = { image_url: cleanImg };
-      if (activeKind === 'business' && f.defaultImageUrl) {
-        const cleanDef = cleanImageForDb(f.defaultImageUrl, true);
-        if (cleanDef) patch.default_image_url = cleanDef;
+      const patch = {
+        image_url: cleanImg || null,
+        gallery_urls: cleanGallery,
+      };
+      if (activeKind === 'business') {
+        const cleanDef = f.defaultImageUrl ? cleanImageForDb(f.defaultImageUrl, true) : null;
+        patch.default_image_url = cleanDef || null;
       }
       const { error: pErr } = await supabase.from(table).update(patch).eq('id', initialRow.id);
       if (pErr) throw pErr;
-      setPhotoSavedMsg('✓ Photo approved & saved.');
+      setPhotoSavedMsg('✓ Photos, display order & default image saved.');
     } catch (err) {
-      setPhotoSavedMsg(friendlyDbError(err, 'Could not save photo.'));
+      setPhotoSavedMsg(friendlyDbError(err, 'Could not save photos.'));
     } finally {
       setSavingPhoto(false);
     }
@@ -1344,7 +1393,7 @@ export default function ListingSubmissionForm({
           updates.image_url = cleanImageForDb(f.imageUrl, isAdmin) || null;
         }
         if (isAdmin) {
-          updates.category = activeKind === 'dining' ? 'dining' : activeKind === 'sale' ? 'special_sale' : f.eventCategory;
+          updates.category = activeKind === 'dining' ? 'dining' : activeKind === 'sale' ? 'special_sale' : (f.eventCategory || null);
           updates.status = f.adminStatus || initialRow.status || 'approved';
           if (activeKind === 'event') updates.is_spotlight = Boolean(f.isSpotlight);
           if (matchedDirectoryBiz?.id) updates.directory_listing_id = matchedDirectoryBiz.id;
@@ -2133,16 +2182,17 @@ export default function ListingSubmissionForm({
           >
             {activeKind === 'event' ? (
               <select id="event-category" required={!isAdmin} value={f.eventCategory} onChange={onInput('eventCategory')} className={INPUT}>
+                <option value="" disabled={!isAdmin}>{isAdmin ? 'Optional — choose a category…' : 'Choose a category…'}</option>
                 {EVENT_CATEGORIES.map((cat) => <option key={cat.value} value={cat.value}>{cat.label}</option>)}
               </select>
             ) : activeKind === 'sale' ? (
               <select id="sale-category" required={!isAdmin} value={f.saleCategory} onChange={onInput('saleCategory')} className={INPUT}>
-                <option value="" disabled>Choose a category…</option>
+                <option value="" disabled={!isAdmin}>{isAdmin ? 'Optional — choose a category…' : 'Choose a category…'}</option>
                 {SALE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             ) : activeKind === 'business' ? (
               <select id="business-category" required={!isAdmin} value={f.businessCategory} onChange={onInput('businessCategory')} className={INPUT}>
-                <option value="" disabled>Choose a business category…</option>
+                <option value="" disabled={!isAdmin}>{isAdmin ? 'Optional — choose a business category…' : 'Choose a business category…'}</option>
                 {BUSINESS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             ) : (
@@ -2479,13 +2529,16 @@ export default function ListingSubmissionForm({
         id={`${activeKind}-sec-photos`}
         stepNumber={4}
         title="Photos"
-        subtitle="Optional main photo, gallery (up to 6), and photo expiry date."
+        subtitle="Sortable photo gallery (up to 7 photos). Position #1 is the Primary Display Image."
         stat={guided.sectionStats.photos}
         isAdmin={isAdmin}
         collapsible
         open={photosOpen}
         onToggle={setPhotosOpen}
-        collapsedLabel={`＋ Add Photos (Optional)${f.imageUrl ? ' — 1 photo attached' : ''}`}
+        collapsedLabel={`＋ Add Photos (Optional)${(() => {
+          const cnt = [f.imageUrl, ...(Array.isArray(f.galleryUrls) ? f.galleryUrls : [])].filter(Boolean).length;
+          return cnt > 0 ? ` — ${cnt} photo${cnt === 1 ? '' : 's'} attached` : '';
+        })()}`}
       >
         <ImageUpload
           value={f.imageUrl}
@@ -2497,18 +2550,22 @@ export default function ListingSubmissionForm({
           label={`Photos — ${k.photoLabel}`}
           galleryValue={f.galleryUrls || []}
           onGalleryChange={set('galleryUrls')}
+          onAllPhotosChange={(primary, rest) => {
+            setF((prev) => ({ ...prev, imageUrl: primary, galleryUrls: rest }));
+            setPhotoSavedMsg('');
+            if (primary || rest.length) setPhotosOpen(true);
+          }}
           maxGallery={6}
-          onSnapRead={(url) => runSnapRead(url)}
+          onSnapRead={(url) => runSnapRead(url, { attachUrl: url })}
           snapReading={snapReading}
           isAdmin={isAdmin}
           isLocked={photoLocked}
           onToggleLock={() => setPhotoLocked((p) => !p)}
+          defaultImageUrl={f.defaultImageUrl}
           isDefaultImage={Boolean(f.imageUrl && f.defaultImageUrl && f.imageUrl === f.defaultImageUrl)}
-          onSetDefaultImage={() => {
-            if (f.imageUrl) {
-              set('defaultImageUrl')(f.imageUrl);
-              setPhotoSavedMsg('Selected as Default Image — tap "Approve & Save Photo" to save.');
-            }
+          onSelectDefaultImage={(url) => {
+            set('defaultImageUrl')(url);
+            setPhotoSavedMsg(url ? 'Selected as Default Image — tap "Approve & Save Photos" to save.' : 'Cleared Default Image — tap "Approve & Save Photos" to save.');
           }}
           onAdminApproveSave={handleAdminSavePhoto}
           savingPhoto={savingPhoto}

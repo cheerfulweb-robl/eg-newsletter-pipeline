@@ -32,6 +32,8 @@
 
     const EVENT_CATEGORIES = [
         { value: "community_events", label: "Community Gathering & Social" },
+        { value: "dining", label: "Dining, Restaurant & Food Special" },
+        { value: "special_sale", label: "Retail & Store Sale / Promotion" },
         { value: "concerts_shows", label: "Concerts & Shows" },
         { value: "workshops", label: "Workshops, Fitness & Educational Classes" },
         { value: "markets", label: "Markets, Craft Fairs & Pop-ups" },

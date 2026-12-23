@@ -73,21 +73,23 @@ export default function Contact() {
       let delivered = false;
 
       try {
-        const res = await fetch('/api/send_bug_report.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            report_type: 'contact_us',
-            name: cleanName,
-            email: cleanEmail,
-            page_url: typeof window !== 'undefined' ? window.location.href : 'https://welcomeeg.ca/contact',
-            listing_info: topic,
-            message: fullMessage,
-            website: websiteHp,
-          }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.success) delivered = true;
+        if (supabase) {
+          const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-email', {
+            body: {
+              formType: 'bug_report',
+              record: {
+                report_type: 'contact_us',
+                name: cleanName,
+                email: cleanEmail,
+                page_url: typeof window !== 'undefined' ? window.location.href : 'https://welcomeeg.ca/contact',
+                listing_info: topic,
+                message: fullMessage,
+                website: websiteHp,
+              },
+            },
+          });
+          if (!fnErr && fnData?.success !== false) delivered = true;
+        }
       } catch (_) {}
 
       if (supabase) {

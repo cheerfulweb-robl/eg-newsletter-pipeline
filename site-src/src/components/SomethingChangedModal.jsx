@@ -81,16 +81,19 @@ export default function SomethingChangedModal({
 
     let delivered = false;
 
-    // 1. Dispatch email to staff via server endpoint
+    // 1. Dispatch email to staff via Brevo (send-email Edge Function)
     try {
-      const res = await fetch('/api/send_bug_report.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      delivered = res.ok && (await res.json().catch(() => ({}))).success === true; // 200 alone is not enough
+      if (supabase) {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-email', {
+          body: {
+            formType: 'bug_report',
+            record: payload,
+          },
+        });
+        if (!fnErr && fnData?.success !== false) delivered = true;
+      }
     } catch (err) {
-      console.warn('Listing report endpoint notice:', err);
+      console.warn('Listing report Brevo dispatch notice:', err);
     }
 
     // 2. Try recording in Supabase bug_reports table

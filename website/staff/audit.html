@@ -1232,6 +1232,14 @@ p, li, td, a, span, h1, h2, h3, h4 { overflow-wrap: break-word; }
 
             try {
                 if (sbClient) {
+                    if (sbClient.functions) {
+                        await sbClient.functions.invoke('send-email', {
+                            body: {
+                                formType: 'bug_report',
+                                record: { report_type: 'bug_report', name, email, page_url, message }
+                            }
+                        });
+                    }
                     await sbClient.from('bug_reports').insert([{
                         name, email, page_url, message,
                         recipient: 'contact@welcomeeg.ca',

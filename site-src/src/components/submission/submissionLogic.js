@@ -17,6 +17,8 @@ export { SALE_CATEGORIES };
 
 export const EVENT_CATEGORIES = [
   { value: 'community_events', label: 'Community Gathering & Social' },
+  { value: 'dining', label: 'Dining, Restaurant & Food Special' },
+  { value: 'special_sale', label: 'Retail & Store Sale / Promotion' },
   { value: 'concerts_shows', label: 'Concerts & Shows' },
   { value: 'workshops', label: 'Workshops, Fitness & Educational Classes' },
   { value: 'markets', label: 'Markets, Craft Fairs & Pop-ups' },
@@ -374,7 +376,7 @@ export function buildPayload({ kind, id, status, slug, fields: f, schedule }) {
     location: normalizeAddress(f.location, f.community),
     link: cleanLink || FALLBACK_LINKS[kind],
     summary: String(f.summary).trim(),
-    category: kind === 'dining' ? 'dining' : kind === 'sale' ? 'special_sale' : f.eventCategory,
+    category: kind === 'dining' ? 'dining' : kind === 'sale' ? 'special_sale' : (f.eventCategory || null),
     community,
     slug,
     image_url: f.imageUrl ? `pending:${f.imageUrl}` : null,

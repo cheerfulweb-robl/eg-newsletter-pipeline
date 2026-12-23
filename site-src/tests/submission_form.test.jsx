@@ -191,4 +191,45 @@ describe('shared submission form', () => {
     expect(sale.link).toBe('https://yourstore.ca/sale');
     expect(sale.location).toBe('20849 Dalton Rd, East Gwillimbury, ON');
   });
+
+  it('includes Dining and Retail Sale categories and keeps Admin category truly optional', () => {
+    const adminEventHtml = renderToString(
+      <MemoryRouter>
+        <ListingSubmissionForm kind="event" isAdminOverride={true} />
+      </MemoryRouter>
+    );
+    expect(adminEventHtml).toContain('Dining, Restaurant &amp; Food Special');
+    expect(adminEventHtml).toContain('Retail &amp; Store Sale / Promotion');
+    expect(adminEventHtml).toContain('<option value="" selected="">Optional — choose a category…</option>');
+    expect(adminEventHtml).not.toContain('disabled="">Optional — choose a category…</option>');
+
+    const adminSaleHtml = renderToString(
+      <MemoryRouter>
+        <ListingSubmissionForm kind="sale" isAdminOverride={true} />
+      </MemoryRouter>
+    );
+    expect(adminSaleHtml).toContain('<option value="" selected="">Optional — choose a category…</option>');
+
+    const editPhotosHtml = renderToString(
+      <MemoryRouter>
+        <ListingSubmissionForm
+          kind="event"
+          mode="edit"
+          isAdminOverride={true}
+          initialRow={{
+            id: 'ev-1',
+            title: 'BOGO Dinner Menu',
+            category: 'dining',
+            image_url: 'https://example.com/photo1.webp',
+            gallery_urls: ['https://example.com/photo2.webp'],
+          }}
+        />
+      </MemoryRouter>
+    );
+    expect(editPhotosHtml).toContain('#1 Primary');
+    expect(editPhotosHtml).toContain('Make Primary');
+    expect(editPhotosHtml).toContain('Gallery Display Order');
+    expect(editPhotosHtml).toContain('Move photo 2 earlier');
+    expect(editPhotosHtml).toContain('Approve &amp; Save Photos');
+  });
 });
